@@ -4,7 +4,7 @@ import test from "node:test";
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_KEY = "sb_publishable_test-business-data";
 
-const [{ createCombinedBookingController, createHotelRestaurantCombinedBookingController }, reservationControllers, { runWithRequest }] = await Promise.all([
+const [{ createCombinedBookingController, createHotelRestaurantCombinedBookingController, updateCombinedBookingController }, reservationControllers, { runWithRequest }] = await Promise.all([
     import("../dist/controllers/combined-booking.controller.js"),
     import("../dist/controllers/reservation.controller.js"),
     import("../dist/config/supabase.js"),
@@ -28,7 +28,7 @@ const restaurant = (tableId = 2) => ({
 });
 
 const invoke = async (controller, body, params = {}) => {
-    const req = { body, params, headers: { authorization: "Bearer request-token" }, auth: { user: { id: "customer-1" }, accessToken: "request-token" } };
+    const req = { body, params, headers: { authorization: "Bearer request-token" }, auth: { user: { id: "customer-1" }, roleName: "Customer", accessToken: "request-token" } };
     const response = {
         statusCode: 200,
         body: undefined,
@@ -155,6 +155,41 @@ test("combined-booking RPC maps 42501 to 403", async () => {
         assert.equal(response.statusCode, 403);
         assert.deepEqual(response.body, { message: "Not authenticated" });
     }, { rpcError: { code: "42501", message: "Not authenticated", httpStatus: 403 } });
+});
+
+test("PUT /combined-bookings/:id rejects status changes without blocking other fields", async () => {
+    const originalFetch = globalThis.fetch;
+    const calls = [];
+    globalThis.fetch = async (input, init = {}) => {
+        const url = new URL(String(input));
+        const method = (init.method ?? "GET").toUpperCase();
+        const body = init.body ? JSON.parse(String(init.body)) : undefined;
+        calls.push({ url, method, body });
+        if (url.pathname.endsWith("/rpc/change_combined_booking_status_with_history")) {
+            return jsonResponse({ combined_booking: { combined_booking_id: 77, user_id: "customer-1", status: "Confirmed" }, reservations: [] });
+        }
+        return jsonResponse({ combined_booking_id: 77, user_id: body?.user_id ?? "customer-1", status: "Pending" });
+    };
+
+    try {
+        const statusResponse = await invoke(updateCombinedBookingController, {
+            status: "Confirmed",
+            user_id: "customer-1",
+        }, { id: "77" });
+
+        assert.equal(statusResponse.statusCode, 400);
+        assert.equal(calls.some((call) => call.method === "PATCH" || call.url.pathname.includes("change_combined_booking_status_with_history")), false);
+
+        calls.length = 0;
+        const otherFieldResponse = await invoke(updateCombinedBookingController, {
+            user_id: "customer-1",
+        }, { id: "77" });
+
+        assert.equal(otherFieldResponse.statusCode, 200);
+        assert.deepEqual(calls.filter((call) => call.method === "PATCH").map((call) => call.body), [{ user_id: "customer-1" }]);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
 });
 
 test("other combined-booking RPC errors return only a generic 500 message", async () => {
