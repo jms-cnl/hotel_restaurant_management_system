@@ -98,6 +98,7 @@ const withAccessFetch = async (assignedIds, action, { tableRestaurantId = 2, med
 };
 
 const guardedRoutes = [
+    ["restaurant GET", restaurantRouter, "/:id", "get", { params: { id: "2" } }],
     ["restaurant reservation POST", reservationRouter, "/", "post", { body: { reservation_type: "RESTAURANT", table_id: 20 } }],
     ["restaurant reservation GET", reservationRouter, "/:id", "get", { params: { id: "40" } }],
     ["restaurant reservation history GET", reservationRouter, "/:id/history", "get", { params: { id: "40" } }],
@@ -135,6 +136,7 @@ for (const [label, router, path, method, requestParts] of guardedRoutes) {
 
 test("Admin bypasses restaurant assignment lookups and Customer behavior is unchanged", async () => {
     const guards = [
+        restaurantGuardFor(routeFor(restaurantRouter, "/:id", "get")),
         restaurantGuardFor(routeFor(restaurantRouter, "/:id", "put")),
         restaurantGuardFor(routeFor(combinedRouter, "/:id", "get")),
     ];
