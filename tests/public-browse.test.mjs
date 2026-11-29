@@ -67,16 +67,24 @@ const dispatchOptionalGet = async (router, path, params = {}, query = {}, header
     const req = makeRequest(params, query, headers);
     if (auth) req.auth = auth;
     const res = makeResponse();
-    const [optionalAuth, controller] = route.stack.map((layer) => layer.handle);
+    const handlers = route.stack.map((layer) => layer.handle);
+    const [optionalAuth] = handlers;
     assert.equal(optionalAuth, authMiddleware.optionalAuthenticate);
-    assert.equal(typeof controller, "function");
+    assert.equal(handlers.every((handler) => typeof handler === "function"), true);
 
-    let controllerResult;
-    await optionalAuth(req, res, (error) => {
-        if (error) throw error;
-        controllerResult = controller(req, res);
-    });
-    if (controllerResult) await controllerResult;
+    const dispatch = async (index) => {
+        const handler = handlers[index];
+        if (!handler) return;
+        let nextPromise;
+        let nextError;
+        await handler(req, res, (error) => {
+            if (error) nextError = error;
+            else nextPromise = dispatch(index + 1);
+        });
+        if (nextError) throw nextError;
+        if (nextPromise) await nextPromise;
+    };
+    await dispatch(0);
     return { req, res };
 };
 
