@@ -10,7 +10,7 @@ import { createReservationNotification } from "./notification.service.js";
 type CombinedReservationInput = Omit<ReservationInput, "user_id"> & { user_id?: string };
 
 export const getCombinedBookings = async (filters: { status?: string | undefined; user_id?: string | undefined }) => {
-    let query = supabase.from("combined_booking").select("*, user(*), reservation(*)").order("created_at", { ascending: false });
+    let query = supabase.from("combined_booking").select("*, user(*), reservation(*, restaurant_table(restaurant_id))").order("created_at", { ascending: false });
     if (filters.status) query = query.eq("status", filters.status);
     if (filters.user_id) query = query.eq("user_id", filters.user_id);
     const { data, error } = await query;

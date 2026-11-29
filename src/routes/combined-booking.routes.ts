@@ -20,7 +20,7 @@ router.post("/", requireRole("Customer", "Staff", "Admin"), requireSelfPayload, 
 router.post("/hotel-restaurant", requireRole("Customer", "Staff", "Admin"), requireSelfPayload, createHotelRestaurantCombinedBookingController);
 router.get("/:id/reservations", requireOwnedRecord("combined_booking"), getCombinedBookingReservationsController);
 router.patch("/:id/status", requireRole("Admin", "Staff"), requireRestaurantAccess(restaurantIdsFromCombinedBooking), changeCombinedBookingStatusController);
-router.get("/:id", requireOwnedRecord("combined_booking"), getCombinedBookingByIdController);
+router.get("/:id", requireOwnedRecord("combined_booking"), requireRestaurantAccess(restaurantIdsFromCombinedBooking), getCombinedBookingByIdController);
 router.put("/:id", requireOwnedRecord("combined_booking"), requireSelfPayload, requireRestaurantAccess(restaurantIdsFromCombinedBooking), updateCombinedBookingController);
 router.delete("/:id", requireOwnedRecord("combined_booking"), requireRestaurantAccess(restaurantIdsFromCombinedBooking), deleteCombinedBookingController);
 

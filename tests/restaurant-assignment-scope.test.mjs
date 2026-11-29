@@ -13,6 +13,7 @@ const [
     { default: staffAssignmentRouter },
     assignmentController,
     reservationController,
+    combinedBookingController,
     { requireStaffAssignmentAdmin },
 ] = await Promise.all([
     import("../dist/routes/restaurant.routes.js"),
@@ -23,6 +24,7 @@ const [
     import("../dist/routes/staff-assignment.routes.js"),
     import("../dist/controllers/staff-assignment.controller.js"),
     import("../dist/controllers/reservation.controller.js"),
+    import("../dist/controllers/combined-booking.controller.js"),
     import("../dist/routes/staff-assignment.routes.js"),
 ]);
 const { assertRestaurantAccess } = await import("../dist/middleware/restaurant-access.middleware.js");
@@ -102,6 +104,7 @@ const guardedRoutes = [
     ["restaurant reservation PUT", reservationRouter, "/:id", "put", { params: { id: "40" }, body: { special_request: "Window" } }],
     ["restaurant reservation cancel DELETE", reservationRouter, "/:id", "delete", { params: { id: "40" } }],
     ["restaurant reservation status PATCH", reservationRouter, "/:id/status", "patch", { params: { id: "40" }, body: { status: "Confirmed" } }],
+    ["combined booking GET", combinedRouter, "/:id", "get", { params: { id: "50" } }],
     ["combined booking PUT", combinedRouter, "/:id", "put", { params: { id: "50" }, body: {} }],
     ["combined booking cancel DELETE", combinedRouter, "/:id", "delete", { params: { id: "50" } }],
     ["combined booking status PATCH", combinedRouter, "/:id/status", "patch", { params: { id: "50" }, body: { status: "Confirmed" } }],
@@ -131,14 +134,36 @@ for (const [label, router, path, method, requestParts] of guardedRoutes) {
 }
 
 test("Admin bypasses restaurant assignment lookups and Customer behavior is unchanged", async () => {
-    for (const roleName of ["Admin", "Customer"]) {
-        const guard = restaurantGuardFor(routeFor(restaurantRouter, "/:id", "put"));
-        await withAccessFetch([], async (requests) => {
-            const result = await invoke(guard, request(roleName, { id: "2" }));
-            assert.equal(result.nextCalled, true);
-            assert.equal(requests.length, 0);
-        });
+    const guards = [
+        restaurantGuardFor(routeFor(restaurantRouter, "/:id", "put")),
+        restaurantGuardFor(routeFor(combinedRouter, "/:id", "get")),
+    ];
+    for (const guard of guards) {
+        for (const roleName of ["Admin", "Customer"]) {
+            await withAccessFetch([], async (requests) => {
+                const result = await invoke(guard, request(roleName, { id: "2" }));
+                assert.equal(result.nextCalled, true);
+                assert.equal(requests.length, 0);
+            });
+        }
     }
+});
+
+test("Customer combined booking detail still requires ownership", async () => {
+    const originalFetch = globalThis.fetch;
+    let bookingOwner = request("Customer").auth.user.id;
+    globalThis.fetch = async () => jsonResponse({ user_id: bookingOwner });
+    try {
+        const route = routeFor(combinedRouter, "/:id", "get");
+        const ownerGuard = route.stack[0].handle;
+        const ownBooking = await invoke(ownerGuard, request("Customer", { id: "50" }));
+        assert.equal(ownBooking.nextCalled, true);
+
+        bookingOwner = "customer-2";
+        const otherBooking = await invoke(ownerGuard, request("Customer", { id: "51" }));
+        assert.equal(otherBooking.statusCode, 403);
+        assert.equal(otherBooking.nextCalled, false);
+    } finally { globalThis.fetch = originalFetch; }
 });
 
 test("Staff is forbidden from creating or deleting restaurants", async () => {
@@ -176,6 +201,39 @@ test("Staff reservation list keeps all hotels and filters restaurant reservation
     } finally {
         globalThis.fetch = originalFetch;
     }
+});
+
+test("combined booking list scopes Staff to assigned restaurants while preserving Admin and Customer visibility", async () => {
+    const customerId = request("Customer").auth.user.id;
+    const bookings = [
+        { combined_booking_id: 50, user_id: customerId, reservation: [{ reservation_type: "RESTAURANT", restaurant_table: { restaurant_id: 2 } }] },
+        { combined_booking_id: 51, user_id: "customer-2", reservation: [{ reservation_type: "RESTAURANT", restaurant_table: { restaurant_id: 3 } }] },
+        { combined_booking_id: 52, user_id: customerId, reservation: [{ reservation_type: "RESTAURANT", restaurant_table: { restaurant_id: 3 } }] },
+    ];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+        const url = new URL(String(input));
+        const table = url.pathname.split("/").at(-1);
+        if (table === "staff_restaurant_assignment") return jsonResponse([{ restaurant_id: 2 }]);
+        if (table === "combined_booking") {
+            const userFilter = url.searchParams.get("user_id");
+            return jsonResponse(userFilter ? bookings.filter((booking) => `eq.${booking.user_id}` === userFilter) : bookings);
+        }
+        return jsonResponse([]);
+    };
+    try {
+        const listRoute = routeFor(combinedRouter, "/", "get");
+        const results = {};
+        for (const roleName of ["Staff", "Admin", "Customer"]) {
+            const req = request(roleName);
+            if (roleName === "Customer") listRoute.stack[0].handle(req, response(), () => undefined);
+            results[roleName] = await invokeController(combinedBookingController.getCombinedBookingsController, req);
+        }
+
+        assert.deepEqual(results.Staff.body.map((booking) => booking.combined_booking_id), [50]);
+        assert.deepEqual(results.Admin.body.map((booking) => booking.combined_booking_id), [50, 51, 52]);
+        assert.deepEqual(results.Customer.body.map((booking) => booking.combined_booking_id), [50, 52]);
+    } finally { globalThis.fetch = originalFetch; }
 });
 
 test("Staff is forbidden and Admin is allowed on staff-assignment routes", async () => {
