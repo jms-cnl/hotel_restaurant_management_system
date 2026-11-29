@@ -10,6 +10,7 @@ import {
     updateCombinedBooking
 } from "../services/combined-booking.service.js";
 import { ReservationError } from "../services/reservation.service.js";
+import { getAssignedRestaurantIds } from "../middleware/restaurant-access.middleware.js";
 
 const statusForError = (error: unknown) => error instanceof ReservationError ? error.statusCode : 500;
 
@@ -19,6 +20,16 @@ export const getCombinedBookingsController = async (req: Request, res: Response)
             status: req.query.status?.toString(),
             user_id: req.query.user_id?.toString()
         });
+
+        if (req.auth?.roleName.toLowerCase() === "staff") {
+            const assignedRestaurantIds = new Set(await getAssignedRestaurantIds(req));
+            res.json((combinedBookings ?? []).filter((booking) => booking.reservation?.some((reservation: { reservation_type: string; restaurant_table?: { restaurant_id?: number } | Array<{ restaurant_id?: number }> | null }) => {
+                if (String(reservation.reservation_type).toUpperCase() !== "RESTAURANT") return false;
+                const table = Array.isArray(reservation.restaurant_table) ? reservation.restaurant_table[0] : reservation.restaurant_table;
+                return table?.restaurant_id !== undefined && assignedRestaurantIds.has(Number(table.restaurant_id));
+            })));
+            return;
+        }
 
         res.json(combinedBookings);
     } catch (error) {
