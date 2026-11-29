@@ -145,12 +145,10 @@ export const createHotelRestaurantCombinedBooking = async (payload: {
 }, changedBy);
 
 export const updateCombinedBooking = async (id: number, combinedBooking: { user_id?: string; status?: string }, changedBy: string) => {
-    if (combinedBooking.status) {
-        await changeCombinedBookingStatus(id, { status: combinedBooking.status }, changedBy);
+    if (Object.hasOwn(combinedBooking, "status")) {
+        throw new ReservationError("Status must be changed using the dedicated status endpoint");
     }
-
     const update = { ...combinedBooking };
-    delete update.status;
     if (Object.keys(update).length === 0) return getCombinedBookingById(id);
 
     const { data, error } = await supabase.from("combined_booking").update(update).eq("combined_booking_id", id).select().single();
