@@ -4,10 +4,11 @@ import test from "node:test";
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_KEY = "sb_publishable_test-business-data";
 
-const [{ createCombinedBookingController, createHotelRestaurantCombinedBookingController, updateCombinedBookingController }, reservationControllers, { runWithRequest }] = await Promise.all([
+const [{ createCombinedBookingController, createHotelRestaurantCombinedBookingController, updateCombinedBookingController }, reservationControllers, { runWithRequest }, { requireSelfPayload }] = await Promise.all([
     import("../dist/controllers/combined-booking.controller.js"),
     import("../dist/controllers/reservation.controller.js"),
     import("../dist/config/supabase.js"),
+    import("../dist/middleware/auth.middleware.js"),
 ]);
 
 const hotel = (roomId = 1) => ({
@@ -27,8 +28,8 @@ const restaurant = (tableId = 2) => ({
     end_time: "19:00",
 });
 
-const invoke = async (controller, body, params = {}) => {
-    const req = { body, params, headers: { authorization: "Bearer request-token" }, auth: { user: { id: "customer-1" }, roleName: "Customer", accessToken: "request-token" } };
+const invoke = async (controller, body, params = {}, roleName = "Customer", userId = "customer-1") => {
+    const req = { body, params, headers: { authorization: "Bearer request-token" }, auth: { user: { id: userId }, roleName, accessToken: "request-token" } };
     const response = {
         statusCode: 200,
         body: undefined,
@@ -50,7 +51,7 @@ const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), 
     headers: { "Content-Type": "application/json", "Content-Range": "0-0/1" },
 });
 
-const withSuccessfulDatabase = async (action, { roomHotelId = 8, restaurantHotelId = 8, rpcError = null, reservationInsertError = null } = {}) => {
+const withSuccessfulDatabase = async (action, { roomHotelId = 8, restaurantHotelId = 8, rpcError = null, reservationInsertError = null, customerId = "customer-1", targetRole = "Customer", targetMissing = false } = {}) => {
     const originalFetch = globalThis.fetch;
     const calls = [];
     let nextReservationId = 100;
@@ -62,6 +63,12 @@ const withSuccessfulDatabase = async (action, { roomHotelId = 8, restaurantHotel
         calls.push({ table, url, method, body, headers: new Headers(init.headers) });
         if (method === "GET") {
             if (table === "reservation") return jsonResponse([]);
+            if (table === "user") {
+                const matchesTarget = !targetMissing && targetRole === "Customer" && url.searchParams.get("user_id") === `eq.${customerId}`;
+                return matchesTarget
+                    ? new Response(JSON.stringify({ user_id: customerId, role: { role_name: targetRole } }), { status: 200, headers: { "Content-Type": "application/vnd.pgrst.object+json" } })
+                    : new Response(JSON.stringify({ code: "PGRST116", message: "No rows found" }), { status: 406, headers: { "Content-Type": "application/json" } });
+            }
             if (table === "room") return jsonResponse([{ hotel_id: roomHotelId }]);
             if (table === "restaurant_table") return jsonResponse([{ restaurant_id: 9 }]);
             if (table === "restaurant") return jsonResponse([{ hotel_id: restaurantHotelId }]);
@@ -73,11 +80,11 @@ const withSuccessfulDatabase = async (action, { roomHotelId = 8, restaurantHotel
             const reservations = body.p_reservations.map((row) => ({
                 ...row,
                 reservation_id: nextReservationId++,
-                user_id: "customer-1",
+                user_id: body.p_user_id ?? "customer-1",
                 status: "Pending",
                 combined_booking_id: 77,
             }));
-            return jsonResponse({ combined_booking_id: 77, user_id: "customer-1", status: "Pending", reservations });
+            return jsonResponse({ combined_booking_id: 77, user_id: body.p_user_id ?? "customer-1", status: "Pending", reservations });
         }
         if (table === "notification") {
             return new Response(null, { status: 201 });
@@ -271,6 +278,58 @@ test("hotel-restaurant endpoint succeeds with one reservation of each type", asy
         assert.equal(response.body.reservations.length, 2);
         assert.deepEqual(response.body.reservations.map((row) => row.reservation_type).sort(), ["HOTEL", "RESTAURANT"]);
         assert.equal(calls.filter((entry) => entry.url.pathname.endsWith("/rpc/create_combined_booking")).length, 1);
+    });
+});
+
+test("Staff combined create assigns both child reservations to the selected customer", async () => {
+    await withSuccessfulDatabase(async (calls) => {
+        const response = await invoke(createHotelRestaurantCombinedBookingController, {
+            user_id: "customer-2", hotel_reservation: hotel(), restaurant_reservation: restaurant(),
+        }, {}, "Staff", "staff-1");
+        assert.equal(response.statusCode, 201);
+        assert.equal(response.body.user_id, "customer-2");
+        assert.deepEqual(response.body.reservations.map((row) => row.user_id), ["customer-2", "customer-2"]);
+        const rpc = calls.find((call) => call.url.pathname.endsWith("/rpc/create_combined_booking"));
+        assert.equal(rpc.body.p_user_id, "customer-2");
+    }, { customerId: "customer-2" });
+});
+
+test("Staff generic combined create validates the selected customer and assigns booking ownership", async () => {
+    await withSuccessfulDatabase(async (calls) => {
+        const response = await invoke(createCombinedBookingController, {
+            user_id: "customer-2", reservations: [hotel(), restaurant()],
+        }, {}, "Staff", "staff-1");
+        assert.equal(response.statusCode, 201);
+        assert.equal(response.body.user_id, "customer-2");
+        assert.ok(response.body.reservations.every((row) => row.user_id === "customer-2"));
+    }, { customerId: "customer-2" });
+});
+
+for (const [label, userId, options] of [
+    ["missing user_id", undefined, { targetMissing: true }],
+    ["non-customer user_id", "staff-2", { customerId: "staff-2", targetRole: "Staff" }],
+    ["nonexistent user_id", "missing-customer", { targetMissing: true }],
+]) {
+    test(`Staff combined create rejects ${label}`, async () => {
+        const response = await withSuccessfulDatabase(async () => invoke(createHotelRestaurantCombinedBookingController, {
+            ...(userId ? { user_id: userId } : {}), hotel_reservation: hotel(), restaurant_reservation: restaurant(),
+        }, {}, "Staff", "staff-1"), options);
+        assert.equal(response.statusCode, 400);
+        assert.match(response.body.message, /user_id|customer/i);
+    });
+}
+
+test("Customer combined create ignores a spoofed user_id and uses the authenticated customer", async () => {
+    const req = { body: { user_id: "other-customer", hotel_reservation: hotel(), restaurant_reservation: restaurant() }, auth: { user: { id: "customer-1" }, roleName: "Customer" } };
+    let advanced = false;
+    requireSelfPayload(req, { status() { return this; }, json() {} }, () => { advanced = true; });
+    assert.equal(advanced, true);
+    assert.equal(req.body.user_id, "customer-1");
+    await withSuccessfulDatabase(async (calls) => {
+        const response = await invoke(createHotelRestaurantCombinedBookingController, req.body, {}, "Customer", "customer-1");
+        assert.equal(response.statusCode, 201);
+        assert.equal(calls.find((call) => call.url.pathname.endsWith("/rpc/create_combined_booking")).body.p_user_id, "customer-1");
+        assert.equal(calls.some((call) => call.table === "user"), false);
     });
 });
 

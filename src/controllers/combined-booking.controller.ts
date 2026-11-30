@@ -71,7 +71,7 @@ export const getCombinedBookingReservationsController = async (req: Request, res
 
 export const createCombinedBookingController = async (req: Request, res: Response) => {
     try {
-        const combinedBooking = await createCombinedBooking(req.body, req.auth?.user.id ?? "");
+        const combinedBooking = await createCombinedBooking(req.body, req.auth?.user.id ?? "", req.auth?.roleName ?? "");
 
         res.status(201).json(combinedBooking);
     } catch (error) {
@@ -88,7 +88,7 @@ export const createCombinedBookingController = async (req: Request, res: Respons
 
 export const createHotelRestaurantCombinedBookingController = async (req: Request, res: Response) => {
     try {
-        const combinedBooking = await createHotelRestaurantCombinedBooking(req.body, req.auth?.user.id ?? "");
+        const combinedBooking = await createHotelRestaurantCombinedBooking(req.body, req.auth?.user.id ?? "", req.auth?.roleName ?? "");
 
         res.status(201).json(combinedBooking);
     } catch (error) {

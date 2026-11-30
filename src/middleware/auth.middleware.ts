@@ -350,11 +350,6 @@ export const requireSelfPayload = (req: Request, res: Response, next: NextFuncti
     }
 
     if (auth.roleName.toLowerCase() === "customer") {
-        if (req.body.user_id && req.body.user_id !== auth.user.id) {
-            res.status(403).json({ message: "Customers may only access their own records" });
-            return;
-        }
-
         req.body.user_id = auth.user.id;
 
         if (Array.isArray(req.body.reservations)) {
