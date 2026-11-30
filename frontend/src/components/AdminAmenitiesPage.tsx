@@ -7,6 +7,22 @@ type AmenityForm = { name: string; description: string };
 
 const emptyForm: AmenityForm = { name: "", description: "" };
 
+export function AdminAmenitiesSummary({ amenities }: { amenities: readonly AmenityRecord[] }) {
+    return <div className="admin-crud-summary"><div className="admin-crud-summary-card"><span>Total Amenities</span><strong>{amenities.length}</strong></div></div>;
+}
+
+export function AdminAmenitiesTable({ amenities, onEdit, onDelete, deletingId, saving }: {
+    amenities: readonly AmenityRecord[];
+    onEdit: (amenity: AmenityRecord) => void;
+    onDelete: (amenity: AmenityRecord) => void;
+    deletingId: number | null;
+    saving: boolean;
+}) {
+    return <table className="admin-crud-table"><thead><tr><th>Name</th><th>Description</th><th className="admin-crud-actions-heading">Actions</th></tr></thead>
+        <tbody>{amenities.map((amenity) => <tr key={amenity.amenity_id}><td>{amenity.name}</td><td>{amenity.description || "—"}</td><td><div className="admin-crud-row-actions"><button className="admin-crud-edit" type="button" disabled={deletingId !== null || saving} onClick={() => onEdit(amenity)}>Edit</button><button className="admin-crud-delete" type="button" disabled={deletingId !== null || saving} onClick={() => onDelete(amenity)}>{deletingId === amenity.amenity_id ? "Deleting…" : "Delete"}</button></div></td></tr>)}</tbody>
+    </table>;
+}
+
 export function AdminAmenitiesPage() {
     const [hotels, setHotels] = useState<HotelRecord[]>([]);
     const [amenities, setAmenities] = useState<AmenityRecord[]>([]);
@@ -101,13 +117,8 @@ export function AdminAmenitiesPage() {
         }
     };
 
-    const hotelName = (hotelId: number) => hotels.find((hotel) => hotel.hotel_id === hotelId)?.name ?? `Hotel ${hotelId}`;
-
     return <div className="admin-crud-page">
-        <div className="admin-crud-summary">
-            <div className="admin-crud-summary-card"><span>Total Amenities</span><strong>{amenities.length}</strong></div>
-            <div className="admin-crud-summary-card"><span>Hotel</span><strong>{hotels.length}</strong></div>
-        </div>
+        <AdminAmenitiesSummary amenities={amenities} />
         <div className="admin-crud-panel">
             <div className="admin-crud-section-heading">
                 <div><h2>Amenities</h2><p>Manage hotel amenities and their room and restaurant links.</p></div>
@@ -117,17 +128,13 @@ export function AdminAmenitiesPage() {
             {notice && <div className="admin-crud-notice" role="status">{notice}</div>}
             {formOpen && <form onSubmit={(event) => void save(event)}>
                 <div className="admin-crud-fields">
-                    {editing && <div className="admin-crud-detail-row"><span>Hotel</span><strong>{hotelName(editing.hotel_id)}</strong></div>}
                     <label><span>Name<span className="admin-crud-required"> *</span></span><input required maxLength={100} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} /></label>
                     <label><span>Description</span><input maxLength={1000} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} /></label>
                 </div>
                 <div className="admin-crud-form-actions"><button type="button" className="admin-crud-cancel" disabled={saving} onClick={() => { setEditing(null); setFormOpen(false); setForm(emptyForm); setError(""); }}>Cancel</button><button type="submit" className="admin-crud-add" disabled={loading || saving || deletingId !== null || (!editing && hotels.length === 0)}>{saving ? "Saving…" : editing ? "Save Changes" : "Add Amenity"}</button></div>
             </form>}
             <div className="admin-crud-table-wrap">
-                {loading ? <div className="admin-crud-empty" role="status"><h3>Loading amenities…</h3></div> : amenities.length === 0 ? <div className="admin-crud-empty"><span aria-hidden="true">⌕</span><h3>No amenities found</h3><p>Add an amenity to make it available for rooms and restaurants.</p></div> : <table className="admin-crud-table">
-                    <thead><tr><th>Name</th><th>Hotel</th><th>Description</th><th className="admin-crud-actions-heading">Actions</th></tr></thead>
-                    <tbody>{amenities.map((amenity) => <tr key={amenity.amenity_id}><td>{amenity.name}</td><td>{hotelName(amenity.hotel_id)}</td><td>{amenity.description || "—"}</td><td><div className="admin-crud-row-actions"><button className="admin-crud-edit" type="button" disabled={deletingId !== null || saving} onClick={() => openEdit(amenity)}>Edit</button><button className="admin-crud-delete" type="button" disabled={deletingId !== null || saving} onClick={() => void remove(amenity)}>{deletingId === amenity.amenity_id ? "Deleting…" : "Delete"}</button></div></td></tr>)}</tbody>
-                </table>}
+                {loading ? <div className="admin-crud-empty" role="status"><h3>Loading amenities…</h3></div> : amenities.length === 0 ? <div className="admin-crud-empty"><span aria-hidden="true">⌕</span><h3>No amenities found</h3><p>Add an amenity to make it available for rooms and restaurants.</p></div> : <AdminAmenitiesTable amenities={amenities} onEdit={openEdit} onDelete={amenity => void remove(amenity)} deletingId={deletingId} saving={saving} />}
             </div>
         </div>
         <p className="admin-crud-disclaimer">Changes are saved to the hotel management system.</p>

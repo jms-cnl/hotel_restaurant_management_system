@@ -251,7 +251,7 @@ function ManagerPlaceholder({ title, description }: { title: string; description
     return <section className="listing-section admin-page">
         <div className="admin-page-heading">
             <div>
-                <p className="eyebrow">SERENITY HOTEL &amp; RESTAURANT</p>
+                <p className="eyebrow">MAISON VALMENT &amp; RESTAURANT</p>
                 <h1>{title}</h1>
                 <p className="staff-manage-description">{description}</p>
             </div>

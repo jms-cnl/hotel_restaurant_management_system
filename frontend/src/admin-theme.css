@@ -691,6 +691,8 @@
   color: #65d6a0;
 }
 
+.admin-app .reservation-status.completed { background: #1d3b35; color: #65d6a0; }
+
 .admin-app .reservation-status.cancelled {
   background: #44282d;
   color: #f08a91;
@@ -1893,6 +1895,11 @@
   .admin-app .combined-form { padding: 20px; }
 }
 
+.admin-app .toolbar { flex-wrap: wrap; align-items: flex-end; }
+.admin-app .toolbar > label { flex: 1 1 160px; min-width: 0; }
+.admin-app .toolbar > label input,
+.admin-app .toolbar > label select { box-sizing: border-box; width: 100%; min-width: 0; }
+
 @media (max-width: 520px) {
   .admin-app .navbar { padding: 18px 5%; }
 
@@ -2867,6 +2874,8 @@
 
 .admin-app .staff-reservations-table .reservation-status.completed {
   white-space: nowrap;
+  background: #1d3b35;
+  color: #65d6a0;
 }
 
 .admin-app .staff-reservations-table td strong,

@@ -699,6 +699,8 @@
   color: #65d6a0;
 }
 
+.reservation-status.completed { background: #1d3b35; color: #65d6a0; }
+
 .reservation-status.cancelled {
   background: #44282d;
   color: #f08a91;
@@ -1146,6 +1148,8 @@
   object-fit: cover;
   border-radius: 8px;
 }
+
+.booking-room-preview .booking-room-preview-fallback { width: 100px; height: 76px; min-width: 100px; min-height: 76px; flex: 0 0 100px; border-radius: 8px; }
 
 .booking-room-preview h3 {
   margin: 0 0 5px;
@@ -1936,8 +1940,12 @@
 .customer-alert { margin: 16px 0; }
 .customer-detail-placeholder {
   display: grid;
-  min-height: 220px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
   place-items: center;
+  border-radius: 12px;
   background: linear-gradient(135deg, #34415a, #18263a 70%, #101827);
   color: #e4bd70;
   font-family: 'Playfair Display', serif;
@@ -2001,6 +2009,10 @@
 .combined-wizard-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
 .customer-detail-placeholder.hotel-visual { background-image: radial-gradient(circle at 75% 20%, #d8bd8170, transparent 30%), linear-gradient(135deg, #31415a, #162237 68%, #111827); }
 .customer-detail-placeholder.restaurant-visual { background-image: radial-gradient(circle at 72% 25%, #bd897050, transparent 30%), linear-gradient(135deg, #3e3340, #1b2433 68%, #111827); }
+
+@media (max-width: 700px) {
+  .booking-room-preview .booking-room-preview-fallback { width: 82px; height: 72px; min-width: 82px; min-height: 72px; flex-basis: 82px; }
+}
 .customer-app .page-heading h1 { font-family: 'Playfair Display', serif; }
 .customer-app .form-panel, .customer-app .detail, .customer-app .report-block, .customer-app .media-manager {
   border-color: #34415a;
