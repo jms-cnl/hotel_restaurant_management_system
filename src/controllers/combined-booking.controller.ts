@@ -125,6 +125,11 @@ export const deleteCombinedBookingController = async (req: Request, res: Respons
     } catch (error) {
         console.error(error);
 
+        if (error instanceof ReservationError && error.statusCode === 400) {
+            res.status(400).json({ message: "Only Pending or Confirmed bookings can be cancelled" });
+            return;
+        }
+
         res.status(statusForError(error)).json({
             message: "Failed to delete combined booking"
         });

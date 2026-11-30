@@ -4,7 +4,7 @@ import test from "node:test";
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_KEY = "sb_publishable_test-business-data";
 
-const [{ createCombinedBookingController, createHotelRestaurantCombinedBookingController, updateCombinedBookingController }, reservationControllers, { runWithRequest }, { requireSelfPayload }] = await Promise.all([
+const [{ createCombinedBookingController, createHotelRestaurantCombinedBookingController, deleteCombinedBookingController, updateCombinedBookingController }, reservationControllers, { runWithRequest }, { requireSelfPayload }] = await Promise.all([
     import("../dist/controllers/combined-booking.controller.js"),
     import("../dist/controllers/reservation.controller.js"),
     import("../dist/config/supabase.js"),
@@ -35,6 +35,7 @@ const invoke = async (controller, body, params = {}, roleName = "Customer", user
         body: undefined,
         status(code) { this.statusCode = code; return this; },
         json(value) { this.body = value; return this; },
+        send() { this.sent = true; return this; },
     };
     const originalError = console.error;
     console.error = () => undefined;
@@ -331,6 +332,30 @@ test("Customer combined create ignores a spoofed user_id and uses the authentica
         assert.equal(calls.find((call) => call.url.pathname.endsWith("/rpc/create_combined_booking")).body.p_user_id, "customer-1");
         assert.equal(calls.some((call) => call.table === "user"), false);
     });
+});
+
+for (const status of ["Completed", "Cancelled"]) {
+    test(`DELETE combined booking rejects ${status} with a clear cancellation message`, async () => {
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = async () => jsonResponse({ code: "22023", message: `Invalid combined booking status transition: ${status} to Cancelled` }, 400);
+        try {
+            const response = await invoke(deleteCombinedBookingController, {}, { id: "77" });
+            assert.equal(response.statusCode, 400);
+            assert.deepEqual(response.body, { message: "Only Pending or Confirmed bookings can be cancelled" });
+        } finally { globalThis.fetch = originalFetch; }
+    });
+}
+
+test("DELETE combined booking still cancels a Pending booking", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (input) => new URL(String(input)).pathname.endsWith("/rpc/change_combined_booking_status_with_history")
+        ? jsonResponse({ combined_booking: { combined_booking_id: 77, user_id: "customer-1", status: "Cancelled" }, reservations: [] })
+        : new Response(null, { status: 201 });
+    try {
+        const response = await invoke(deleteCombinedBookingController, {}, { id: "77" });
+        assert.equal(response.statusCode, 204);
+        assert.equal(response.sent, true);
+    } finally { globalThis.fetch = originalFetch; }
 });
 
 for (const reservation of [hotel(), restaurant()]) {

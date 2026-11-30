@@ -16,6 +16,7 @@ import { CustomerSupportForm } from "./components/CustomerSupportForm";
 import { deriveCustomerProfileStats } from "./customerProfile";
 import { countCustomerBookingStats, countUpcomingBookings, getTodayInManila } from "./reservationStats";
 import { countCombinedBookings, loadCombinedBookingCount } from "./adminBookings";
+import { canCancelCombinedBooking } from "./customerData";
 import { passwordErrors, passwordRequirements } from "./passwordPolicy";
 import { defaultStatusFor, statusOptionsFor, type CombinedBooking, type Hotel, type InventoryResourceKind, type Reservation, type ReservationHistory, type Restaurant, type RestaurantTable, type Room, type User } from "./types";
 import { AdminInventoryPage } from "./components/AdminInventoryPage";
@@ -597,7 +598,7 @@ function Reservations({ manageView = false }: { manageView?: boolean } = {}) {
                         <div className="reservation-details">
                             <div className="reservation-card-heading"><div><h2>{propertyName}</h2><p>Guest: {guestName}</p><p>{room ? `Room ${room.room_number}` : ""}{table ? ` · Table ${table.table_number}` : ""}</p></div><span className={`reservation-status ${item.status.toLowerCase()}`}>{item.status}</span></div>
                             <div className="reservation-meta"><div><span>CHECK-IN</span><strong>{hotelReservation?.check_in_date?.slice(0, 10) ?? "—"}</strong></div><div><span>DINING</span><strong>{diningReservation?.reservation_date?.slice(0, 10) ?? "—"}</strong></div><div><span>RESERVATIONS</span><strong>{item.reservation?.length ?? 0}</strong></div></div>
-                            <div className="reservation-card-footer"><span />{manager && item.status !== "Cancelled" && <button type="button" className="cancel-reservation-button" onClick={() => combinedStatus(item, "Cancelled")}>Cancel</button>}</div>
+                            <div className="reservation-card-footer"><span />{manager && canCancelCombinedBooking(item.status) && <button type="button" className="cancel-reservation-button" onClick={() => combinedStatus(item, "Cancelled")}>Cancel</button>}</div>
                         </div>
                     </article>;
                 }) : <div className="reservations-empty-state"><h2>No combined stays found</h2><p>Try another status filter.</p></div> : itemsLoading ? <div className="reservations-empty-state"><p>Loading reservations...</p></div> : displayed.length ? displayed.map(item => {

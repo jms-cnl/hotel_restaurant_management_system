@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { loadCombinedBookingCount } from "../src/adminBookings.ts";
+import { canCancelCombinedBooking } from "../src/customerData.ts";
 
 test("Bookings workspace tabs use the existing active pill-tab treatment", async () => {
     const [app, css] = await Promise.all([
@@ -25,10 +26,14 @@ test("Completed status stays on one line in the Combined Bookings table", async 
     assert.match(css, /\.staff-reservations-table \.reservation-status\.completed\s*\{[^}]*white-space:\s*nowrap/s);
 });
 
-test("manager reservation cards do not offer cancellation for Completed or Cancelled", async () => {
-    const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
-
-    assert.match(app, /manager && !\["Cancelled", "Completed"\]\.includes\(item\.status\).*className="cancel-reservation-button"/);
+test("Staff combined cards use the same Pending and Confirmed cancellation rule as Customer cards", async () => {
+    const [app, customerCards] = await Promise.all([
+        readFile(new URL("../src/App.tsx", import.meta.url), "utf8"),
+        readFile(new URL("../src/components/CustomerReservations.tsx", import.meta.url), "utf8"),
+    ]);
+    assert.match(app, /manager && canCancelCombinedBooking\(item\.status\).*className="cancel-reservation-button"/);
+    assert.match(customerCards, /canCancelCombinedBooking\(booking\.status\)/);
+    assert.deepEqual(["Pending", "Confirmed", "Completed", "Cancelled"].map(canCancelCombinedBooking), [true, true, false, false]);
 });
 
 test("Combined Stays count shows loading or unavailable state before showing its count", async () => {
