@@ -39,7 +39,7 @@ import { ReservationCreateForm } from "./components/ReservationCreateForm";
 
 function Protected({ children }: { children: ReactNode }) {
     const { user, loading } = useAuth();
-    if (loading) return <main className="center">Loading session...</main>;
+    if (loading) return <main className="center customer-app">Loading session...</main>;
     return user ? <>{children}</> : <Navigate to="/login" replace />;
 }
 
@@ -151,7 +151,7 @@ function RestaurantCatalogRoute() {
 
 function ManagerInventoryRoute({ kind }: { kind: "rooms" | "tables" }) {
     const { user } = useAuth();
-    return isAdmin(user) ? <AdminInventoryPage kind={kind} /> : <ResourcePage kind={kind} />;
+    return isAdmin(user) ? <AdminInventoryPage kind={kind} /> : resourcePageForKind(kind);
 }
 
 function ReservationsRoute() {
@@ -353,7 +353,7 @@ function ResourcePage({ kind }: { kind: keyof typeof mediaEntityTypes }) {
     const [items, setItems] = useState<Record<string, unknown>[]>([]); const [form, setForm] = useState<Record<string, string>>(emptyForm); const [editing, setEditing] = useState<number | null>(null); const [filter, setFilter] = useState(""); const [error, setError] = useState(""); const [loading, setLoading] = useState(true);
     const [amenitiesById, setAmenitiesById] = useState<Record<number, StaffAmenityState>>({});
     const load = () => { setLoading(true); const query = config.search && filter ? `?${config.search}=${encodeURIComponent(filter)}` : ""; apiGet<Record<string, unknown>[]>(`${config.endpoint}${query}`).then(setItems).catch(e => setError(e.message)).finally(() => setLoading(false)); };
-    useEffect(load, [filter]);
+    useEffect(load, [filter, kind]);
     const amenityResource = kind === "tables" ? "tables" : "rooms";
     const toggleAmenities = async (item: Record<string, unknown>) => {
         const id = Number(item[config.id]);
@@ -424,6 +424,10 @@ function ResourcePage({ kind }: { kind: keyof typeof mediaEntityTypes }) {
             </form>}
         </Page>
     );
+}
+
+export function resourcePageForKind(kind: "rooms" | "tables") {
+    return <ResourcePage key={kind} kind={kind} />;
 }
 
 function Reservations({ manageView = false }: { manageView?: boolean } = {}) {
