@@ -16,7 +16,7 @@ test("combined wizard uses an interface and polymorphic step classes", async () 
     assert.match(steps, /export class ReviewStep extends WizardStepBase implements WizardStep/);
     assert.match(page, /createCombinedWizardSteps/);
     assert.match(page, /activeStep\.render\(/);
-    assert.match(page, /activeStep\.canAdvance\(/);
+    assert.match(page, /getCombinedWizardStepError\(/);
     assert.doesNotMatch(steps, /(?:wizardSteps|const steps)\s*=\s*\[/);
 });
 
@@ -24,8 +24,8 @@ test("room and table selections gate progress before the review submission", asy
     const steps = await source("../src/combinedWizardSteps.ts");
     const page = await source("../src/components/CustomerCombinedBookings.tsx");
 
-    assert.match(steps, /Boolean\(form\.roomId\)/);
-    assert.match(steps, /Boolean\(form\.tableId\)/);
+    assert.match(steps, /getCombinedWizardStepError\("room", form\)/);
+    assert.match(steps, /getCombinedWizardStepError\("table", form\)/);
     assert.match(page, /activeStep\.id === "review"/);
     assert.match(page, /\/combined-bookings\/hotel-restaurant/);
     assert.match(page, /buildCombinedBookingPayload/);

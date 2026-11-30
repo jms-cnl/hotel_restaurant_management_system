@@ -15,6 +15,59 @@ export const getTodayInManila = (now = new Date()) => new Intl.DateTimeFormat("e
     day: "2-digit",
 }).format(now);
 
+export const getBookingDateTimeBounds = (now = new Date()) => {
+    const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Manila", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(now);
+    const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "00";
+    return { today: getTodayInManila(now), currentTime: `${part("hour")}:${part("minute")}` };
+};
+
+const addDays = (date: string, days: number) => {
+    const value = new Date(`${date}T00:00:00Z`);
+    value.setUTCDate(value.getUTCDate() + days);
+    return value.toISOString().slice(0, 10);
+};
+
+export const getCheckOutMin = (checkIn: string, today: string) => {
+    const earliest = checkIn ? addDays(checkIn, 1) : today;
+    return earliest < today ? today : earliest;
+};
+
+export const getDiningDateBounds = (checkIn: string, checkOut: string, today: string) => ({
+    min: checkIn > today ? checkIn : today,
+    max: checkOut || undefined,
+});
+
+export const getStartTimeMin = (date: string, today: string, currentTime: string) => date === today ? currentTime : undefined;
+export const getEndTimeMin = (startTime: string) => startTime || undefined;
+
+export const validateHotelBookingDates = (checkIn: string, checkOut: string, now = new Date()) => {
+    const { today } = getBookingDateTimeBounds(now);
+    if (!checkIn || !checkOut) return "Choose check-in and check-out dates.";
+    if (checkIn < today) return "Check-in date cannot be in the past.";
+    if (checkOut < today) return "Check-out date cannot be in the past.";
+    if (checkOut <= checkIn) return "Check-out must be at least one day after check-in.";
+    return "";
+};
+
+export const validateDiningBooking = (date: string, startTime: string, endTime: string, now = new Date()) => {
+    const { today, currentTime } = getBookingDateTimeBounds(now);
+    if (!date) return "Choose a reservation date.";
+    if (!startTime || !endTime) return "Choose a start and end time.";
+    if (date < today) return "Reservation date cannot be in the past.";
+    if (date === today && startTime <= currentTime) return "Start time must be in the future.";
+    if (endTime <= startTime) return "End time must be after start time.";
+    return "";
+};
+
+export const validateCombinedBookingDates = (checkIn: string, checkOut: string, diningDate: string, startTime: string, endTime: string, now = new Date()) => {
+    const stayError = validateHotelBookingDates(checkIn, checkOut, now);
+    if (stayError) return stayError;
+    if (!diningDate || diningDate < checkIn || diningDate > checkOut) return "Dining date must be within the hotel stay.";
+    return validateDiningBooking(diningDate, startTime, endTime, now);
+};
+
 export type CustomerBookingStats = {
     hotelBookings: number;
     diningBookings: number;

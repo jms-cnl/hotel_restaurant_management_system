@@ -1,5 +1,5 @@
 import { createElement, type ChangeEvent, type ReactNode } from "react";
-import { isValidDateRange, isValidTimeRange } from "./customerData";
+import { getBookingDateTimeBounds, getCheckOutMin, getDiningDateBounds, getEndTimeMin, getStartTimeMin, validateCombinedBookingDates, validateHotelBookingDates } from "./reservationStats";
 import type { RestaurantTable, Room } from "./types";
 
 export type CombinedWizardForm = {
@@ -49,20 +49,30 @@ abstract class WizardStepBase implements WizardStep {
 
 const field = (label: string, input: ReactNode) => createElement("label", { className: "combined-wizard-field" }, label, input);
 
+export const getCombinedWizardStepError = (step: "room" | "table", form: CombinedWizardForm, now = new Date()) => {
+    if (step === "room") {
+        if (!form.roomId) return "Choose a room.";
+        return validateHotelBookingDates(form.checkIn, form.checkOut, now);
+    }
+    if (!form.tableId) return "Choose a table.";
+    return validateCombinedBookingDates(form.checkIn, form.checkOut, form.date, form.startTime, form.endTime, now);
+};
+
 export class RoomStep extends WizardStepBase implements WizardStep {
     constructor() { super("room", 1, "Choose one room"); }
 
     canAdvance(form: CombinedWizardForm) {
-        return Boolean(form.roomId) && isValidDateRange(form.checkIn, form.checkOut);
+        return getCombinedWizardStepError("room", form) === "";
     }
 
     render({ form, rooms, update }: CombinedWizardContext) {
+        const { today } = getBookingDateTimeBounds();
         return createElement("div", { className: "combined-wizard-fields" },
             field("Room", createElement("select", { required: true, value: form.roomId, onChange: (event: ChangeEvent<HTMLSelectElement>) => update("roomId", event.target.value) },
                 createElement("option", { value: "" }, "Choose a room"),
                 ...rooms.map((room) => createElement("option", { key: room.room_id, value: room.room_id }, `${room.hotel?.name ? `${room.hotel.name} · ` : ""}${room.room_type} · ₱${room.price_per_night.toLocaleString()}/night`)))),
-            field("Check-in", createElement("input", { required: true, type: "date", value: form.checkIn, onChange: (event: ChangeEvent<HTMLInputElement>) => update("checkIn", event.target.value) })),
-            field("Check-out", createElement("input", { required: true, type: "date", min: form.checkIn || undefined, value: form.checkOut, onChange: (event: ChangeEvent<HTMLInputElement>) => update("checkOut", event.target.value) })));
+            field("Check-in", createElement("input", { required: true, type: "date", min: today, value: form.checkIn, onChange: (event: ChangeEvent<HTMLInputElement>) => update("checkIn", event.target.value) })),
+            field("Check-out", createElement("input", { required: true, type: "date", min: getCheckOutMin(form.checkIn, today), value: form.checkOut, onChange: (event: ChangeEvent<HTMLInputElement>) => update("checkOut", event.target.value) })));
     }
 }
 
@@ -70,17 +80,19 @@ export class TableStep extends WizardStepBase implements WizardStep {
     constructor() { super("table", 2, "Choose one restaurant table"); }
 
     canAdvance(form: CombinedWizardForm) {
-        return Boolean(form.tableId) && Boolean(form.date) && isValidTimeRange(form.startTime, form.endTime);
+        return getCombinedWizardStepError("table", form) === "";
     }
 
     render({ form, tables, update }: CombinedWizardContext) {
+        const { today, currentTime } = getBookingDateTimeBounds();
+        const diningDateBounds = getDiningDateBounds(form.checkIn, form.checkOut, today);
         return createElement("div", { className: "combined-wizard-fields" },
             field("Table", createElement("select", { required: true, value: form.tableId, onChange: (event: ChangeEvent<HTMLSelectElement>) => update("tableId", event.target.value) },
                 createElement("option", { value: "" }, "Choose a table"),
                 ...tables.map((table) => createElement("option", { key: table.table_id, value: table.table_id }, `${table.restaurant?.name ? `${table.restaurant.name} · ` : ""}Table ${table.table_number} · seats ${table.capacity}`)))),
-            field("Dining date", createElement("input", { required: true, type: "date", value: form.date, onChange: (event: ChangeEvent<HTMLInputElement>) => update("date", event.target.value) })),
-            field("Start time", createElement("input", { required: true, type: "time", value: form.startTime, onChange: (event: ChangeEvent<HTMLInputElement>) => update("startTime", event.target.value) })),
-            field("End time", createElement("input", { required: true, type: "time", min: form.startTime || undefined, value: form.endTime, onChange: (event: ChangeEvent<HTMLInputElement>) => update("endTime", event.target.value) })));
+            field("Dining date", createElement("input", { required: true, type: "date", min: diningDateBounds.min, max: diningDateBounds.max, value: form.date, onChange: (event: ChangeEvent<HTMLInputElement>) => update("date", event.target.value) })),
+            field("Start time", createElement("input", { required: true, type: "time", min: getStartTimeMin(form.date, today, currentTime), value: form.startTime, onChange: (event: ChangeEvent<HTMLInputElement>) => update("startTime", event.target.value) })),
+            field("End time", createElement("input", { required: true, type: "time", min: getEndTimeMin(form.startTime), value: form.endTime, onChange: (event: ChangeEvent<HTMLInputElement>) => update("endTime", event.target.value) })));
     }
 }
 
