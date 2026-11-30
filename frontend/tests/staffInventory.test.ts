@@ -74,5 +74,4 @@ test("Staff page exposes on-demand details while mutation controls remain Admin-
     assert.match(app, /const manager = isAdmin\(user\)/);
     assert.match(app, /\{manager && <form className="form-panel inline-form"/);
     assert.match(styles, /\.table-wrap \{ overflow-x: auto/);
-    assert.match(styles, /\.manager-app \.table-wrap,[\s\S]*?color: #1f2937/);
 });

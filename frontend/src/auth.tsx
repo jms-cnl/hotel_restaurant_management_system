@@ -14,7 +14,7 @@ type AuthContextValue = {
 };
 type SessionStatus = { profile: { role_name: string }; session: { last_activity_at: string } | null };
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+export const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: PropsWithChildren) {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
