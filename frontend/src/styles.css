@@ -329,6 +329,21 @@ button:hover { background: #e5e7eb; }
 .manager-app .staff-status-select.pending { border-color: #98613b; }
 .manager-app .staff-status-select.cancelled { border-color: #9b4d50; }
 .manager-app .staff-status-select.completed { border-color: #657d99; }
+.manager-app .reservations-heading > div:last-child { display: flex; align-items: center; gap: 10px; }
+.manager-app .staff-view-toggle {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+  border: 1px solid #48546a; border-radius: 9px; background: #111c2e;
+}
+.manager-app .staff-view-toggle button {
+  display: grid; width: 34px; height: 34px; place-items: center;
+  border: 0; border-radius: 6px; background: transparent; color: #9cabbc; cursor: pointer;
+}
+.manager-app .staff-view-toggle button.active { background: #29384b; color: #d9ad48; }
+.manager-app .staff-view-toggle button:hover { color: #e7c99a; }
+.manager-app .staff-view-toggle svg {
+  width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
 .manager-app .staff-table-actions {
   display: flex; flex-flow: row nowrap; align-items: center; gap: 6px; white-space: nowrap;
 }
