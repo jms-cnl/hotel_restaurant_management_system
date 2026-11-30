@@ -435,12 +435,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   grid-template-columns: minmax(0, 1fr) 125px;
 }
 .manager-app .table-wrap,
-.manager-app .table-wrap table,
 .manager-app .detail,
 .manager-app .report-block,
 .manager-app .form-panel,
 .manager-app .media-manager {
   color: #1f2937;
 }
-.manager-app .table-wrap th { color: #1f2937; }
+.manager-app .table-wrap table { color: #edf0f5; }
+.manager-app .table-wrap th { color: #c6d0dd; }
+.manager-app .table-wrap td { color: #edf0f5; }
 .manager-app .empty { color: #c1c8d4; }

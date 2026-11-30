@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, usePa
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, bootstrapCsrfToken, clearCsrfToken, reportMeaningfulActivity } from "./api";
 import { authSession } from "./auth-session";
 import { useAuth } from "./auth";
-import { canCreateReservations, isAdmin, isManager, landingPath, role, userName } from "./appAccess";
+import { isAdmin, isManager, landingPath, role, userName } from "./appAccess";
 import { CustomerLayout } from "./components/CustomerLayout";
 import { AdminLayout } from "./components/AdminLayout";
 import { HotelDetails } from "./components/HotelDetails";
@@ -14,7 +14,7 @@ import { CustomerReservations } from "./components/CustomerReservations";
 import { CustomerCombinedBookings } from "./components/CustomerCombinedBookings";
 import { CustomerSupportForm } from "./components/CustomerSupportForm";
 import { deriveCustomerProfileStats } from "./customerProfile";
-import { countCustomerBookingStats, countUpcomingBookings, getBookingDateTimeBounds, getCheckOutMin, getEndTimeMin, getStartTimeMin, getTodayInManila, validateDiningBooking, validateHotelBookingDates } from "./reservationStats";
+import { countCustomerBookingStats, countUpcomingBookings, getBookingDateTimeBounds, getTodayInManila, validateDiningBooking, validateHotelBookingDates } from "./reservationStats";
 import { countCombinedBookings, loadCombinedBookingCount } from "./adminBookings";
 import { canCancelCombinedBooking } from "./customerData";
 import { passwordErrors, passwordRequirements } from "./passwordPolicy";
@@ -35,6 +35,7 @@ import { Dashboard, Home, LandingRedirect } from "./components/AppRolePages";
 import { staffRedirectForPath } from "./staffNavigation";
 import { InventoryAmenityDetails } from "./components/InventoryAmenityDetails";
 import { formatStaffInventoryValue, loadStaffAmenities, staffInventoryFieldLabel, type StaffAmenityState } from "./staffInventory";
+import { ReservationCreateForm } from "./components/ReservationCreateForm";
 
 function Protected({ children }: { children: ReactNode }) {
     const { user, loading } = useAuth();
@@ -584,7 +585,7 @@ function Reservations({ manageView = false }: { manageView?: boolean } = {}) {
                 }) : <div className="reservations-empty-state"><h2>No reservations found</h2><p>Try another category or status.</p></div>}
             </div>
         </section>
-        <form hidden={!canCreateReservations(user)} className="form-panel reservation-form" onSubmit={submit}><h2>New reservation</h2><label>Type<select value={type} onChange={e => setType(e.target.value)}><option>HOTEL</option><option>RESTAURANT</option></select></label>{type === "HOTEL" ? <label>Room<select required value={form.room_id ?? ""} onChange={e => setForm({ ...form, room_id: e.target.value })}><option value="">Select room</option>{rooms.map(room => <option key={room.room_id} value={room.room_id}>{room.room_number} ({room.status})</option>)}</select></label> : <label>Table<select required value={form.table_id ?? ""} onChange={e => setForm({ ...form, table_id: e.target.value })}><option value="">Select table</option>{tables.map(table => <option key={table.table_id} value={table.table_id}>{table.table_number} ({table.status})</option>)}</select></label>}{type === "HOTEL" ? <><label>Check in<input required type="date" min={bookingBounds.today} value={form.check_in_date ?? ""} onChange={e => setForm({ ...form, check_in_date: e.target.value })} /></label><label>Check out<input required type="date" min={getCheckOutMin(form.check_in_date ?? "", bookingBounds.today)} value={form.check_out_date ?? ""} onChange={e => setForm({ ...form, check_out_date: e.target.value })} /></label></> : <><label>Date<input required type="date" min={bookingBounds.today} value={form.reservation_date ?? ""} onChange={e => setForm({ ...form, reservation_date: e.target.value })} /></label><label>Start<input required type="time" min={getStartTimeMin(form.reservation_date ?? "", bookingBounds.today, bookingBounds.currentTime)} value={form.start_time ?? ""} onChange={e => setForm({ ...form, start_time: e.target.value })} /></label><label>End<input required type="time" min={getEndTimeMin(form.start_time ?? "")} value={form.end_time ?? ""} onChange={e => setForm({ ...form, end_time: e.target.value })} /></label></>}<label>Special request<textarea value={form.special_request ?? ""} onChange={e => setForm({ ...form, special_request: e.target.value })} /></label><button type="submit">Create reservation</button></form>
+        <ReservationCreateForm user={user} type={type} setType={setType} form={form} setForm={setForm} rooms={rooms} tables={tables} bookingBounds={bookingBounds} submit={submit} />
         {selected && <div className="detail"><h2>Reservation {selected.reservation_id}</h2><p>Status: {selected.status}</p><h3>Status history</h3>{history.length ? <ul>{history.map(entry => <li key={entry.history_id}>{entry.status} at {entry.changed_at}: {entry.remarks ?? ""}</li>)}</ul> : <p>No history.</p>}<button onClick={() => setSelected(null)}>Close</button></div>}
     </>;
 }
