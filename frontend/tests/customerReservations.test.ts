@@ -8,6 +8,7 @@ import { createServer } from "vite";
 process.env.VITE_API_BASE_URL = "/api";
 const vite = await createServer({ configFile: false, root: path.resolve(import.meta.dirname, ".."), optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false }, appType: "custom" });
 const componentModule = await vite.ssrLoadModule("/src/components/CustomerReservations.tsx");
+const customerData = await vite.ssrLoadModule("/src/customerData.ts");
 test.after(async () => { await vite.close(); });
 
 test("Customer combined reservation dining time renders without seconds", () => {
@@ -30,4 +31,16 @@ test("Customer combined reservation dining time handles missing and invalid valu
     assert.match(missingStart, /—/);
     assert.match(invalidEnd, /14:00/);
     assert.doesNotMatch(invalidEnd, /–—/);
+});
+
+test("Customer Hotel and Dining lists include combined children and tag their parent booking", () => {
+    const items = [
+        { reservation_id: 1, reservation_type: "HOTEL", status: "Confirmed", combined_booking_id: null },
+        { reservation_id: 2, reservation_type: "HOTEL", status: "Confirmed", combined_booking_id: 42 },
+        { reservation_id: 3, reservation_type: "RESTAURANT", status: "Confirmed", combined_booking_id: 42 },
+    ];
+    assert.deepEqual(customerData.customerReservationsForCategory(items, "HOTEL", "all").map((item: { reservation_id: number }) => item.reservation_id), [1, 2]);
+    assert.deepEqual(customerData.customerReservationsForCategory(items, "RESTAURANT", "all").map((item: { reservation_id: number }) => item.reservation_id), [3]);
+    const tag = renderToStaticMarkup(createElement(componentModule.CombinedBookingTag, { bookingId: 42 }));
+    assert.match(tag, /Part of combined #42/);
 });

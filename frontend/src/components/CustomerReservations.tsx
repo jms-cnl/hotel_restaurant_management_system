@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiDelete, apiGet } from "../api";
-import { canCancelCombinedBooking, canCancelReservation, collectionState, combinedVenueLabel, countWhenAvailable, filterReservations } from "../customerData";
+import { canCancelCombinedBooking, canCancelReservation, collectionState, combinedVenueLabel, countWhenAvailable, customerReservationsForCategory } from "../customerData";
 import { countCustomerBookingStats, countUpcomingBookings, getTodayInManila } from "../reservationStats";
 import { formatReservationTime } from "../bookingTime";
 import type { CombinedBooking, Reservation, RestaurantTable, Room } from "../types";
@@ -10,6 +10,10 @@ const statusClass = (status: string) => status.toLowerCase().replaceAll(" ", "-"
 export function CombinedDiningTime({ startTime, endTime }: { startTime?: string | null; endTime?: string | null }) {
     const formattedEndTime = endTime ? formatReservationTime(endTime) : "";
     return <div><span>DINING TIME</span><strong>{formatReservationTime(startTime)}{formattedEndTime && formattedEndTime !== "—" ? `–${formattedEndTime}` : ""}</strong></div>;
+}
+
+export function CombinedBookingTag({ bookingId }: { bookingId: number }) {
+    return <small className="combined-booking-tag">Part of combined #{bookingId}</small>;
 }
 
 export function CustomerReservations() {
@@ -66,8 +70,7 @@ export function CustomerReservations() {
     };
     useEffect(() => { void load(); }, []);
 
-    const standaloneItems = useMemo(() => items.filter((item) => item.combined_booking_id == null), [items]);
-    const visibleReservations = useMemo(() => filterReservations(standaloneItems, category, status), [standaloneItems, category, status]);
+    const visibleReservations = useMemo(() => customerReservationsForCategory(items, category, status), [items, category, status]);
     const visibleCombined = useMemo(() => combinedItems.filter((item) => status === "all" || item.status === status), [combinedItems, status]);
     const bookingCounts = countCustomerBookingStats(items, combinedItems);
     const hotelCount = bookingCounts.hotelBookings;
@@ -162,7 +165,7 @@ export function CustomerReservations() {
                 return <article className="reservation-card" key={item.reservation_id}>
                     <div className={`reservation-image-placeholder ${isHotel ? "hotel-visual" : "restaurant-visual"}`} aria-hidden="true">{isHotel ? "Stay" : "Dining"}</div>
                     <div className="reservation-details">
-                        <div className="reservation-card-heading"><div><p className="eyebrow">{isHotel ? "HOTEL" : "DINING"}</p><h2>{title}</h2>{location && <p>{location}</p>}</div><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span></div>
+                        <div className="reservation-card-heading"><div><p className="eyebrow">{isHotel ? "HOTEL" : "DINING"}</p><h2>{title}</h2>{item.combined_booking_id != null && <CombinedBookingTag bookingId={item.combined_booking_id} />}{location && <p>{location}</p>}</div><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span></div>
                         <div className="reservation-meta">
                             {isHotel ? <><div><span>ROOM</span><strong>{item.room?.room_type ?? item.room_id ?? "—"}</strong></div><div><span>CHECK-IN</span><strong>{item.check_in_date ?? "—"}</strong></div><div><span>CHECK-OUT</span><strong>{item.check_out_date ?? "—"}</strong></div></> : <><div><span>TABLE</span><strong>{item.restaurant_table?.table_number ?? item.table_id ?? "—"}</strong></div><div><span>DATE</span><strong>{item.reservation_date ?? "—"}</strong></div><div><span>TIME</span><strong>{item.start_time ?? "—"}{item.end_time ? `–${item.end_time}` : ""}</strong></div></>}
                         </div>

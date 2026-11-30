@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { loadCombinedBookingCount } from "../src/adminBookings.ts";
+import { combinedBookingCountDisplay, loadCombinedBookingCountWithState } from "../src/adminBookings.ts";
 import { canCancelCombinedBooking } from "../src/customerData.ts";
 
 test("Bookings workspace tabs use the existing active pill-tab treatment", async () => {
@@ -37,15 +37,14 @@ test("Staff combined cards use the same Pending and Confirmed cancellation rule 
 });
 
 test("Combined Stays count shows loading or unavailable state before showing its count", async () => {
-    const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
-
-    assert.match(app, /loadCombinedBookingCount\(\(\) => apiGet<CombinedBooking\[]>\("\/combined-bookings"\)\)\s*\.then\(\(\{ bookings \}\) => \{ setCombinedItems\(bookings\); setCombinedError\(""\); \}\)/);
-    assert.match(app, /combinedLoading \? "…" : combinedError \? "—" : countCombinedBookings\(combinedItems\)/);
     const returnedBookings = [
         { combined_booking_id: 7 },
         { combined_booking_id: 8 },
     ];
-    const loaded = await loadCombinedBookingCount(async () => returnedBookings);
+    const loaded = await loadCombinedBookingCountWithState(async () => returnedBookings, () => {});
     assert.equal(loaded.count, loaded.bookings.length);
     assert.equal(loaded.count, 2);
+    assert.equal(combinedBookingCountDisplay(returnedBookings, false, ""), "2");
+    assert.equal(combinedBookingCountDisplay([], true, ""), "…");
+    assert.equal(combinedBookingCountDisplay([], false, "Unavailable"), "—");
 });

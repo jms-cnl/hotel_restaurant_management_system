@@ -14,8 +14,8 @@ import { CustomerReservations } from "./components/CustomerReservations";
 import { CustomerCombinedBookings } from "./components/CustomerCombinedBookings";
 import { CustomerSupportForm } from "./components/CustomerSupportForm";
 import { deriveCustomerProfileStats } from "./customerProfile";
-import { countCustomerBookingStats, countUpcomingBookings, getBookingDateTimeBounds, getTodayInManila, validateDiningBooking, validateHotelBookingDates } from "./reservationStats";
-import { countCombinedBookings, loadCombinedBookingCount } from "./adminBookings";
+import { countCustomerBookingStats, countUpcomingBookings, getBookingDateTimeBounds, getNightCountLabel, getTodayInManila, validateDiningBooking, validateHotelBookingDates } from "./reservationStats";
+import { combinedBookingCountDisplay, loadCombinedBookingCountWithState } from "./adminBookings";
 import { canCancelCombinedBooking } from "./customerData";
 import { passwordErrors, passwordRequirements } from "./passwordPolicy";
 import { defaultStatusFor, statusOptionsFor, type CombinedBooking, type Hotel, type InventoryResourceKind, type Reservation, type ReservationHistory, type Restaurant, type RestaurantTable, type Room, type User } from "./types";
@@ -32,10 +32,11 @@ import { Page } from "./components/Page";
 import { CombinedStayWizard } from "./components/CombinedStayWizard";
 import { StaffLayout } from "./components/StaffLayout";
 import { Dashboard, Home, LandingRedirect } from "./components/AppRolePages";
-import { staffRedirectForPath } from "./staffNavigation";
+import { staffBookingRouteTarget, staffRedirectForPath } from "./staffNavigation";
 import { InventoryAmenityDetails } from "./components/InventoryAmenityDetails";
 import { formatStaffInventoryValue, loadStaffAmenities, staffInventoryFieldLabel, type StaffAmenityState } from "./staffInventory";
 import { ReservationCreateForm } from "./components/ReservationCreateForm";
+import { StaffReservationActions } from "./components/StaffReservationActions";
 
 function Protected({ children }: { children: ReactNode }) {
     const { user, loading } = useAuth();
@@ -154,7 +155,7 @@ function ManagerInventoryRoute({ kind }: { kind: "rooms" | "tables" }) {
     return isAdmin(user) ? <AdminInventoryPage kind={kind} /> : resourcePageForKind(kind);
 }
 
-function ReservationsRoute() {
+export function ReservationsRoute() {
     const { user } = useAuth();
     return isAdmin(user) ? <AdminBookingsWorkspace initialSection="reservations" /> : isManager(user) ? <Reservations /> : <CustomerReservations />;
 }
@@ -164,9 +165,9 @@ function CombinedBookingsRoute() {
     return isAdmin(user) ? <AdminBookingsWorkspace initialSection="combinedBookings" /> : isManager(user) ? <CombinedBookings /> : <CustomerCombinedBookings />;
 }
 
-function ManageRoute() {
+export function ManageRoute() {
     const { user } = useAuth();
-    return isAdmin(user) ? <AdminBookingsWorkspace initialSection="manage" /> : <Reservations manageView />;
+    return isAdmin(user) ? <AdminBookingsWorkspace initialSection="manage" /> : <Navigate to={staffBookingRouteTarget("/manage") ?? "/reservations"} replace />;
 }
 
 type AdminBookingSection = "manage" | "reservations" | "combinedBookings";
@@ -430,17 +431,16 @@ export function resourcePageForKind(kind: "rooms" | "tables") {
     return <ResourcePage key={kind} kind={kind} />;
 }
 
-function Reservations({ manageView = false }: { manageView?: boolean } = {}) {
-    const { user } = useAuth(); const manager = isManager(user); const [items, setItems] = useState<Reservation[]>([]); const [combinedItems, setCombinedItems] = useState<CombinedBooking[]>([]); const [itemsLoading, setItemsLoading] = useState(true); const [combinedLoading, setCombinedLoading] = useState(true); const [combinedError, setCombinedError] = useState(""); const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [selected, setSelected] = useState<Reservation | null>(null); const [selectedCombined, setSelectedCombined] = useState<CombinedBooking | null>(null); const [history, setHistory] = useState<ReservationHistory[]>([]); const [type, setType] = useState("HOTEL"); const [statusFilter, setStatusFilter] = useState(""); const [category, setCategory] = useState<"Hotel" | "Dining" | "Combined">("Hotel"); const [manageType, setManageType] = useState<"Hotel" | "Restaurant" | "Combined">("Hotel"); const [search, setSearch] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [showCombinedWizard, setShowCombinedWizard] = useState(false);
+export function Reservations() {
+    const { user } = useAuth(); const manager = isManager(user); const [items, setItems] = useState<Reservation[]>([]); const [combinedItems, setCombinedItems] = useState<CombinedBooking[]>([]); const [itemsLoading, setItemsLoading] = useState(true); const [combinedLoading, setCombinedLoading] = useState(true); const [combinedError, setCombinedError] = useState(""); const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [selected, setSelected] = useState<Reservation | null>(null); const [selectedCombined, setSelectedCombined] = useState<CombinedBooking | null>(null); const [history, setHistory] = useState<ReservationHistory[]>([]); const [type, setType] = useState("HOTEL"); const [statusFilter, setStatusFilter] = useState(""); const [category, setCategory] = useState<"Hotel" | "Dining" | "Combined">("Hotel"); const [manageType, setManageType] = useState<"Hotel" | "Restaurant" | "Combined">("Hotel"); const [search, setSearch] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [showCombinedWizard, setShowCombinedWizard] = useState(false); const [manageView, setManageView] = useState(false);
     const [form, setForm] = useState<Record<string, string>>({});
     const load = () => { setItemsLoading(true); apiGet<Reservation[]>(`/reservations${statusFilter ? `?status=${statusFilter}` : ""}`).then(setItems).catch(e => setError(e.message)).finally(() => setItemsLoading(false)); };
     const loadCombined = () => {
-        setCombinedLoading(true);
         setCombinedError("");
-        return loadCombinedBookingCount(() => apiGet<CombinedBooking[]>("/combined-bookings"))
+        return loadCombinedBookingCountWithState(() => apiGet<CombinedBooking[]>("/combined-bookings"), setCombinedLoading)
             .then(({ bookings }) => { setCombinedItems(bookings); setCombinedError(""); })
             .catch(e => { setCombinedItems([]); setCombinedError(e instanceof Error ? e.message : "Unable to load combined bookings"); setError(e instanceof Error ? e.message : "Unable to load combined bookings"); })
-            .finally(() => setCombinedLoading(false));
+            ;
     };
     useEffect(() => { load(); loadCombined(); apiGet<Room[]>("/rooms").then(setRooms).catch(() => undefined); apiGet<RestaurantTable[]>("/tables").then(setTables).catch(() => undefined); }, [statusFilter]);
     const bookingBounds = getBookingDateTimeBounds();
@@ -476,11 +476,11 @@ function Reservations({ manageView = false }: { manageView?: boolean } = {}) {
     });
     if (manageView) return <section className="listing-section staff-manage-page">
         <p className="eyebrow">STAFF WORKSPACE</p>
-        <h1>Manage Reservations</h1>
-        <p className="staff-manage-description">View booking details and manage hotel, table, and combined reservations.</p>
+        <div className="reservations-heading"><div><h1>Reservations</h1><p className="staff-manage-description">View booking details and manage hotel, table, and combined reservations.</p></div><div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button><button type="button" className="combined-secondary-button" onClick={() => setManageView(false)}>Cards</button></div></div>
+        {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { loadCombined(); setMessage("Combined booking created"); setShowCombinedWizard(false); }} />}
         {message && <div className="alert success">{message}</div>}{error && <div className="alert error">{error}</div>}
         <div className="staff-manage-tabs" role="tablist">
-            {(["Hotel", "Restaurant", "Combined"] as const).map(tab => <button type="button" role="tab" aria-selected={manageType === tab} className={`staff-manage-tab ${manageType === tab ? "active" : ""}`} key={tab} onClick={() => { setManageType(tab); setSelected(null); setSelectedCombined(null); if (tab === "Combined") void loadCombined(); }}>{tab === "Hotel" ? "Hotel Reservations" : tab === "Restaurant" ? "Table Reservations" : "Combined Stays"}<span>{tab === "Hotel" ? hotelCount : tab === "Restaurant" ? diningCount : combinedLoading ? "…" : combinedError ? "—" : countCombinedBookings(combinedItems)}</span></button>)}
+            {(["Hotel", "Restaurant", "Combined"] as const).map(tab => <button type="button" role="tab" aria-selected={manageType === tab} className={`staff-manage-tab ${manageType === tab ? "active" : ""}`} key={tab} onClick={() => { setManageType(tab); setSelected(null); setSelectedCombined(null); if (tab === "Combined") void loadCombined(); }}>{tab === "Hotel" ? "Hotel Reservations" : tab === "Restaurant" ? "Table Reservations" : "Combined Stays"}<span>{tab === "Hotel" ? hotelCount : tab === "Restaurant" ? diningCount : combinedBookingCountDisplay(combinedItems, combinedLoading, combinedError)}</span></button>)}
         </div>
         <div className="staff-manage-toolbar">
             <input type="search" placeholder="Search by reservation ID, guest, or property..." aria-label="Search reservations" value={search} onChange={event => setSearch(event.target.value)} />
@@ -521,14 +521,14 @@ function Reservations({ manageView = false }: { manageView?: boolean } = {}) {
         <section className="reservations-page">
             <div className="reservations-heading">
                 <div><h1>Reservations</h1><p>Manage and monitor all reservations here.</p></div>
-                <button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button>
+                <div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button>{role(user) === "Staff" && <button type="button" className="combined-secondary-button" onClick={() => setManageView(true)}>Manage</button>}</div>
             </div>
             {message && <div className="alert success">{message}</div>}{error && <div className="alert error">{error}</div>}
             {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { loadCombined(); setMessage("Combined booking created"); setShowCombinedWizard(false); }} />}
             <div className="reservation-stats">
                 <div className="stat-card"><span>Hotel Bookings</span><strong>{hotelCount}</strong></div>
                 <div className="stat-card"><span>Dining Reservations</span><strong>{diningCount}</strong></div>
-                <div className="stat-card"><span>Combined Stays</span><strong>{combinedLoading ? "…" : combinedError ? "—" : countCombinedBookings(combinedItems)}</strong></div>
+                <div className="stat-card"><span>Combined Stays</span><strong>{combinedBookingCountDisplay(combinedItems, combinedLoading, combinedError)}</strong></div>
                 <div className="stat-card"><span>Upcoming</span><strong className="upcoming-number">{upcomingCount}</strong></div>
             </div>
             <div className="reservation-toolbar">
@@ -576,12 +576,12 @@ function Reservations({ manageView = false }: { manageView?: boolean } = {}) {
                             <div className="reservation-meta">
                                 <div><span>{isHotel ? "CHECK-IN" : "DATE"}</span><strong>{start?.slice(0, 10) ?? "—"}</strong></div>
                                 <div><span>{isHotel ? "CHECK-OUT" : "TIME"}</span><strong>{isHotel ? end?.slice(0, 10) ?? "—" : item.start_time && item.end_time ? `${item.start_time}–${item.end_time}` : "—"}</strong></div>
-                                <div><span>{isHotel ? "DURATION" : "TABLE"}</span><strong>{isHotel ? nights === null ? "—" : `${nights} nights` : table?.table_number ?? "—"}</strong></div>
+                                <div><span>{isHotel ? "DURATION" : "TABLE"}</span><strong>{isHotel ? nights === null ? "—" : getNightCountLabel(nights) : table?.table_number ?? "—"}</strong></div>
                             </div>
                             <div className="reservation-card-footer">
                                 {nightlyRate ? <strong className="reservation-price">{nightlyRate}</strong> : <span />}
                                 <div>
-                                    {manager && !["Cancelled", "Completed"].includes(item.status) && <button type="button" className="cancel-reservation-button" onClick={() => status(item, "Cancelled")}>Cancel</button>}
+                                    {role(user) === "Staff" ? <StaffReservationActions item={item} onStatusChange={next => void status(item, next)} onCancel={() => void status(item, "Cancelled")} /> : manager && !["Cancelled", "Completed"].includes(item.status) && <button type="button" className="cancel-reservation-button" onClick={() => status(item, "Cancelled")}>Cancel</button>}
                                 </div>
                             </div>
                         </div>

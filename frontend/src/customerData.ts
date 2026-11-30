@@ -131,6 +131,11 @@ export const filterReservations = <T extends { reservation_type: string; status:
     (status === "all" || reservation.status === status)
 );
 
+export const customerReservationsForCategory = <T extends { reservation_type: string; status: string }>(
+    reservations: readonly T[], category: string, status: string,
+): T[] => reservations.filter((reservation) =>
+    reservation.reservation_type === category && (status === "all" || reservation.status === status));
+
 export const isVenueBookable = (status: string | null | undefined): boolean =>
     status?.trim().toLocaleLowerCase() === "active";
 
