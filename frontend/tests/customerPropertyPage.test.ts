@@ -41,7 +41,10 @@ test("customer navigation and home search use singular establishment wording", a
     ]);
 
     assert.match(layout, /\["Hotel & Restaurant", "\/home"\]/);
-    assert.match(home, /placeholder="Search hotel or restaurant\.\.\."/);
+    assert.match(home, /hotel-detail-heading/);
+    assert.match(home, /hotel-rooms-section/);
+    assert.match(home, /hotel-restaurants-section/);
+    assert.doesNotMatch(home, /Search hotel or restaurant|Budget<select|Availability<select/);
 });
 
 test("restaurant discovery links back to the Maison Valment property page", async () => {
