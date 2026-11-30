@@ -432,9 +432,14 @@ export function resourcePageForKind(kind: "rooms" | "tables") {
 }
 
 export function StaffReservationsViewToggle({ view, onViewChange }: { view: "cards" | "table"; onViewChange: (view: "cards" | "table") => void }) {
-    return view === "cards"
-        ? <button type="button" className="combined-secondary-button" onClick={() => onViewChange("table")}>Table view</button>
-        : <><button type="button" className="combined-secondary-button" onClick={() => onViewChange("cards")}>← Back</button><button type="button" className="combined-secondary-button" onClick={() => onViewChange("cards")}>Card view</button></>;
+    return <div className="staff-view-toggle" role="group" aria-label="Reservations view">
+        <button type="button" className={view === "cards" ? "active" : ""} aria-label="Card view" title="Card view" aria-pressed={view === "cards"} onClick={() => onViewChange("cards")}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>
+        </button>
+        <button type="button" className={view === "table" ? "active" : ""} aria-label="Table view" title="Table view" aria-pressed={view === "table"} onClick={() => onViewChange("table")}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13" /><path d="M3 6h.01M3 12h.01M3 18h.01" /></svg>
+        </button>
+    </div>;
 }
 
 export function Reservations({ initialView = "cards" }: { initialView?: "cards" | "table" } = {}) {
@@ -482,7 +487,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
     });
     if (manageView) return <section className="listing-section staff-manage-page">
         <p className="eyebrow">STAFF WORKSPACE</p>
-        <div className="reservations-heading"><div><h1>Reservations</h1><p className="staff-manage-description">View booking details and manage hotel, table, and combined reservations.</p><StaffReservationsViewToggle view="table" onViewChange={view => setManageView(view === "table")} /></div><div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button></div></div>
+        <div className="reservations-heading"><div><h1>Reservations</h1><p className="staff-manage-description">View booking details and manage hotel, table, and combined reservations.</p></div><div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button><StaffReservationsViewToggle view="table" onViewChange={view => setManageView(view === "table")} /></div></div>
         {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { loadCombined(); setMessage("Combined booking created"); setShowCombinedWizard(false); }} />}
         {message && <div className="alert success">{message}</div>}{error && <div className="alert error">{error}</div>}
         <div className="staff-manage-tabs" role="tablist">

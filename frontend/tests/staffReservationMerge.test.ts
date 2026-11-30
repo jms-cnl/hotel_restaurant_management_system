@@ -15,6 +15,13 @@ test.after(async () => { await vite.close(); });
 const staffContext = { user: { user_id: 8, first_name: "Sam", last_name: "Staff", role: { role_name: "Staff" } }, loading: false, error: "", sessionWarning: false, login: async () => {}, register: async () => true, logout: async () => {}, updateProfile: async () => {} };
 
 const renderMergedPage = (initialView = "cards") => renderToStaticMarkup(createElement(auth.AuthContext.Provider, { value: staffContext }, createElement(app.Reservations, { initialView })));
+const toggleButtons = (view: "cards" | "table", onViewChange: (view: "cards" | "table") => void) => {
+    const toggle = app.StaffReservationsViewToggle({ view, onViewChange });
+    const children = toggle.props.children;
+    return Array.isArray(children) ? children : [children];
+};
+const getByRole = (buttons: Array<{ type: string; props: Record<string, unknown> }>, role: string, name: string) =>
+    buttons.find(button => button.type === "button" && (role === "button") && button.props["aria-label"] === name);
 
 test("Staff Reservations and legacy Manage routes render the same merged workspace", () => {
     for (const path of ["/reservations", "/manage"]) {
@@ -26,27 +33,43 @@ test("Staff Reservations and legacy Manage routes render the same merged workspa
     }
 });
 
-test("Staff card view opens the table view from its labeled toggle", () => {
-    const markup = renderMergedPage();
-    assert.match(markup, /Table view/);
-    assert.doesNotMatch(markup, /combined-secondary-button">Manage<\/button>/);
+test("Staff card view exposes accessible view icons and opens the table", () => {
+    const markup = renderMergedPage("cards");
+    const buttons = toggleButtons("cards", () => {});
+    const tableView = getByRole(buttons, "button", "Table view");
+    const cardView = getByRole(buttons, "button", "Card view");
+    assert.ok(tableView);
+    assert.ok(cardView);
+    assert.equal(tableView.props.title, "Table view");
+    assert.equal(tableView.props["aria-pressed"], false);
+    assert.equal(cardView.props.title, "Card view");
+    assert.equal(cardView.props["aria-pressed"], true);
+    assert.match(markup, /Plan a Combined Stay/);
+    assert.doesNotMatch(markup, /aria-label="Back"|>← Back</);
     const nextViews: string[] = [];
-    const toggle = app.StaffReservationsViewToggle({ view: "cards", onViewChange: (view: string) => nextViews.push(view) });
-    toggle.props.onClick();
+    const clickableButtons = toggleButtons("cards", view => nextViews.push(view));
+    getByRole(clickableButtons, "button", "Table view").props.onClick();
     assert.deepEqual(nextViews, ["table"]);
-    assert.match(renderMergedPage("table"), /Hotel Reservations[\s\S]*Table Reservations[\s\S]*Combined Stays/);
+    const tableMarkup = renderMergedPage("table");
+    assert.match(tableMarkup, /Hotel Reservations[\s\S]*Table Reservations[\s\S]*Combined Stays/);
+    assert.match(tableMarkup, /role="tablist"/);
 });
 
-test("Staff table view offers Card view and Back controls that return to cards", () => {
+test("Staff table view returns to cards with its accessible icon and has no Back button", () => {
     const markup = renderMergedPage("table");
-    assert.match(markup, /Card view/);
-    assert.match(markup, /← Back/);
     const nextViews: string[] = [];
-    const toggle = app.StaffReservationsViewToggle({ view: "table", onViewChange: (view: string) => nextViews.push(view) });
-    const buttons = Array.isArray(toggle.props.children) ? toggle.props.children : [toggle.props.children];
-    buttons.find((button: { props: { children: string } }) => button.props.children === "Card view").props.onClick();
-    buttons.find((button: { props: { children: string } }) => button.props.children === "← Back").props.onClick();
-    assert.deepEqual(nextViews, ["cards", "cards"]);
+    const buttons = toggleButtons("table", view => nextViews.push(view));
+    const cardView = getByRole(buttons, "button", "Card view");
+    assert.ok(cardView);
+    assert.equal(cardView.props.title, "Card view");
+    assert.equal(cardView.props["aria-pressed"], false);
+    assert.equal(getByRole(buttons, "button", "Table view").props["aria-pressed"], true);
+    cardView.props.onClick();
+    assert.deepEqual(nextViews, ["cards"]);
+    assert.doesNotMatch(markup, /aria-label="Back"|>← Back</);
+    const cardMarkup = renderMergedPage("cards");
+    assert.doesNotMatch(cardMarkup, /role="tablist"/);
+    assert.match(cardMarkup, /Filter by reservation status/);
 });
 
 test("Staff reservation card retains its status dropdown and Cancel action", () => {
