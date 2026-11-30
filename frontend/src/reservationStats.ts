@@ -34,6 +34,8 @@ export const getCheckOutMin = (checkIn: string, today: string) => {
     return earliest < today ? today : earliest;
 };
 
+export const getNightCountLabel = (nights: number) => `${nights} ${nights === 1 ? "night" : "nights"}`;
+
 export const getDiningDateBounds = (checkIn: string, checkOut: string, today: string) => ({
     min: checkIn > today ? checkIn : today,
     max: checkOut || undefined,

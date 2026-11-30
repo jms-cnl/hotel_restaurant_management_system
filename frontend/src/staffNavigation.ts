@@ -3,7 +3,6 @@ export const staffNavigationItems = [
     { label: "Rooms", to: "/rooms" },
     { label: "Tables", to: "/tables" },
     { label: "Reservations", to: "/reservations" },
-    { label: "Manage", to: "/manage" },
 ] as const;
 
 export const staffAccountLinks = [
@@ -20,3 +19,6 @@ export const staffRedirectForPath = (pathname: string) => {
         ? "/dashboard"
         : null;
 };
+
+export const staffBookingRouteTarget = (pathname: string) =>
+    pathname === "/manage" || pathname === "/reservations" ? "/reservations" : null;

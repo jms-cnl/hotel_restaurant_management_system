@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import test from "node:test";
 import { createServer } from "vite";
+import { getNightCountLabel } from "../src/reservationStats.ts";
 
 const vite = await createServer({ configFile: false, root: path.resolve(import.meta.dirname, ".."), optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false }, appType: "custom" });
 const wizard = await vite.ssrLoadModule("/src/components/CombinedStayWizard.tsx");
@@ -74,4 +75,9 @@ test("review displays the selected room and table", () => {
     assert.match(markup, /₱10,000/);
     assert.match(markup, /Garden Bistro/);
     assert.match(markup, /Table 5/);
+});
+
+test("reservation duration uses singular night wording only for one night", () => {
+    assert.equal(getNightCountLabel(1), "1 night");
+    assert.equal(getNightCountLabel(2), "2 nights");
 });

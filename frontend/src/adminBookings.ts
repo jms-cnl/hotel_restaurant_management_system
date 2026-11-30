@@ -15,6 +15,18 @@ export async function loadCombinedBookingCount<T extends CombinedBookingCountabl
     return { bookings, count: countCombinedBookings(bookings) };
 }
 
+export const combinedBookingCountDisplay = (bookings: readonly CombinedBookingCountable[], loading: boolean, error: string) =>
+    loading ? "…" : error ? "—" : String(countCombinedBookings(bookings));
+
+export async function loadCombinedBookingCountWithState<T extends CombinedBookingCountable>(
+    loadBookings: () => Promise<T[]>,
+    setLoading: (loading: boolean) => void,
+): Promise<{ bookings: T[]; count: number }> {
+    setLoading(true);
+    try { return await loadCombinedBookingCount(loadBookings); }
+    finally { setLoading(false); }
+}
+
 const dateKey = (value: Date) => {
     const year = value.getFullYear();
     const month = String(value.getMonth() + 1).padStart(2, "0");

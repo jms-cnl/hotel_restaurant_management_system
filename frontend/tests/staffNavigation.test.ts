@@ -8,7 +8,7 @@ test("Staff navigation exposes room and table inventory without property pages",
     assert.ok(navigation, "the Staff navigation model is available");
     const paths = navigation.staffNavigationItems.map((item) => item.to);
 
-    assert.deepEqual(paths, ["/dashboard", "/rooms", "/tables", "/reservations", "/manage"]);
+    assert.deepEqual(paths, ["/dashboard", "/rooms", "/tables", "/reservations"]);
     assert.equal(paths.includes("/hotels"), false);
     assert.equal(paths.includes("/restaurants"), false);
     assert.deepEqual(navigation.staffAccountLinks.map((item) => item.to), ["/notifications", "/profile"]);
