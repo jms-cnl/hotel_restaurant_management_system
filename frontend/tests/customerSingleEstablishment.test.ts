@@ -9,6 +9,26 @@ test("customer home presents one hotel and removes the multi-hotel directory and
 
     assert.doesNotMatch(home, /Explore Places to Stay/);
     assert.doesNotMatch(home, /Location<select|\[location, setLocation\]|getAddressLocations|\n\s*location,/);
+    assert.match(home, /hotel-detail-heading/);
+    assert.match(home, /hotel\.name/);
+    assert.match(home, /className="hotel-rooms-section"/);
+    assert.match(home, /className="hotel-room-card"/);
+    assert.match(home, /className="hotel-restaurants-section"/);
+    assert.match(home, /className="hotel-restaurant-card"/);
+    assert.doesNotMatch(home, /className="sample-card customer-resource-card"/);
+    assert.doesNotMatch(home, /filterHotels|BUDGET_TIERS|budgetTier|setAvailability|setSearch/);
+});
+
+test("customer home keeps clear loading, empty, and partial-resource failure states", async () => {
+    const home = await source("../src/components/CustomerHome.tsx");
+
+    assert.match(home, /Promise\.allSettled/);
+    assert.match(home, /Loading hotel details/);
+    assert.match(home, /Maison Valment is not available/);
+    assert.match(home, /No rooms are listed for this hotel/);
+    assert.match(home, /No restaurants are listed for Maison Valment/);
+    assert.match(home, /Hotel room information is unavailable/);
+    assert.match(home, /Restaurant information is unavailable/);
 });
 
 test("hotel catalog routes to the sole hotel detail instead of rendering a hotel list", async () => {
