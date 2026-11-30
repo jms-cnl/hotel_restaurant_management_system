@@ -1291,6 +1291,9 @@
   margin: 0 auto 36px;
 }
 
+.combined-steps.four-step { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.combined-steps.four-step .combined-step small { white-space: nowrap; font-size: clamp(0.55rem, 2.5vw, 0.68rem); }
+
 .combined-step {
   position: relative;
   display: flex;
@@ -1344,6 +1347,8 @@
   gap: 14px;
   margin-bottom: 14px;
 }
+
+.combined-hotel-grid.single-choice { grid-template-columns: minmax(0, 420px); justify-content: center; }
 
 .combined-hotel-card {
   min-width: 0;
@@ -1409,11 +1414,14 @@
   border: 1px solid #29394b;
   border-radius: 7px;
   background: #202e40;
+  color: #f7f5ef;
   cursor: pointer;
+  min-width: 0;
 }
 
 .combined-room-option.selected { border-color: #d9ad48; }
-.combined-room-option input { flex-shrink: 0; accent-color: #d9ad48; }
+.combined-room-option input[type="radio"] { width: 18px; height: 18px; min-width: 18px; flex: 0 0 18px; margin: 0; accent-color: #d9ad48; }
+.combined-room-option > small { color: #b8c7d6; overflow-wrap: anywhere; }
 
 .combined-room-copy {
   display: flex;

@@ -12,6 +12,8 @@ test("shared booking bounds follow Manila midnight and calendar changes", () => 
     assert.deepEqual(beforeMidnight, { today: "2026-12-31", currentTime: "23:59" });
     assert.deepEqual(afterMidnight, { today: "2027-01-01", currentTime: "00:00" });
     assert.equal(bookingDates.getCheckOutMin("2026-12-31", "2026-12-30"), "2027-01-01");
+    assert.equal(bookingDates.getCheckOutMin("", "2026-12-31"), "2027-01-01");
+    assert.equal(bookingDates.getCheckOutMin("2027-01-01", "2026-12-31"), "2027-01-02");
     assert.deepEqual(bookingDates.getDiningDateBounds("2027-01-02", "2027-01-04", "2027-01-01"), {
         min: "2027-01-02", max: "2027-01-04",
     });
