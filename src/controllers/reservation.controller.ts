@@ -63,8 +63,8 @@ export const createReservationController = async (req: Request, res: Response) =
     } catch (error) {
         console.error(error);
 
-        if (error instanceof ReservationError && error.statusCode === 409) {
-            res.status(409).json({ message: error.message });
+        if (error instanceof ReservationError) {
+            res.status(error.statusCode).json({ message: error.message });
             return;
         }
 
@@ -81,6 +81,11 @@ export const updateReservationController = async (req: Request, res: Response) =
         res.json(reservation);
     } catch (error) {
         console.error(error);
+
+        if (error instanceof ReservationError) {
+            res.status(error.statusCode).json({ message: error.message });
+            return;
+        }
 
         res.status(statusForError(error)).json({
             message: "Failed to update reservation"
