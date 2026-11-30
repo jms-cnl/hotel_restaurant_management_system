@@ -31,15 +31,16 @@ test("Manila today follows the Manila calendar across a UTC date boundary", () =
     assert.equal(getTodayInManila(new Date("2026-11-27T17:00:00.000Z")), "2026-11-28");
 });
 
-test("combined hotel children count toward hotel bookings while total counts the parent once", () => {
+test("hotel and dining stats count standalone reservations and matching combined children", () => {
     const children = [
         reservation({ reservation_id: 11, reservation_type: "HOTEL", combined_booking_id: 5 }),
         reservation({ reservation_id: 12, reservation_type: "RESTAURANT", combined_booking_id: 5 }),
+        reservation({ reservation_id: 13, reservation_type: "RESTAURANT", combined_booking_id: null }),
     ];
     const stats = countCustomerBookingStats(children, [combined({ reservation: children })]);
     assert.equal(stats.hotelBookings, 1);
-    assert.equal(stats.diningBookings, 0);
-    assert.equal(stats.totalBookings, 1);
+    assert.equal(stats.diningBookings, 2);
+    assert.equal(stats.totalBookings, 2);
 });
 
 test("Pending and Confirmed statuses are matched case-insensitively", () => {

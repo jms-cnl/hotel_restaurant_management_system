@@ -12,6 +12,10 @@ export function CombinedDiningTime({ startTime, endTime }: { startTime?: string 
     return <div><span>DINING TIME</span><strong>{formatReservationTime(startTime)}{formattedEndTime && formattedEndTime !== "—" ? `–${formattedEndTime}` : ""}</strong></div>;
 }
 
+export function CustomerDiningTime({ startTime, endTime }: { startTime?: string | null; endTime?: string | null }) {
+    return <strong>{formatReservationTime(startTime)}{endTime ? `–${formatReservationTime(endTime)}` : ""}</strong>;
+}
+
 export function CombinedBookingTag({ bookingId }: { bookingId: number }) {
     return <small className="combined-booking-tag">Part of combined #{bookingId}</small>;
 }
@@ -167,7 +171,7 @@ export function CustomerReservations() {
                     <div className="reservation-details">
                         <div className="reservation-card-heading"><div><p className="eyebrow">{isHotel ? "HOTEL" : "DINING"}</p><h2>{title}</h2>{item.combined_booking_id != null && <CombinedBookingTag bookingId={item.combined_booking_id} />}{location && <p>{location}</p>}</div><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span></div>
                         <div className="reservation-meta">
-                            {isHotel ? <><div><span>ROOM</span><strong>{item.room?.room_type ?? item.room_id ?? "—"}</strong></div><div><span>CHECK-IN</span><strong>{item.check_in_date ?? "—"}</strong></div><div><span>CHECK-OUT</span><strong>{item.check_out_date ?? "—"}</strong></div></> : <><div><span>TABLE</span><strong>{item.restaurant_table?.table_number ?? item.table_id ?? "—"}</strong></div><div><span>DATE</span><strong>{item.reservation_date ?? "—"}</strong></div><div><span>TIME</span><strong>{item.start_time ?? "—"}{item.end_time ? `–${item.end_time}` : ""}</strong></div></>}
+                            {isHotel ? <><div><span>ROOM</span><strong>{item.room?.room_type ?? item.room_id ?? "—"}</strong></div><div><span>CHECK-IN</span><strong>{item.check_in_date ?? "—"}</strong></div><div><span>CHECK-OUT</span><strong>{item.check_out_date ?? "—"}</strong></div></> : <><div><span>TABLE</span><strong>{item.restaurant_table?.table_number ?? item.table_id ?? "—"}</strong></div><div><span>DATE</span><strong>{item.reservation_date ?? "—"}</strong></div><div><span>TIME</span><CustomerDiningTime startTime={item.start_time} endTime={item.end_time} /></div></>}
                         </div>
                         <div className="reservation-card-footer"><small>Reservation #{item.reservation_id}</small>{canCancelReservation(item) && <button type="button" className="cancel-reservation-button" disabled={Boolean(cancelling)} onClick={() => void cancelReservation(item)}>{pendingCancel ? "Cancelling…" : "Cancel"}</button>}</div>
                     </div>
