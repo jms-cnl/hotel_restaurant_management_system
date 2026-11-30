@@ -56,7 +56,7 @@ export function StaffDashboardPage({ user }: { user: User | null }) {
             <div>
                 <p className="eyebrow">STAFF WORKSPACE</p>
                 <h1>Dashboard</h1>
-                <p className="staff-manage-description">Welcome, {user ? `${user.first_name} ${user.last_name}`.trim() : "Staff"}. Here's what's happening across your properties.</p>
+                <p className="staff-manage-description">Welcome, {user ? `${user.first_name} ${user.last_name}`.trim() : "Staff"}. Here's what's happening at the hotel.</p>
             </div>
             <span className="staff-dashboard-badge">{user?.role?.role_name ?? "Staff"}</span>
         </div>
