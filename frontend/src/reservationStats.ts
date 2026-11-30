@@ -28,7 +28,7 @@ export const countCustomerBookingStats = (
 ): CustomerBookingStats => {
     const standaloneReservations = reservations.filter((reservation) => reservation.combined_booking_id == null);
     return {
-        hotelBookings: standaloneReservations.filter((reservation) => reservation.reservation_type === "HOTEL").length,
+        hotelBookings: reservations.filter((reservation) => reservation.reservation_type === "HOTEL").length,
         diningBookings: standaloneReservations.filter((reservation) => reservation.reservation_type === "RESTAURANT").length,
         combinedBookings: combinedBookings.length,
         totalBookings: standaloneReservations.length + combinedBookings.length,

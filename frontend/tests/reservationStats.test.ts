@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getTodayInManila, countUpcomingBookings } from "../src/reservationStats.ts";
+import { getTodayInManila, countCustomerBookingStats, countUpcomingBookings } from "../src/reservationStats.ts";
 import type { CombinedBooking, Reservation } from "../src/types.ts";
 
 const reservation = (overrides: Partial<Reservation>): Reservation => ({
@@ -29,6 +29,17 @@ test("today is included and past reservation dates are excluded", () => {
 
 test("Manila today follows the Manila calendar across a UTC date boundary", () => {
     assert.equal(getTodayInManila(new Date("2026-11-27T17:00:00.000Z")), "2026-11-28");
+});
+
+test("combined hotel children count toward hotel bookings while total counts the parent once", () => {
+    const children = [
+        reservation({ reservation_id: 11, reservation_type: "HOTEL", combined_booking_id: 5 }),
+        reservation({ reservation_id: 12, reservation_type: "RESTAURANT", combined_booking_id: 5 }),
+    ];
+    const stats = countCustomerBookingStats(children, [combined({ reservation: children })]);
+    assert.equal(stats.hotelBookings, 1);
+    assert.equal(stats.diningBookings, 0);
+    assert.equal(stats.totalBookings, 1);
 });
 
 test("Pending and Confirmed statuses are matched case-insensitively", () => {

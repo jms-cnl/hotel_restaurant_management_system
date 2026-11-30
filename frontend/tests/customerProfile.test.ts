@@ -39,7 +39,7 @@ test("profile statistics count upcoming and completed reservations", () => {
     });
 });
 
-test("combined children are excluded from profile categories while combined bookings count once", () => {
+test("combined hotel children count toward hotel stats while combined bookings count once", () => {
     const reservations = [
         reservation({ reservation_id: 10, reservation_type: "HOTEL", combined_booking_id: 7, status: "Confirmed", check_in_date: "2026-12-03" }),
         reservation({ reservation_id: 11, reservation_type: "RESTAURANT", combined_booking_id: 7, status: "Confirmed", reservation_date: "2026-12-03" }),
@@ -55,7 +55,7 @@ test("combined children are excluded from profile categories while combined book
 
     assert.deepEqual(deriveCustomerProfileStats(reservations, countCustomerBookingStats(reservations, combinedBookings), 2), {
         totalBookings: 2,
-        hotelBookings: 0,
+        hotelBookings: 1,
         diningBookings: 1,
         upcomingBookings: 2,
         completedBookings: 0,

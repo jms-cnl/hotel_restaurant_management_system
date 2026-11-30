@@ -19,7 +19,7 @@ const combinedBooking = (id: number, children: Reservation[]): CombinedBooking =
     reservation: children,
 });
 
-test("combined children do not inflate hotel or dining while Total counts each combined booking once", () => {
+test("combined hotel children count as hotel bookings while dining stays standalone and Total counts parents once", () => {
     const children = [1, 2, 3].flatMap((id) => [
         reservation({ reservation_id: id * 10, reservation_type: "HOTEL", combined_booking_id: id }),
         reservation({ reservation_id: id * 10 + 1, reservation_type: "RESTAURANT", combined_booking_id: id }),
@@ -31,7 +31,7 @@ test("combined children do not inflate hotel or dining while Total counts each c
     const bookings = [1, 2, 3].map((id) => combinedBooking(id, children.filter((child) => child.combined_booking_id === id)));
 
     assert.deepEqual(countCustomerBookingStats(reservations, bookings), {
-        hotelBookings: 0,
+        hotelBookings: 3,
         diningBookings: 1,
         combinedBookings: 3,
         totalBookings: 4,
@@ -48,7 +48,7 @@ test("mixed standalone reservations and combined bookings produce the shared cou
         combinedHotel,
         combinedDining,
     ], [combinedBooking(7, [combinedHotel, combinedDining])]), {
-        hotelBookings: 1,
+        hotelBookings: 2,
         diningBookings: 1,
         combinedBookings: 1,
         totalBookings: 3,
