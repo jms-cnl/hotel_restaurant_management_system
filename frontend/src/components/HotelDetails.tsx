@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
 import { buildHotelReservationPayload, getAddressCity, isVenueBookable, mergeRoomMedia, refreshRoomMediaOnce } from "../customerData";
+import { getBookingDateTimeBounds, getCheckOutMin, validateHotelBookingDates } from "../reservationStats";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 
 type Amenity = { amenity_id: number; name: string };
@@ -105,8 +106,9 @@ export function HotelDetails() {
         event.preventDefault();
         setError("");
         if (!selectedRoom) return;
-        if (!dates.checkIn || !dates.checkOut || dates.checkOut <= dates.checkIn) {
-            setError("Check-out must be after the check-in date.");
+        const validationError = validateHotelBookingDates(dates.checkIn, dates.checkOut);
+        if (validationError) {
+            setError(validationError);
             return;
         }
         setSaving(true);
@@ -126,6 +128,7 @@ export function HotelDetails() {
     const venueBookable = isVenueBookable(hotel.status);
     const hotelCity = getAddressCity(hotel.address);
     const availableRoomTypes = rooms.filter((room) => room.status.toLowerCase() === "available").length;
+    const bookingBounds = getBookingDateTimeBounds();
     return <div className="hotel-detail-page">
         <Link to="/home" className="hotel-back-link">← Back to Home</Link>
         <div className="hotel-detail-gallery">
@@ -166,7 +169,7 @@ export function HotelDetails() {
                     </div>
                     <form className="booking-form" onSubmit={book}>
                         {error && <p className="booking-error" role="alert">{error}</p>}
-                        <div className="booking-form-row"><label>Check-in<input type="date" required value={dates.checkIn} onChange={(event) => setDates({ ...dates, checkIn: event.target.value })} /></label><label>Check-out<input type="date" min={dates.checkIn || undefined} required value={dates.checkOut} onChange={(event) => setDates({ ...dates, checkOut: event.target.value })} /></label></div>
+                        <div className="booking-form-row"><label>Check-in<input type="date" min={bookingBounds.today} required value={dates.checkIn} onChange={(event) => setDates({ ...dates, checkIn: event.target.value })} /></label><label>Check-out<input type="date" min={getCheckOutMin(dates.checkIn, bookingBounds.today)} required value={dates.checkOut} onChange={(event) => setDates({ ...dates, checkOut: event.target.value })} /></label></div>
                         <label>Special Requests (optional)<textarea rows={3} value={specialRequest} onChange={(event) => setSpecialRequest(event.target.value)} placeholder="Anything we should know before your stay?" /></label>
                         <button type="submit" className="booking-submit-button" disabled={saving}>{saving ? "Sending…" : "Confirm Reservation"}</button>
                     </form>

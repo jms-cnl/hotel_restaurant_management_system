@@ -70,6 +70,10 @@ const validateCombinedChildren = async (userId: string, children: unknown) => {
     const restaurantReservation = normalized.find((reservation) => reservation.reservation_type === "RESTAURANT");
     const mismatchMessage = "Room and table must belong to the same hotel";
     if (!hotelReservation?.room_id || !restaurantReservation?.table_id) throw new ReservationError(mismatchMessage);
+    if (!hotelReservation.check_in_date || !hotelReservation.check_out_date || !restaurantReservation.reservation_date ||
+        restaurantReservation.reservation_date < hotelReservation.check_in_date || restaurantReservation.reservation_date > hotelReservation.check_out_date) {
+        throw new ReservationError("Dining date must be within the hotel stay", 400);
+    }
 
     const { data: rooms, error: roomError } = await supabase.from("room").select("hotel_id").eq("room_id", hotelReservation.room_id);
     if (roomError) throw roomError;

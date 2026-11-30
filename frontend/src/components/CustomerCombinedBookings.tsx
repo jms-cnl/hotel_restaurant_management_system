@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
-import { buildCombinedBookingPayload, isValidDateRange, isValidTimeRange, isVenueBookable } from "../customerData";
-import { createCombinedWizardSteps, type CombinedWizardForm, type WizardStep } from "../combinedWizardSteps";
+import { buildCombinedBookingPayload, isVenueBookable } from "../customerData";
+import { createCombinedWizardSteps, getCombinedWizardStepError, type CombinedWizardForm, type WizardStep } from "../combinedWizardSteps";
+import { validateCombinedBookingDates } from "../reservationStats";
 import type { CombinedBooking, RestaurantTable, Room } from "../types";
 
 const initialForm: CombinedWizardForm = { roomId: "", checkIn: "", checkOut: "", tableId: "", date: "", startTime: "", endTime: "" };
@@ -42,7 +43,9 @@ export function CustomerCombinedBookings() {
         update: (field: keyof CombinedWizardForm, value: string) => setForm((current) => ({ ...current, [field]: value })),
     };
     const advance = () => {
-        if (!activeStep.canAdvance(form)) return;
+        if (activeStep.id === "review") return;
+        const validationError = getCombinedWizardStepError(activeStep.id, form);
+        if (validationError) { setError(validationError); return; }
         const next = activeStep.next();
         if (next) { setActiveStep(next); setError(""); }
     };
@@ -56,8 +59,8 @@ export function CustomerCombinedBookings() {
         setError("");
         setMessage("");
         if (activeStep.id !== "review") return;
-        if (!isValidDateRange(form.checkIn, form.checkOut)) { setError("Check-out must be after check-in."); return; }
-        if (!isValidTimeRange(form.startTime, form.endTime)) { setError("End time must be after start time."); return; }
+        const validationError = validateCombinedBookingDates(form.checkIn, form.checkOut, form.date, form.startTime, form.endTime);
+        if (validationError) { setError(validationError); return; }
         setSaving(true);
         try {
             await apiPost("/combined-bookings/hotel-restaurant", buildCombinedBookingPayload({
@@ -93,7 +96,7 @@ export function CustomerCombinedBookings() {
                 {activeStep.previous() && <button className="combined-secondary-button" type="button" onClick={goBack}>Back</button>}
                 {activeStep.id === "review"
                     ? <button className="combined-primary-button" type="submit" disabled={saving || !availableRooms.length || !availableTables.length}>{saving ? "Sending…" : "Request combined booking"}</button>
-                    : <button className="combined-primary-button" type="button" onClick={advance} disabled={!activeStep.canAdvance(form)}>Continue</button>}
+                    : <button className="combined-primary-button" type="button" onClick={advance}>Continue</button>}
             </div>
         </form>
     </section>;

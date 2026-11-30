@@ -150,3 +150,22 @@ for (const [label, run] of validRangeCases) {
         assert.ok(response.statusCode === 200 || response.statusCode === 201);
     });
 }
+
+for (const [label, reservationDate] of [["before check-in", "2999-12-09"], ["after check-out", "2999-12-13"]]) {
+    test(`combined booking rejects dining ${label} with a specific 400`, async () => {
+        const response = await withDatabase(() => invoke(createCombinedBookingController, combined(
+            hotel({ check_in_date: "2999-12-10", check_out_date: "2999-12-12" }),
+            dining({ reservation_date: reservationDate }),
+        )));
+        assert.equal(response.statusCode, 400);
+        assert.deepEqual(response.body, { message: "Dining date must be within the hotel stay" });
+    });
+}
+
+test("combined booking accepts dining on a date inside the hotel stay", async () => {
+    const response = await withDatabase(() => invoke(createCombinedBookingController, combined(
+        hotel({ check_in_date: "2999-12-10", check_out_date: "2999-12-12" }),
+        dining({ reservation_date: "2999-12-11" }),
+    )));
+    assert.equal(response.statusCode, 201);
+});

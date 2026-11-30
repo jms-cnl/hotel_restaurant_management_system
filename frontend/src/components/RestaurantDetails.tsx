@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
 import { buildRestaurantReservationPayload, getAddressCity, isVenueBookable } from "../customerData";
+import { getBookingDateTimeBounds, getEndTimeMin, getStartTimeMin, validateDiningBooking } from "../reservationStats";
 import type { Media, Restaurant, RestaurantTable } from "../types";
 
 type Amenity = { amenity_id: number; name: string };
@@ -70,6 +71,7 @@ export function RestaurantDetails() {
     };
     const venueBookable = isVenueBookable(restaurant?.status);
     const availableTables = venueBookable ? tables.filter((table) => table.status.toLowerCase() === "available") : [];
+    const bookingBounds = getBookingDateTimeBounds();
 
     const openBooking = () => {
         setForm({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
@@ -82,8 +84,8 @@ export function RestaurantDetails() {
         event.preventDefault();
         setError("");
         if (!form.tableId) { setError("Choose a table first."); return; }
-        if (!form.date) { setError("Choose a reservation date."); return; }
-        if (!form.startTime || form.endTime <= form.startTime) { setError("End time must be after start time."); return; }
+        const validationError = validateDiningBooking(form.date, form.startTime, form.endTime);
+        if (validationError) { setError(validationError); return; }
         setSaving(true);
         try {
             await apiPost("/reservations", buildRestaurantReservationPayload(Number(form.tableId), form.date, form.startTime, form.endTime, form.specialRequest));
@@ -126,8 +128,8 @@ export function RestaurantDetails() {
                     {error && <p className="booking-error" role="alert">{error}</p>}
                     <form className="booking-form" onSubmit={reserve}>
                         <label>Table<select required value={form.tableId} onChange={(event) => setForm({ ...form, tableId: event.target.value })}><option value="">Choose a table</option>{availableTables.map((table) => <option key={table.table_id} value={table.table_id}>Table {table.table_number} · seats {table.capacity}</option>)}</select></label>
-                        <div className="booking-form-row"><label>Reservation date<input type="date" required value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></label><label>Reservation time<input type="time" required value={form.startTime} onChange={(event) => setForm({ ...form, startTime: event.target.value })} /></label></div>
-                        <label>End time<input type="time" required value={form.endTime} onChange={(event) => setForm({ ...form, endTime: event.target.value })} /></label>
+                        <div className="booking-form-row"><label>Reservation date<input type="date" min={bookingBounds.today} required value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></label><label>Reservation time<input type="time" min={getStartTimeMin(form.date, bookingBounds.today, bookingBounds.currentTime)} required value={form.startTime} onChange={(event) => setForm({ ...form, startTime: event.target.value })} /></label></div>
+                        <label>End time<input type="time" min={getEndTimeMin(form.startTime)} required value={form.endTime} onChange={(event) => setForm({ ...form, endTime: event.target.value })} /></label>
                         <label>Special Requests (optional)<textarea rows={3} value={form.specialRequest} onChange={(event) => setForm({ ...form, specialRequest: event.target.value })} placeholder="Seating preferences or special occasions" /></label>
                         <button type="submit" className="booking-submit-button" disabled={saving || !availableTables.length}>{saving ? "Sending…" : "Confirm Reservation"}</button>
                     </form>
