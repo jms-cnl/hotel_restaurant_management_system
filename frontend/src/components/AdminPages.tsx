@@ -29,7 +29,7 @@ type NotificationItem = {
     is_read: boolean;
 };
 
-const dashboardDescription = "Operational overview for Serenity Hotel and its in-house restaurant.";
+const dashboardDescription = "Operational overview for Maison Valment and its in-house restaurant.";
 
 const money = (value: number) => new Intl.NumberFormat("en-PH", {
     style: "currency",
@@ -105,7 +105,7 @@ export function AdminDashboard() {
     return <section className="listing-section admin-page">
         <div className="admin-page-heading">
             <div>
-                <p className="eyebrow">SERENITY HOTEL &amp; RESTAURANT</p>
+                <p className="eyebrow">MAISON VALMENT &amp; RESTAURANT</p>
                 <h1>Dashboard</h1>
                 <p className="staff-manage-description">{dashboardDescription}</p>
             </div>
@@ -162,7 +162,7 @@ export function AdminNotifications() {
     return <section className="listing-section admin-page">
         <div className="admin-page-heading">
             <div>
-                <p className="eyebrow">SERENITY HOTEL &amp; RESTAURANT</p>
+                <p className="eyebrow">MAISON VALMENT &amp; RESTAURANT</p>
                 <h1>Notifications</h1>
                 <p className="staff-manage-description">System events and updates for this account.</p>
             </div>

@@ -23,7 +23,7 @@ export function AdminLayout({ children, warning }: { children: ReactNode; warnin
             <header className="customer-navbar">
                 <Link to="/dashboard" className="customer-logo">
                     <span className="customer-logo-icon">S</span>
-                    <span>Serenity</span>
+                    <span>StayEase</span>
                 </Link>
 
                 <nav className="customer-nav-links admin-nav-links" aria-label="Admin navigation">

@@ -189,7 +189,7 @@ button:hover { background: #e5e7eb; }
 .manager-app .staff-status.pending { color: #f1a36e; background: #4a352d; }
 .manager-app .staff-status.rejected { color: #e36b72; background: #3d2832; }
 .manager-app .staff-status.cancelled { color: #e36b72; background: #3d2832; }
-.manager-app .staff-status.completed { color: #8fa8c4; background: #283749; }
+.manager-app .staff-status.completed { color: #65d6a0; background: #1d3b35; }
 
 .manager-app .staff-status-breakdown {
   display: grid;
@@ -372,6 +372,10 @@ label { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; }
 input, select, textarea { width: 100%; padding: .45rem; border: 1px solid #9ca3af; border-radius: 3px; background: #fff; }
 textarea { min-height: 70px; }
 .toolbar { display: flex; gap: .6rem; margin-bottom: .8rem; }
+.manager-app .toolbar { flex-wrap: wrap; align-items: flex-end; }
+.manager-app .toolbar > label { flex: 1 1 160px; min-width: 0; }
+.manager-app .toolbar > label input,
+.manager-app .toolbar > label select { box-sizing: border-box; width: 100%; min-width: 0; }
 .table-wrap { overflow-x: auto; background: #fff; border: 1px solid #d1d5db; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: .55rem; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }

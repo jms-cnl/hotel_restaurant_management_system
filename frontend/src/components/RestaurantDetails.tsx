@@ -122,7 +122,7 @@ export function RestaurantDetails() {
                     <h2 id="restaurant-booking-title">Reserve a Table</h2>
                     <p className="booking-modal-subtitle">{restaurant.name} · {restaurant.address}</p>
                     <div className="booking-room-preview">
-                        {mainImage ? <img src={mainImage.url} alt={restaurant.name} /> : <div className="customer-detail-placeholder restaurant-visual" aria-hidden="true">R</div>}
+                        {mainImage ? <img src={mainImage.url} alt={restaurant.name} /> : <div className="customer-detail-placeholder restaurant-visual booking-room-preview-fallback" aria-hidden="true">R</div>}
                         <div><h3>{form.tableId ? `Table ${availableTables.find((table) => String(table.table_id) === form.tableId)?.table_number ?? ""}` : "Table reservation"}</h3><p>{form.tableId ? restaurant.name : "Choose a table for your visit."}</p></div>
                     </div>
                     {error && <p className="booking-error" role="alert">{error}</p>}
