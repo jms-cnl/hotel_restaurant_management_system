@@ -3,9 +3,9 @@ import { apiDelete, apiGet, apiPost, apiPut } from "../api";
 
 type HotelRecord = { hotel_id: number; name: string };
 type AmenityRecord = { amenity_id: number; hotel_id: number; name: string; description?: string | null };
-type AmenityForm = { hotel_id: string; name: string; description: string };
+type AmenityForm = { name: string; description: string };
 
-const emptyForm: AmenityForm = { hotel_id: "", name: "", description: "" };
+const emptyForm: AmenityForm = { name: "", description: "" };
 
 export function AdminAmenitiesPage() {
     const [hotels, setHotels] = useState<HotelRecord[]>([]);
@@ -29,6 +29,7 @@ export function AdminAmenitiesPage() {
             ]);
             setHotels(nextHotels);
             setAmenities(nextAmenities);
+            if (nextHotels.length === 0) setError("No hotel is available. Add the hotel before creating amenities.");
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : "Unable to load amenities");
         } finally {
@@ -39,9 +40,13 @@ export function AdminAmenitiesPage() {
     useEffect(() => { void load(); }, []);
 
     const openCreate = () => {
+        if (hotels.length === 0) {
+            setError("No hotel is available. Add the hotel before creating amenities.");
+            return;
+        }
         setEditing(null);
         setFormOpen(true);
-        setForm({ ...emptyForm, hotel_id: hotels.length === 1 ? String(hotels[0].hotel_id) : "" });
+        setForm(emptyForm);
         setNotice("");
         setError("");
     };
@@ -49,7 +54,7 @@ export function AdminAmenitiesPage() {
     const openEdit = (amenity: AmenityRecord) => {
         setEditing(amenity);
         setFormOpen(true);
-        setForm({ hotel_id: String(amenity.hotel_id), name: amenity.name, description: amenity.description ?? "" });
+        setForm({ name: amenity.name, description: amenity.description ?? "" });
         setNotice("");
         setError("");
     };
@@ -60,12 +65,13 @@ export function AdminAmenitiesPage() {
         setError("");
         setNotice("");
         try {
+            if (!editing && !hotels[0]) throw new Error("No hotel is available. Add the hotel before creating amenities.");
             const body = { name: form.name.trim(), description: form.description.trim() || null };
             if (editing) {
                 await apiPut(`/amenities/${editing.amenity_id}`, body);
                 setNotice("Amenity updated.");
             } else {
-                await apiPost("/amenities", { ...body, hotel_id: Number(form.hotel_id) });
+                await apiPost("/amenities", { ...body, hotel_id: hotels[0].hotel_id });
                 setNotice("Amenity added.");
             }
             setEditing(null);
@@ -100,7 +106,7 @@ export function AdminAmenitiesPage() {
     return <div className="admin-crud-page">
         <div className="admin-crud-summary">
             <div className="admin-crud-summary-card"><span>Total Amenities</span><strong>{amenities.length}</strong></div>
-            <div className="admin-crud-summary-card"><span>Hotels</span><strong>{hotels.length}</strong></div>
+            <div className="admin-crud-summary-card"><span>Hotel</span><strong>{hotels.length}</strong></div>
         </div>
         <div className="admin-crud-panel">
             <div className="admin-crud-section-heading">
@@ -111,7 +117,6 @@ export function AdminAmenitiesPage() {
             {notice && <div className="admin-crud-notice" role="status">{notice}</div>}
             {formOpen && <form onSubmit={(event) => void save(event)}>
                 <div className="admin-crud-fields">
-                    {!editing && <label><span>Hotel<span className="admin-crud-required"> *</span></span><select required value={form.hotel_id} onChange={(event) => setForm((current) => ({ ...current, hotel_id: event.target.value }))}><option value="">Select hotel</option>{hotels.map((hotel) => <option value={hotel.hotel_id} key={hotel.hotel_id}>{hotel.name}</option>)}</select></label>}
                     {editing && <div className="admin-crud-detail-row"><span>Hotel</span><strong>{hotelName(editing.hotel_id)}</strong></div>}
                     <label><span>Name<span className="admin-crud-required"> *</span></span><input required maxLength={100} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} /></label>
                     <label><span>Description</span><input maxLength={1000} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} /></label>
