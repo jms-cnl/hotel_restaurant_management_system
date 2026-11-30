@@ -431,8 +431,14 @@ export function resourcePageForKind(kind: "rooms" | "tables") {
     return <ResourcePage key={kind} kind={kind} />;
 }
 
-export function Reservations() {
-    const { user } = useAuth(); const manager = isManager(user); const [items, setItems] = useState<Reservation[]>([]); const [combinedItems, setCombinedItems] = useState<CombinedBooking[]>([]); const [itemsLoading, setItemsLoading] = useState(true); const [combinedLoading, setCombinedLoading] = useState(true); const [combinedError, setCombinedError] = useState(""); const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [selected, setSelected] = useState<Reservation | null>(null); const [selectedCombined, setSelectedCombined] = useState<CombinedBooking | null>(null); const [history, setHistory] = useState<ReservationHistory[]>([]); const [type, setType] = useState("HOTEL"); const [statusFilter, setStatusFilter] = useState(""); const [category, setCategory] = useState<"Hotel" | "Dining" | "Combined">("Hotel"); const [manageType, setManageType] = useState<"Hotel" | "Restaurant" | "Combined">("Hotel"); const [search, setSearch] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [showCombinedWizard, setShowCombinedWizard] = useState(false); const [manageView, setManageView] = useState(false);
+export function StaffReservationsViewToggle({ view, onViewChange }: { view: "cards" | "table"; onViewChange: (view: "cards" | "table") => void }) {
+    return view === "cards"
+        ? <button type="button" className="combined-secondary-button" onClick={() => onViewChange("table")}>Table view</button>
+        : <><button type="button" className="combined-secondary-button" onClick={() => onViewChange("cards")}>← Back</button><button type="button" className="combined-secondary-button" onClick={() => onViewChange("cards")}>Card view</button></>;
+}
+
+export function Reservations({ initialView = "cards" }: { initialView?: "cards" | "table" } = {}) {
+    const { user } = useAuth(); const manager = isManager(user); const [items, setItems] = useState<Reservation[]>([]); const [combinedItems, setCombinedItems] = useState<CombinedBooking[]>([]); const [itemsLoading, setItemsLoading] = useState(true); const [combinedLoading, setCombinedLoading] = useState(true); const [combinedError, setCombinedError] = useState(""); const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [selected, setSelected] = useState<Reservation | null>(null); const [selectedCombined, setSelectedCombined] = useState<CombinedBooking | null>(null); const [history, setHistory] = useState<ReservationHistory[]>([]); const [type, setType] = useState("HOTEL"); const [statusFilter, setStatusFilter] = useState(""); const [category, setCategory] = useState<"Hotel" | "Dining" | "Combined">("Hotel"); const [manageType, setManageType] = useState<"Hotel" | "Restaurant" | "Combined">("Hotel"); const [search, setSearch] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [showCombinedWizard, setShowCombinedWizard] = useState(false); const [manageView, setManageView] = useState(initialView === "table");
     const [form, setForm] = useState<Record<string, string>>({});
     const load = () => { setItemsLoading(true); apiGet<Reservation[]>(`/reservations${statusFilter ? `?status=${statusFilter}` : ""}`).then(setItems).catch(e => setError(e.message)).finally(() => setItemsLoading(false)); };
     const loadCombined = () => {
@@ -476,7 +482,7 @@ export function Reservations() {
     });
     if (manageView) return <section className="listing-section staff-manage-page">
         <p className="eyebrow">STAFF WORKSPACE</p>
-        <div className="reservations-heading"><div><h1>Reservations</h1><p className="staff-manage-description">View booking details and manage hotel, table, and combined reservations.</p></div><div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button><button type="button" className="combined-secondary-button" onClick={() => setManageView(false)}>Cards</button></div></div>
+        <div className="reservations-heading"><div><h1>Reservations</h1><p className="staff-manage-description">View booking details and manage hotel, table, and combined reservations.</p><StaffReservationsViewToggle view="table" onViewChange={view => setManageView(view === "table")} /></div><div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button></div></div>
         {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { loadCombined(); setMessage("Combined booking created"); setShowCombinedWizard(false); }} />}
         {message && <div className="alert success">{message}</div>}{error && <div className="alert error">{error}</div>}
         <div className="staff-manage-tabs" role="tablist">
@@ -521,7 +527,7 @@ export function Reservations() {
         <section className="reservations-page">
             <div className="reservations-heading">
                 <div><h1>Reservations</h1><p>Manage and monitor all reservations here.</p></div>
-                <div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button>{role(user) === "Staff" && <button type="button" className="combined-secondary-button" onClick={() => setManageView(true)}>Manage</button>}</div>
+                <div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button>{role(user) === "Staff" && <StaffReservationsViewToggle view="cards" onViewChange={view => setManageView(view === "table")} />}</div>
             </div>
             {message && <div className="alert success">{message}</div>}{error && <div className="alert error">{error}</div>}
             {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { loadCombined(); setMessage("Combined booking created"); setShowCombinedWizard(false); }} />}
