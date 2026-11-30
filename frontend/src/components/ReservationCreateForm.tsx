@@ -1,0 +1,20 @@
+import type { Dispatch, FormEvent, SetStateAction } from "react";
+import { canCreateReservations } from "../appAccess";
+import { getCheckOutMin, getEndTimeMin, getStartTimeMin } from "../reservationStats";
+import type { RestaurantTable, Room, User } from "../types";
+
+type Props = {
+    user: User | null;
+    type: string;
+    setType: Dispatch<SetStateAction<string>>;
+    form: Record<string, string>;
+    setForm: Dispatch<SetStateAction<Record<string, string>>>;
+    rooms: Room[];
+    tables: RestaurantTable[];
+    bookingBounds: { today: string; currentTime: string };
+    submit: (event: FormEvent<HTMLFormElement>) => void;
+};
+
+export function ReservationCreateForm({ user, type, setType, form, setForm, rooms, tables, bookingBounds, submit }: Props) {
+    return <form hidden={!canCreateReservations(user)} className="form-panel reservation-form" onSubmit={submit}><h2>New reservation</h2><label>Type<select value={type} onChange={e => setType(e.target.value)}><option>HOTEL</option><option>RESTAURANT</option></select></label>{type === "HOTEL" ? <label>Room<select required value={form.room_id ?? ""} onChange={e => setForm({ ...form, room_id: e.target.value })}><option value="">Select room</option>{rooms.map(room => <option key={room.room_id} value={room.room_id}>{room.room_number} ({room.status})</option>)}</select></label> : <label>Table<select required value={form.table_id ?? ""} onChange={e => setForm({ ...form, table_id: e.target.value })}><option value="">Select table</option>{tables.map(table => <option key={table.table_id} value={table.table_id}>{table.table_number} ({table.status})</option>)}</select></label>}{type === "HOTEL" ? <><label>Check in<input required type="date" min={bookingBounds.today} value={form.check_in_date ?? ""} onChange={e => setForm({ ...form, check_in_date: e.target.value })} /></label><label>Check out<input required type="date" min={getCheckOutMin(form.check_in_date ?? "", bookingBounds.today)} value={form.check_out_date ?? ""} onChange={e => setForm({ ...form, check_out_date: e.target.value })} /></label></> : <><label>Date<input required type="date" min={bookingBounds.today} value={form.reservation_date ?? ""} onChange={e => setForm({ ...form, reservation_date: e.target.value })} /></label><label>Start<input required type="time" min={getStartTimeMin(form.reservation_date ?? "", bookingBounds.today, bookingBounds.currentTime)} value={form.start_time ?? ""} onChange={e => setForm({ ...form, start_time: e.target.value })} /></label><label>End<input required type="time" min={getEndTimeMin(form.start_time ?? "")} value={form.end_time ?? ""} onChange={e => setForm({ ...form, end_time: e.target.value })} /></label></>}<label>Special request<textarea value={form.special_request ?? ""} onChange={e => setForm({ ...form, special_request: e.target.value })} /></label><button type="submit" className="combined-primary-button">Create reservation</button></form>;
+}
