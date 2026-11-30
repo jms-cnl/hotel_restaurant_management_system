@@ -5,7 +5,9 @@ import test from "node:test";
 const migrationNames = (await readdir(new URL("../migrations/", import.meta.url)))
     .filter((name) => name.endsWith(".sql"))
     .sort();
-const migrationSql = await Promise.all(migrationNames.map((name) => readFile(new URL(`../migrations/${name}`, import.meta.url), "utf8")));
+const migrationSql = await Promise.all(migrationNames.map(async (name) =>
+    (await readFile(new URL(`../migrations/${name}`, import.meta.url), "utf8")).replaceAll("\r\n", "\n")
+));
 const functionMarker = "create or replace function public.change_reservation_status_with_history";
 const childRpcSql = migrationSql.reduce((latest, sql) => {
     const start = sql.lastIndexOf(functionMarker);
