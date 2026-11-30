@@ -52,6 +52,8 @@ test("Customer combined wizard step validation rejects invalid stay, dining date
 test("review displays the selected room and table", () => {
     const markup = renderToStaticMarkup(createElement(wizard.CombinedStayReview, {
         hotelName: "Harbor Hotel",
+        guestName: "Ada Lovelace",
+        guestEmail: "ada@example.test",
         roomType: "Deluxe",
         roomNumber: "12",
         checkIn: "2026-12-01",
@@ -65,7 +67,11 @@ test("review displays the selected room and table", () => {
     }));
 
     assert.match(markup, /Harbor Hotel/);
+    assert.match(markup, /ada@example\.test/);
     assert.match(markup, /Deluxe · Room 12/);
+    assert.match(markup, /2 nights/);
+    assert.match(markup, /₱5,000/);
+    assert.match(markup, /₱10,000/);
     assert.match(markup, /Garden Bistro/);
     assert.match(markup, /Table 5/);
 });

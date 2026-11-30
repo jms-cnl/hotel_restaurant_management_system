@@ -30,7 +30,7 @@ const addDays = (date: string, days: number) => {
 };
 
 export const getCheckOutMin = (checkIn: string, today: string) => {
-    const earliest = checkIn ? addDays(checkIn, 1) : today;
+    const earliest = checkIn ? addDays(checkIn, 1) : addDays(today, 1);
     return earliest < today ? today : earliest;
 };
 
