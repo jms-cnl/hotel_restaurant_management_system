@@ -16,6 +16,7 @@ export type RestaurantReservationPayload = {
 };
 
 export type CombinedBookingPayload = {
+    user_id?: string;
     hotel_reservation: Omit<HotelReservationPayload, "reservation_type">;
     restaurant_reservation: Omit<RestaurantReservationPayload, "reservation_type">;
 };
@@ -205,6 +206,7 @@ export const buildRestaurantReservationPayload = (
 });
 
 export const buildCombinedBookingPayload = (input: {
+    userId?: string;
     roomId: number;
     checkIn: string;
     checkOut: string;
@@ -213,6 +215,7 @@ export const buildCombinedBookingPayload = (input: {
     startTime: string;
     endTime: string;
 }): CombinedBookingPayload => ({
+    ...(input.userId ? { user_id: input.userId } : {}),
     hotel_reservation: {
         room_id: input.roomId,
         check_in_date: input.checkIn,

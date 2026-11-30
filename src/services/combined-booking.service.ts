@@ -9,6 +9,18 @@ import { createReservationNotification } from "./notification.service.js";
 
 type CombinedReservationInput = Omit<ReservationInput, "user_id"> & { user_id?: string };
 
+const validateStaffCustomerTarget = async (userId: string, actorRole: string) => {
+    if (!["staff", "admin"].includes(actorRole.toLowerCase())) return;
+    if (!userId) throw new ReservationError("user_id must identify an existing Customer user");
+    const { data, error } = await supabase.from("user")
+        .select("user_id,role!inner(role_name)")
+        .eq("user_id", userId)
+        .eq("role.role_name", "Customer")
+        .maybeSingle();
+    if (error && error.code !== "PGRST116") throw error;
+    if (!data) throw new ReservationError("user_id must identify an existing Customer user");
+};
+
 export const getCombinedBookings = async (filters: { status?: string | undefined; user_id?: string | undefined }) => {
     let query = supabase.from("combined_booking").select("*, user(*), reservation(*, restaurant_table(restaurant_id))").order("created_at", { ascending: false });
     if (filters.status) query = query.eq("status", filters.status);
@@ -93,7 +105,8 @@ export const createCombinedBooking = async (payload: {
     user_id: string;
     status?: string;
     reservations?: CombinedReservationInput[];
-}, changedBy = payload.user_id) => {
+}, changedBy = payload.user_id, actorRole = "Customer") => {
+    await validateStaffCustomerTarget(payload.user_id, actorRole);
     if (payload.status && payload.status !== "Pending") throw new ReservationError("New combined bookings must start with Pending status");
     const validatedReservations = await validateCombinedChildren(payload.user_id, payload.reservations ?? []);
     const reservations = validatedReservations.map((reservation) => ({
@@ -108,7 +121,8 @@ export const createCombinedBooking = async (payload: {
         special_request: reservation.special_request ?? null
     }));
     const { data: combinedBooking, error } = await supabase.rpc("create_combined_booking", {
-        p_reservations: reservations
+        p_reservations: reservations,
+        p_user_id: payload.user_id
     });
     if (error) {
         if (error.code === "23P01") throw new ReservationError("This room or table is already booked for that time.", 409);
@@ -135,14 +149,16 @@ export const createHotelRestaurantCombinedBooking = async (payload: {
     status?: string;
     hotel_reservation: Omit<CombinedReservationInput, "reservation_type" | "table_id" | "user_id" | "status">;
     restaurant_reservation: Omit<CombinedReservationInput, "reservation_type" | "room_id" | "user_id" | "status">;
-}, changedBy = payload.user_id) => createCombinedBooking({
-    user_id: payload.user_id,
-    ...(payload.status ? { status: payload.status } : {}),
-    reservations: [
-        { ...payload.hotel_reservation, reservation_type: "HOTEL", table_id: null },
-        { ...payload.restaurant_reservation, reservation_type: "RESTAURANT", room_id: null }
-    ]
-}, changedBy);
+}, changedBy = payload.user_id, actorRole = "Customer") => {
+    return createCombinedBooking({
+        user_id: payload.user_id,
+        ...(payload.status ? { status: payload.status } : {}),
+        reservations: [
+            { ...payload.hotel_reservation, reservation_type: "HOTEL", table_id: null },
+            { ...payload.restaurant_reservation, reservation_type: "RESTAURANT", room_id: null }
+        ]
+    }, changedBy, actorRole);
+};
 
 export const updateCombinedBooking = async (id: number, combinedBooking: { user_id?: string; status?: string }, changedBy: string) => {
     if (Object.hasOwn(combinedBooking, "status")) {
