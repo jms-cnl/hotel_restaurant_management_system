@@ -8,6 +8,7 @@ import { createServer } from "vite";
 process.env.VITE_API_BASE_URL = "/api";
 const vite = await createServer({ configFile: false, root: path.resolve(import.meta.dirname, ".."), optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false }, appType: "custom" });
 const componentModule = await vite.ssrLoadModule("/src/components/CustomerReservations.tsx");
+const combinedComponentModule = await vite.ssrLoadModule("/src/components/CustomerCombinedBookings.tsx");
 const customerData = await vite.ssrLoadModule("/src/customerData.ts");
 test.after(async () => { await vite.close(); });
 
@@ -19,6 +20,14 @@ test("Customer combined reservation dining time renders without seconds", () => 
     }));
     assert.match(markup, /13:06–15:08/);
     assert.doesNotMatch(markup, /13:06:00|15:08:00/);
+});
+
+test("Customer Dining reservation and Combined booking cards render HH:MM times", () => {
+    const dining = renderToStaticMarkup(createElement(componentModule.CustomerDiningTime, { startTime: "18:00:00", endTime: "20:00:00" }));
+    const combined = renderToStaticMarkup(createElement(combinedComponentModule.CombinedBookingDiningTime, { date: "2026-12-02", startTime: "18:00:00", endTime: "20:00:00" }));
+    assert.match(dining, /18:00–20:00/);
+    assert.match(combined, /18:00–20:00/);
+    assert.doesNotMatch(`${dining}${combined}`, /18:00:00|20:00:00/);
 });
 
 test("Customer combined reservation dining time handles missing and invalid values", () => {

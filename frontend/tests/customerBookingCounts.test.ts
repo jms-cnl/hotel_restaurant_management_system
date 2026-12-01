@@ -32,7 +32,7 @@ test("combined hotel children count as hotel bookings while dining stays standal
 
     assert.deepEqual(countCustomerBookingStats(reservations, bookings), {
         hotelBookings: 3,
-        diningBookings: 1,
+        diningBookings: 4,
         combinedBookings: 3,
         totalBookings: 4,
     });
@@ -49,7 +49,7 @@ test("mixed standalone reservations and combined bookings produce the shared cou
         combinedDining,
     ], [combinedBooking(7, [combinedHotel, combinedDining])]), {
         hotelBookings: 2,
-        diningBookings: 1,
+        diningBookings: 2,
         combinedBookings: 1,
         totalBookings: 3,
     });

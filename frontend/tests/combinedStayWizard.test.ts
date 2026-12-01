@@ -81,3 +81,31 @@ test("reservation duration uses singular night wording only for one night", () =
     assert.equal(getNightCountLabel(1), "1 night");
     assert.equal(getNightCountLabel(2), "2 nights");
 });
+
+test("Continue only advances, while explicit Submit on Review submits exactly once", () => {
+    let submissions = 0;
+    const tryAction = (action: "continue" | "submit", step: string) => {
+        if (customerWizard.shouldSubmitCombinedBooking(action, step, "review")) submissions += 1;
+    };
+    tryAction("continue", "table"); // This is the action that advances to Review.
+    assert.equal(submissions, 0);
+    tryAction("submit", "review");
+    assert.equal(submissions, 1);
+    tryAction("submit", "table");
+    assert.equal(submissions, 1);
+});
+
+test("Customer Review shows email, nights, per-night rate, and stay total", () => {
+    const review = customerWizard.createCombinedWizardSteps().next()!.next()!;
+    const markup = renderToStaticMarkup(review.render({
+        form: { roomId: "12", checkIn: "2026-12-01", checkOut: "2026-12-03", tableId: "5", date: "2026-12-02", startTime: "18:00", endTime: "19:00" },
+        rooms: [{ room_id: 12, hotel_id: 1, room_number: "12", room_type: "Deluxe", capacity: 2, grace_period_minutes: 15, price_per_night: 1000, status: "Available" }],
+        tables: [{ table_id: 5, restaurant_id: 1, table_number: "5", capacity: 4, grace_period_minutes: 15, status: "Available" }],
+        user: { user_id: "u1", role_id: 1, first_name: "Ada", last_name: "Lovelace", email: "ada@example.test" },
+        update: () => {},
+    }));
+    assert.match(markup, /ada@example\.test/);
+    assert.match(markup, /2 nights/);
+    assert.match(markup, /1,000\/night/);
+    assert.match(markup, /2,000 total/);
+});

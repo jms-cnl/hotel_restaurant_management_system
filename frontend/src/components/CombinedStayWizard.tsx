@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { apiGet, apiPost } from "../api";
 import { canCreateReservations } from "../appAccess";
 import { buildCombinedBookingPayload } from "../customerData";
+import { shouldSubmitCombinedBooking } from "../combinedWizardSteps";
 import { getBookingDateTimeBounds, getCheckOutMin, getDiningDateBounds, getEndTimeMin, getStartTimeMin, validateCombinedBookingDates, validateHotelBookingDates } from "../reservationStats";
 import type { RestaurantTable, Room, User } from "../types";
 
@@ -66,7 +67,7 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
     const bookingBounds = getBookingDateTimeBounds();
     const diningDateBounds = getDiningDateBounds(form.check_in_date, form.check_out_date, bookingBounds.today);
     const submit = async (event: FormEvent) => {
-        event.preventDefault(); if (isStaff && !selectedGuest) return; setError(""); setMessage("");
+        event.preventDefault(); if (!shouldSubmitCombinedBooking("submit", String(step), String(reviewStep)) || (isStaff && !selectedGuest)) return; setError(""); setMessage("");
         const validationError = validateCombinedBookingDates(form.check_in_date, form.check_out_date, form.reservation_date, form.start_time, form.end_time);
         if (validationError) { setError(validationError); return; }
         try { await apiPost("/combined-bookings/hotel-restaurant", buildCombinedBookingPayload({ ...(isStaff && selectedGuest ? { userId: selectedGuest.id } : {}), roomId: Number(form.room_id), checkIn: form.check_in_date, checkOut: form.check_out_date, tableId: Number(form.table_id), date: form.reservation_date, startTime: form.start_time, endTime: form.end_time })); setMessage("Combined booking created"); onCreated(); setStep(1); } catch (e) { setError(e instanceof Error ? e.message : "Combined booking failed"); }
@@ -108,7 +109,7 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
                     <div className="combined-fields"><p className="eyebrow">DINING DETAILS</p><div className="combined-field-grid"><label>Dining date<input type="date" min={diningDateBounds.min} max={diningDateBounds.max} value={form.reservation_date} onChange={event => setForm({ ...form, reservation_date: event.target.value })} required /></label><label>Preferred time<input type="time" min={getStartTimeMin(form.reservation_date, bookingBounds.today, bookingBounds.currentTime)} value={form.start_time} onChange={event => setForm({ ...form, start_time: event.target.value })} required /></label><label>End time<input type="time" min={getEndTimeMin(form.start_time)} value={form.end_time} onChange={event => setForm({ ...form, end_time: event.target.value })} required /></label></div></div>
                 </>}
                 {step === reviewStep && <CombinedStayReview hotelName={selectedHotel?.name ?? (selectedRoom ? `Hotel #${selectedRoom.hotel_id}` : "—")} roomType={selectedRoom?.room_type} roomNumber={selectedRoom?.room_number} checkIn={form.check_in_date} checkOut={form.check_out_date} pricePerNight={selectedRoom?.price_per_night} restaurantName={selectedRestaurant?.name ?? (selectedTable ? `Restaurant #${selectedTable.restaurant_id}` : "—")} tableNumber={selectedTable?.table_number} diningDate={form.reservation_date} startTime={form.start_time} endTime={form.end_time} guestName={selectedGuest?.full_name} guestEmail={selectedGuest?.email} />}
-                <div className="combined-form-actions">{step > 1 && <button type="button" className="combined-secondary-button" onClick={() => { setError(""); setStep(value => value - 1); }}>Back</button>}{step < lastStep ? <button type="button" className="combined-primary-button" onClick={advance}>Continue</button> : <button type="submit" className="combined-primary-button" disabled={!canCreateReservations(user) || (isStaff && !selectedGuest)}>Create Combined Booking</button>}</div>
+                <div className="combined-form-actions">{step > 1 && <button type="button" className="combined-secondary-button" onClick={() => { setError(""); setStep(value => value - 1); }}>Back</button>}{step < lastStep ? <button key="continue" type="button" className="combined-primary-button" onClick={advance}>Continue</button> : <button key="submit" type="submit" className="combined-primary-button" disabled={!canCreateReservations(user) || (isStaff && !selectedGuest)}>Create Combined Booking</button>}</div>
             </form>
         </div>
     </section>;

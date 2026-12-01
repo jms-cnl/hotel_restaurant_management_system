@@ -81,12 +81,13 @@ export const countCustomerBookingStats = (
     reservations: readonly Reservation[],
     combinedBookings: readonly CombinedBooking[],
 ): CustomerBookingStats => {
-    const standaloneReservations = reservations.filter((reservation) => reservation.combined_booking_id == null);
     return {
         hotelBookings: reservations.filter((reservation) => reservation.reservation_type === "HOTEL").length,
-        diningBookings: standaloneReservations.filter((reservation) => reservation.reservation_type === "RESTAURANT").length,
+        diningBookings: reservations.filter((reservation) => reservation.reservation_type === "RESTAURANT").length,
+        // Combined children appear in the category lists and therefore count in their
+        // matching hotel/dining stat. The total still counts each combined parent once.
         combinedBookings: combinedBookings.length,
-        totalBookings: standaloneReservations.length + combinedBookings.length,
+        totalBookings: reservations.filter((reservation) => reservation.combined_booking_id == null).length + combinedBookings.length,
     };
 };
 

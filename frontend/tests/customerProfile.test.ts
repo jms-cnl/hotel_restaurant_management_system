@@ -56,7 +56,7 @@ test("combined hotel children count toward hotel stats while combined bookings c
     assert.deepEqual(deriveCustomerProfileStats(reservations, countCustomerBookingStats(reservations, combinedBookings), 2), {
         totalBookings: 2,
         hotelBookings: 1,
-        diningBookings: 1,
+        diningBookings: 2,
         upcomingBookings: 2,
         completedBookings: 0,
     });

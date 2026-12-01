@@ -1,6 +1,9 @@
 import { createElement, type ChangeEvent, type ReactNode } from "react";
 import { getBookingDateTimeBounds, getCheckOutMin, getDiningDateBounds, getEndTimeMin, getStartTimeMin, validateCombinedBookingDates, validateHotelBookingDates } from "./reservationStats";
 import type { RestaurantTable, Room } from "./types";
+import type { User } from "./types";
+
+export const shouldSubmitCombinedBooking = (action: "continue" | "submit", step: string, reviewStep: string) => action === "submit" && step === reviewStep;
 
 export type CombinedWizardForm = {
     roomId: string;
@@ -16,6 +19,7 @@ export type CombinedWizardContext = {
     form: CombinedWizardForm;
     rooms: Room[];
     tables: RestaurantTable[];
+    user?: User | null;
     update: (field: keyof CombinedWizardForm, value: string) => void;
 };
 
@@ -101,11 +105,14 @@ export class ReviewStep extends WizardStepBase implements WizardStep {
 
     canAdvance() { return false; }
 
-    render({ form, rooms, tables }: CombinedWizardContext) {
+    render({ form, rooms, tables, user }: CombinedWizardContext) {
         const room = rooms.find((item) => item.room_id === Number(form.roomId));
         const table = tables.find((item) => item.table_id === Number(form.tableId));
+        const nights = form.checkIn && form.checkOut ? Math.max(0, (Date.parse(`${form.checkOut}T00:00:00Z`) - Date.parse(`${form.checkIn}T00:00:00Z`)) / 86_400_000) : 0;
+        const rate = room ? Number(room.price_per_night) : undefined;
         return createElement("div", { className: "combined-wizard-review" },
-            createElement("section", null, createElement("h3", null, "Hotel stay"), createElement("p", null, room ? `${room.room_type} · Room ${room.room_number}` : "Room not selected"), createElement("small", null, `${form.checkIn} – ${form.checkOut}`)),
+            createElement("section", null, createElement("h3", null, "Guest"), createElement("p", null, user ? `${user.first_name} ${user.last_name}`.trim() : ""), createElement("p", null, user?.email ?? "")),
+            createElement("section", null, createElement("h3", null, "Hotel stay"), createElement("p", null, room ? `${room.room_type} · Room ${room.room_number}` : "Room not selected"), createElement("small", null, `${form.checkIn} – ${form.checkOut}`), createElement("p", null, `${nights} ${nights === 1 ? "night" : "nights"}${rate === undefined ? "" : ` × ₱${rate.toLocaleString("en-PH")}/night`}`), rate === undefined ? null : createElement("strong", null, `₱${(nights * rate).toLocaleString("en-PH")} total`)),
             createElement("section", null, createElement("h3", null, "Restaurant table"), createElement("p", null, table ? `${table.restaurant?.name ? `${table.restaurant.name} · ` : ""}Table ${table.table_number}` : "Table not selected"), createElement("small", null, `${form.date} · ${form.startTime}–${form.endTime}`)));
     }
 }

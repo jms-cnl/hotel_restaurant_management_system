@@ -162,7 +162,7 @@ export function ReservationsRoute() {
 
 function CombinedBookingsRoute() {
     const { user } = useAuth();
-    return isAdmin(user) ? <AdminBookingsWorkspace initialSection="combinedBookings" /> : isManager(user) ? <CombinedBookings /> : <CustomerCombinedBookings />;
+    return isAdmin(user) ? <AdminBookingsWorkspace initialSection="combinedBookings" /> : isManager(user) ? <CombinedBookings /> : <CustomerCombinedBookings user={user} />;
 }
 
 export function ManageRoute() {
