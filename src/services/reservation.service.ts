@@ -176,6 +176,12 @@ export const mockPaymentFields = (mockPayment: unknown): { payment_status: "unpa
     return { payment_status: "paid", payment_reference: createMockPaymentReference() };
 };
 
+export const requireCustomerMockPayment = (mockPayment: unknown, actorRole: string) => {
+    if (actorRole.toLowerCase() === "customer" && mockPayment === undefined) {
+        throw new ReservationPaymentError("Payment required", 400);
+    }
+};
+
 export const getReservations = async (filters: { status?: string | undefined; type?: string | undefined; combined_booking_id?: string | undefined; user_id?: string | undefined }) => {
     let query = supabase.from("reservation").select("*, user(*), room(*), restaurant_table(*), combined_booking(*)");
     if (filters.status) query = query.eq("status", filters.status);
@@ -193,7 +199,7 @@ export const getReservationById = async (id: number) => {
     return data;
 };
 
-export const createReservation = async (reservation: ReservationInput, changedBy = reservation.user_id) => {
+export const createReservation = async (reservation: ReservationInput, changedBy = reservation.user_id, actorRole = "Customer") => {
     rejectDirectPaymentFields(reservation);
     const payment = mockPaymentFields(reservation.mock_payment);
     if (reservation.combined_booking_id !== undefined && reservation.combined_booking_id !== null) {
@@ -202,6 +208,7 @@ export const createReservation = async (reservation: ReservationInput, changedBy
     const { mock_payment: _mockPayment, ...reservationFields } = reservation;
     const normalized = { ...reservationFields, ...payment, reservation_type: reservation.reservation_type.toUpperCase(), status: "Pending" };
     await validateReservation(normalized);
+    requireCustomerMockPayment(reservation.mock_payment, actorRole);
     const { data, error } = await supabase.from("reservation").insert(normalized).select().single();
     if (error?.code === "23P01") {
         throw new ReservationError("This room or table is already booked for that time.", 409);

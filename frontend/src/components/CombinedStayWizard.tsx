@@ -30,6 +30,11 @@ export const getWizardStepError = (step: number, form: WizardForm, requiresGuest
     return "";
 };
 
+export const buildCombinedWizardBookingPayload = (form: WizardForm, guestId?: string) => buildCombinedBookingPayload({
+    ...(guestId ? { userId: guestId } : {}), roomId: Number(form.room_id), checkIn: form.check_in_date, checkOut: form.check_out_date,
+    tableId: Number(form.table_id), date: form.reservation_date, startTime: form.start_time, endTime: form.end_time,
+});
+
 export function CombinedStayReview({ hotelName, roomType, roomNumber, checkIn, checkOut, pricePerNight, restaurantName, tableNumber, diningDate, startTime, endTime, guestName, guestEmail }: {
     hotelName: string;
     roomType?: string;
@@ -70,7 +75,7 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
         event.preventDefault(); if (!shouldSubmitCombinedBooking("submit", String(step), String(reviewStep)) || (isStaff && !selectedGuest)) return; setError(""); setMessage("");
         const validationError = validateCombinedBookingDates(form.check_in_date, form.check_out_date, form.reservation_date, form.start_time, form.end_time);
         if (validationError) { setError(validationError); return; }
-        try { await apiPost("/combined-bookings/hotel-restaurant", buildCombinedBookingPayload({ ...(isStaff && selectedGuest ? { userId: selectedGuest.id } : {}), roomId: Number(form.room_id), checkIn: form.check_in_date, checkOut: form.check_out_date, tableId: Number(form.table_id), date: form.reservation_date, startTime: form.start_time, endTime: form.end_time })); setMessage("Combined booking created"); onCreated(); setStep(1); } catch (e) { setError(e instanceof Error ? e.message : "Combined booking failed"); }
+        try { await apiPost("/combined-bookings/hotel-restaurant", buildCombinedWizardBookingPayload(form, isStaff ? selectedGuest?.id : undefined)); setMessage("Combined booking created"); onCreated(); setStep(1); } catch (e) { setError(e instanceof Error ? e.message : "Combined booking failed"); }
     };
     const hotelIds = Array.from(new Set(rooms.map(room => room.hotel_id)));
     const restaurantIds = Array.from(new Set(tables.map(table => table.restaurant_id)));

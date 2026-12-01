@@ -3,6 +3,7 @@ import { apiGet } from "../api";
 import { displayGuestCount } from "../adminBookings";
 import { useAuth } from "../auth";
 import { RESERVATION_STATUSES, type CombinedBooking, type Reservation, type RestaurantTable, type Room } from "../types";
+import { PaymentPill } from "./PaymentPill";
 
 type SectionKey = "roomReservations" | "tableReservations" | "combinedBookings";
 type ChildReservation = Reservation & { room?: Room; restaurant_table?: RestaurantTable };
@@ -13,6 +14,8 @@ type DisplayRecord = {
     values: string[];
     searchValues: string[];
     booking?: CombinedBooking;
+    paymentStatus?: Reservation["payment_status"];
+    paymentReference?: Reservation["payment_reference"];
 };
 
 const pageSize = 5;
@@ -87,12 +90,12 @@ export function AdminManage() {
         if (activeSection === "roomReservations") return roomReservations.map(item => {
             const room = item.room ?? roomMap.get(Number(item.room_id));
             const values = [String(item.reservation_id), guestName(item), room?.room_number ?? text(item.room_id), text(item.check_in_date?.slice(0, 10)), text(item.check_out_date?.slice(0, 10)), item.status];
-            return { id: item.reservation_id, status: item.status, values, searchValues: values };
+            return { id: item.reservation_id, status: item.status, values, searchValues: values, paymentStatus: item.payment_status, paymentReference: item.payment_reference };
         });
         if (activeSection === "tableReservations") return tableReservations.map(item => {
             const table = item.restaurant_table ?? tableMap.get(Number(item.table_id));
             const values = [String(item.reservation_id), guestName(item), table?.table_number ?? text(item.table_id), displayGuestCount(undefined), text(item.reservation_date?.slice(0, 10)), text(item.start_time?.slice(0, 5)), item.status];
-            return { id: item.reservation_id, status: item.status, values, searchValues: values };
+            return { id: item.reservation_id, status: item.status, values, searchValues: values, paymentStatus: item.payment_status, paymentReference: item.payment_reference };
         });
         return combinedBookings.map(booking => {
             const hotel = booking.reservation?.find(reservation => reservation.reservation_type === "HOTEL" || reservation.room_id != null);
@@ -105,7 +108,7 @@ export function AdminManage() {
             const schedule = [hotel?.check_in_date?.slice(0, 10), hotel?.check_out_date?.slice(0, 10), restaurant?.reservation_date?.slice(0, 10)]
                 .filter(Boolean).join(" · ") || "—";
             const values = [String(booking.combined_booking_id), customer, roomLabel, tableLabel, schedule, booking.status];
-            return { id: booking.combined_booking_id, status: booking.status, values, searchValues: values, booking };
+            return { id: booking.combined_booking_id, status: booking.status, values, searchValues: values, booking, paymentStatus: booking.payment_status, paymentReference: booking.payment_reference };
         });
     }, [activeSection, roomReservations, tableReservations, combinedBookings, roomMap, tableMap]);
 
@@ -179,7 +182,7 @@ export function AdminManage() {
             <div className="admin-crud-table-wrap">
                 {loading ? <div className="admin-crud-empty"><h3>Loading {section.label.toLowerCase()}...</h3></div> : visibleRecords.length === 0 ? <div className="admin-crud-empty"><span aria-hidden="true">⌕</span><h3>No records found</h3><p>{records.length === 0 ? `There are no ${section.label.toLowerCase()} yet.` : "Try changing your search or status filter."}</p></div> : <table className="admin-crud-table">
                     <thead><tr>{section.columns.map(column => <th key={column}>{column}</th>)}<th className="admin-crud-actions-heading">Actions</th></tr></thead>
-                    <tbody>{visibleRecords.map(record => <tr key={record.id}>{record.values.map((value, index) => <td key={`${record.id}-${index}`}>{index === record.values.length - 1 ? <span className={`admin-crud-status ${statusClass(value)}`}>{value}</span> : value}</td>)}<td><div className="admin-crud-row-actions"><button type="button" className="admin-crud-view" onClick={() => void openRecord(record)}>View</button></div></td></tr>)}</tbody>
+                    <tbody>{visibleRecords.map(record => <tr key={record.id}>{record.values.map((value, index) => <td key={`${record.id}-${index}`}>{index === record.values.length - 1 ? <><span className={`admin-crud-status ${statusClass(value)}`}>{value}</span><PaymentPill status={record.paymentStatus} /></> : value}</td>)}<td><div className="admin-crud-row-actions"><button type="button" className="admin-crud-view" onClick={() => void openRecord(record)}>View</button></div></td></tr>)}</tbody>
                 </table>}
             </div>
             {filteredRecords.length > 0 && <div className="admin-crud-pagination"><span>Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredRecords.length)} of {filteredRecords.length}</span><div>

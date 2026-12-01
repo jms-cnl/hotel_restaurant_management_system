@@ -136,9 +136,9 @@ if (minutesSinceMidnight > 0) {
 }
 
 const validRangeCases = [
-    ["room reservation create", () => invoke(createReservationController, hotel())],
-    ["table reservation create", () => invoke(createReservationController, dining())],
-    ["combined booking create", () => invoke(createCombinedBookingController, combined())],
+    ["room reservation create", () => invoke(createReservationController, hotel({ mock_payment: { result: "success" } }))],
+    ["table reservation create", () => invoke(createReservationController, dining({ mock_payment: { result: "success" } }))],
+    ["combined booking create", () => invoke(createCombinedBookingController, { ...combined(), mock_payment: { result: "success" } })],
     ["room reservation update", () => withDatabase(() => invoke(updateReservationController, { check_in_date: "2999-12-11", check_out_date: "2999-12-13" }, { id: "12" }), currentReservation("HOTEL"))],
     ["table reservation update", () => withDatabase(() => invoke(updateReservationController, { reservation_date: "2999-12-11", start_time: "19:00", end_time: "20:00" }, { id: "12" }), currentReservation("RESTAURANT"))],
     ["combined booking child update", () => withDatabase(() => invoke(updateReservationController, { check_in_date: "2999-12-11", check_out_date: "2999-12-13" }, { id: "12" }), currentReservation("HOTEL", true))],
@@ -163,9 +163,9 @@ for (const [label, reservationDate] of [["before check-in", "2999-12-09"], ["aft
 }
 
 test("combined booking accepts dining on a date inside the hotel stay", async () => {
-    const response = await withDatabase(() => invoke(createCombinedBookingController, combined(
+    const response = await withDatabase(() => invoke(createCombinedBookingController, { ...combined(
         hotel({ check_in_date: "2999-12-10", check_out_date: "2999-12-12" }),
         dining({ reservation_date: "2999-12-11" }),
-    )));
+    ), mock_payment: { result: "success" } }));
     assert.equal(response.statusCode, 201);
 });

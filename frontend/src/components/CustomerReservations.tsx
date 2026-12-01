@@ -5,6 +5,7 @@ import { canCancelCombinedBooking, canCancelReservation, collectionState, combin
 import { countCustomerBookingStats, countUpcomingBookings, getTodayInManila } from "../reservationStats";
 import { formatReservationTime } from "../bookingTime";
 import { activateCombinedBookingTag, getCombinedBookingTargetId } from "../customerReservationNavigation";
+import { PaymentPill } from "./PaymentPill";
 import type { CombinedBooking, Reservation, RestaurantTable, Room } from "../types";
 
 const statusClass = (status: string) => status.toLowerCase().replaceAll(" ", "-");
@@ -155,7 +156,7 @@ export function CustomerReservations() {
                 return <article id={getCombinedBookingTargetId(booking.combined_booking_id)} className={`reservation-card${highlightedCombinedId === booking.combined_booking_id ? " is-highlighted" : ""}`} key={booking.combined_booking_id}>
                     <div className="reservation-image-placeholder hotel-visual" aria-hidden="true">Stay</div>
                     <div className="reservation-details">
-                        <div className="reservation-card-heading"><div><p className="eyebrow">COMBINED STAY</p><h2>{hotelName} &amp; {diningName}</h2>{locations && <p>{locations}</p>}</div><span className={`reservation-status ${statusClass(booking.status)}`}>{booking.status}</span></div>
+                        <div className="reservation-card-heading"><div><p className="eyebrow">COMBINED STAY</p><h2>{hotelName} &amp; {diningName}</h2>{locations && <p>{locations}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(booking.status)}`}>{booking.status}</span><PaymentPill status={booking.payment_status} reference={booking.payment_reference} showReference /></div></div>
                         <div className="reservation-meta">
                             <div><span>CHECK-IN</span><strong>{hotelReservation?.check_in_date ?? "—"}</strong></div>
                             <div><span>CHECK-OUT</span><strong>{hotelReservation?.check_out_date ?? "—"}</strong></div>
@@ -179,7 +180,7 @@ export function CustomerReservations() {
                 return <article className="reservation-card" key={item.reservation_id}>
                     <div className={`reservation-image-placeholder ${isHotel ? "hotel-visual" : "restaurant-visual"}`} aria-hidden="true">{isHotel ? "Stay" : "Dining"}</div>
                     <div className="reservation-details">
-                        <div className="reservation-card-heading"><div><p className="eyebrow">{isHotel ? "HOTEL" : "DINING"}</p><h2>{title}</h2>{item.combined_booking_id != null && <CombinedBookingTag bookingId={item.combined_booking_id} onActivate={() => activateCombinedBookingTag(item.combined_booking_id!, () => { setCategory("COMBINED"); setStatus("all"); }, setHighlightedCombinedId)} />}{location && <p>{location}</p>}</div><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span></div>
+                    <div className="reservation-card-heading"><div><p className="eyebrow">{isHotel ? "HOTEL" : "DINING"}</p><h2>{title}</h2>{item.combined_booking_id != null && <CombinedBookingTag bookingId={item.combined_booking_id} onActivate={() => activateCombinedBookingTag(item.combined_booking_id!, () => { setCategory("COMBINED"); setStatus("all"); }, setHighlightedCombinedId)} />}{location && <p>{location}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span><PaymentPill status={item.payment_status} reference={item.payment_reference} showReference /></div></div>
                         <div className="reservation-meta">
                             {isHotel ? <><div><span>ROOM</span><strong>{item.room?.room_type ?? item.room_id ?? "—"}</strong></div><div><span>CHECK-IN</span><strong>{item.check_in_date ?? "—"}</strong></div><div><span>CHECK-OUT</span><strong>{item.check_out_date ?? "—"}</strong></div></> : <><div><span>TABLE</span><strong>{item.restaurant_table?.table_number ?? item.table_id ?? "—"}</strong></div><div><span>DATE</span><strong>{item.reservation_date ?? "—"}</strong></div><div><span>TIME</span><CustomerDiningTime startTime={item.start_time} endTime={item.end_time} /></div></>}
                         </div>

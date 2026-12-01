@@ -57,7 +57,7 @@ export const getReservationByIdController = async (req: Request, res: Response) 
 
 export const createReservationController = async (req: Request, res: Response) => {
     try {
-        const reservation = await createReservation(req.body, req.auth?.user.id ?? "");
+        const reservation = await createReservation(req.body, req.auth?.user.id ?? "", req.auth?.roleName ?? "");
 
         res.status(201).json(reservation);
     } catch (error) {

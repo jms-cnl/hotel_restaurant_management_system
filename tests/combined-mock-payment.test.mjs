@@ -80,10 +80,11 @@ test("failed mock payment returns 402 without calling the RPC", async () => {
     assert.equal(calls.some((call) => call.table === "create_combined_booking"), false);
 });
 
-test("missing payment is unpaid, invalid shapes fail, and Staff guest creation can be paid", async () => {
+test("Customer missing payment is rejected; invalid shapes fail and Staff guest creation can be paid", async () => {
     const missing = await withDatabase(() => invoke(createCombinedBookingController, payload()));
-    assert.equal(missing.result.statusCode, 201);
-    assert.equal(missing.calls.find((call) => call.table === "create_combined_booking").body.p_reservations[0].payment_status, "unpaid");
+    assert.equal(missing.result.statusCode, 400);
+    assert.deepEqual(missing.result.body, { error: "Payment required" });
+    assert.equal(missing.calls.some((call) => call.table === "create_combined_booking"), false);
     for (const mock_payment of [null, {}, { result: "unknown" }, { result: "success", extra: true }]) {
         const invalid = await withDatabase(() => invoke(createCombinedBookingController, payload({ mock_payment })));
         assert.equal(invalid.result.statusCode, 400);
