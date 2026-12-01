@@ -14,6 +14,12 @@
   text-rendering: optimizeLegibility;
 }
 
+.admin-app .combined-table-option { flex-direction: column; justify-content: center; text-align: center; }
+.admin-app .combined-field-grid.dining-field-grid label:first-child { grid-column: 1 / -1; }
+.admin-app .combined-field-grid.dining-field-grid label:last-child:nth-child(odd) { grid-column: auto; }
+.admin-app .toolbar > .report-select-field { flex: 2 1 260px; min-width: 230px; }
+.admin-app .toolbar > .report-select-field select { min-width: 230px; }
+
 .admin-app * { box-sizing: border-box; }
 
 .admin-app {

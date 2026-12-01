@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
 import { buildHotelReservationPayload, getAddressCity, isVenueBookable, mergeRoomMedia, refreshRoomMediaOnce } from "../customerData";
 import { getBookingDateTimeBounds, getCheckOutMin, validateHotelBookingDates } from "../reservationStats";
+import { getRoomRequestedForBooking } from "../customerReservationNavigation";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 
 type Amenity = { amenity_id: number; name: string };
@@ -10,6 +11,7 @@ const primaryMedia = (items: Media[]) => items.find((item) => item.is_primary) ?
 
 export function HotelDetails() {
     const { hotelId } = useParams();
+    const location = useLocation();
     const id = Number(hotelId);
     const [hotel, setHotel] = useState<Hotel | null>(null);
     const [rooms, setRooms] = useState<Room[]>([]);
@@ -65,6 +67,8 @@ export function HotelDetails() {
             if (!active) return;
             setHotel(hotelData);
             setRooms(hotelRooms);
+            const requestedRoom = getRoomRequestedForBooking(location.state, hotelRooms, isVenueBookable(hotelData.status));
+            if (requestedRoom) setSelectedRoom(requestedRoom);
             setRestaurants(restaurantResult.rows);
             setRestaurantsError(restaurantResult.failed);
             setMedia(mediaRows);
@@ -75,7 +79,7 @@ export function HotelDetails() {
             if (active) setError(caught instanceof Error ? caught.message : "Unable to load hotel details");
         }).finally(() => { if (active) setLoading(false); });
         return () => { active = false; };
-    }, [id]);
+    }, [id, location.state]);
 
     const mainImage = primaryMedia(media);
     const gallery = useMemo(() => mainImage ? [mainImage, ...media.filter((item) => item.media_id !== mainImage.media_id)].slice(0, 3) : media.slice(0, 3), [media, mainImage]);
@@ -164,7 +168,7 @@ export function HotelDetails() {
                     <h2 id="hotel-booking-title">Book a Room</h2>
                     <p className="booking-modal-subtitle">{hotel.name} · {hotel.address}</p>
                     <div className="booking-room-preview">
-                        {primaryMedia(roomMedia[selectedRoom.room_id] ?? []) ? <img src={primaryMedia(roomMedia[selectedRoom.room_id] ?? [])!.url} alt={selectedRoom.room_type} onError={() => void refreshExpiredRoomMedia(selectedRoom.room_id)} /> : <div className="customer-room-placeholder" aria-hidden="true">{selectedRoom.room_type.slice(0, 1)}</div>}
+                        {primaryMedia(roomMedia[selectedRoom.room_id] ?? []) ? <img src={primaryMedia(roomMedia[selectedRoom.room_id] ?? [])!.url} alt={selectedRoom.room_type} onError={() => void refreshExpiredRoomMedia(selectedRoom.room_id)} /> : <div className="customer-room-placeholder booking-room-preview-fallback" aria-hidden="true">{selectedRoom.room_type.slice(0, 1)}</div>}
                         <div><h3>{selectedRoom.room_type}</h3><p>Room {selectedRoom.room_number}</p><strong>₱{Number(selectedRoom.price_per_night).toLocaleString("en-PH")} / night</strong></div>
                     </div>
                     <form className="booking-form" onSubmit={book}>

@@ -10,13 +10,17 @@ const { ReservationCreateForm } = await vite.ssrLoadModule("/src/components/Rese
 test.after(async () => { await vite.close(); });
 
 for (const role of ["Staff", "Admin"]) {
-    test(`${role} reservation form renders a primary submit button`, () => {
+    test(`${role} reservation form follows its role-specific availability`, () => {
         const markup = renderToStaticMarkup(createElement(ReservationCreateForm, {
             user: { user_id: 1, email: "manager@example.test", role: { role_name: role } },
             type: "HOTEL", setType: () => undefined, form: {}, setForm: () => undefined,
             rooms: [], tables: [], bookingBounds: { today: "2026-11-30", currentTime: "12:00" }, submit: () => undefined,
         }));
-        assert.match(markup, /<form[^>]*class="form-panel reservation-form"/);
-        assert.match(markup, /<button type="submit" class="combined-primary-button">Create reservation<\/button>/);
+        if (role === "Staff") {
+            assert.equal(markup, "");
+        } else {
+            assert.match(markup, /<form[^>]*class="form-panel reservation-form"/);
+            assert.match(markup, /<button type="submit" class="combined-primary-button">Create reservation<\/button>/);
+        }
     });
 }

@@ -4,6 +4,7 @@ import { apiDelete, apiGet } from "../api";
 import { canCancelCombinedBooking, canCancelReservation, collectionState, combinedVenueLabel, countWhenAvailable, customerReservationsForCategory } from "../customerData";
 import { countCustomerBookingStats, countUpcomingBookings, getTodayInManila } from "../reservationStats";
 import { formatReservationTime } from "../bookingTime";
+import { activateCombinedBookingTag, getCombinedBookingTargetId } from "../customerReservationNavigation";
 import type { CombinedBooking, Reservation, RestaurantTable, Room } from "../types";
 
 const statusClass = (status: string) => status.toLowerCase().replaceAll(" ", "-");
@@ -16,8 +17,8 @@ export function CustomerDiningTime({ startTime, endTime }: { startTime?: string 
     return <strong>{formatReservationTime(startTime)}{endTime ? `–${formatReservationTime(endTime)}` : ""}</strong>;
 }
 
-export function CombinedBookingTag({ bookingId }: { bookingId: number }) {
-    return <small className="combined-booking-tag">Part of combined #{bookingId}</small>;
+export function CombinedBookingTag({ bookingId, onActivate }: { bookingId: number; onActivate: () => void }) {
+    return <button type="button" className="combined-booking-tag" onClick={onActivate}>Part of combined #{bookingId}</button>;
 }
 
 export function CustomerReservations() {
@@ -34,6 +35,7 @@ export function CustomerReservations() {
     const [venueErrors, setVenueErrors] = useState({ rooms: "", tables: "" });
     const [message, setMessage] = useState("");
     const [cancelling, setCancelling] = useState("");
+    const [highlightedCombinedId, setHighlightedCombinedId] = useState<number | null>(null);
 
     const load = async () => {
         setLoading(true);
@@ -76,6 +78,14 @@ export function CustomerReservations() {
 
     const visibleReservations = useMemo(() => customerReservationsForCategory(items, category, status), [items, category, status]);
     const visibleCombined = useMemo(() => combinedItems.filter((item) => status === "all" || item.status === status), [combinedItems, status]);
+    useEffect(() => {
+        if (category !== "COMBINED" || highlightedCombinedId === null) return;
+        const target = document.getElementById(getCombinedBookingTargetId(highlightedCombinedId));
+        if (!target) return;
+        target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        const timeout = window.setTimeout(() => setHighlightedCombinedId(null), 2400);
+        return () => window.clearTimeout(timeout);
+    }, [category, highlightedCombinedId, visibleCombined]);
     const bookingCounts = countCustomerBookingStats(items, combinedItems);
     const hotelCount = bookingCounts.hotelBookings;
     const diningCount = bookingCounts.diningBookings;
@@ -142,7 +152,7 @@ export function CustomerReservations() {
                 const diningName = combinedVenueLabel(table?.restaurant?.name, Boolean(venueErrors.tables), "Restaurant table");
                 const locations = [room?.hotel?.address, table?.restaurant?.address].filter(Boolean).join(" · ");
                 const pendingCancel = cancelling === `combined:${booking.combined_booking_id}`;
-                return <article className="reservation-card" key={booking.combined_booking_id}>
+                return <article id={getCombinedBookingTargetId(booking.combined_booking_id)} className={`reservation-card${highlightedCombinedId === booking.combined_booking_id ? " is-highlighted" : ""}`} key={booking.combined_booking_id}>
                     <div className="reservation-image-placeholder hotel-visual" aria-hidden="true">Stay</div>
                     <div className="reservation-details">
                         <div className="reservation-card-heading"><div><p className="eyebrow">COMBINED STAY</p><h2>{hotelName} &amp; {diningName}</h2>{locations && <p>{locations}</p>}</div><span className={`reservation-status ${statusClass(booking.status)}`}>{booking.status}</span></div>
@@ -169,7 +179,7 @@ export function CustomerReservations() {
                 return <article className="reservation-card" key={item.reservation_id}>
                     <div className={`reservation-image-placeholder ${isHotel ? "hotel-visual" : "restaurant-visual"}`} aria-hidden="true">{isHotel ? "Stay" : "Dining"}</div>
                     <div className="reservation-details">
-                        <div className="reservation-card-heading"><div><p className="eyebrow">{isHotel ? "HOTEL" : "DINING"}</p><h2>{title}</h2>{item.combined_booking_id != null && <CombinedBookingTag bookingId={item.combined_booking_id} />}{location && <p>{location}</p>}</div><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span></div>
+                        <div className="reservation-card-heading"><div><p className="eyebrow">{isHotel ? "HOTEL" : "DINING"}</p><h2>{title}</h2>{item.combined_booking_id != null && <CombinedBookingTag bookingId={item.combined_booking_id} onActivate={() => activateCombinedBookingTag(item.combined_booking_id!, () => { setCategory("COMBINED"); setStatus("all"); }, setHighlightedCombinedId)} />}{location && <p>{location}</p>}</div><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span></div>
                         <div className="reservation-meta">
                             {isHotel ? <><div><span>ROOM</span><strong>{item.room?.room_type ?? item.room_id ?? "—"}</strong></div><div><span>CHECK-IN</span><strong>{item.check_in_date ?? "—"}</strong></div><div><span>CHECK-OUT</span><strong>{item.check_out_date ?? "—"}</strong></div></> : <><div><span>TABLE</span><strong>{item.restaurant_table?.table_number ?? item.table_id ?? "—"}</strong></div><div><span>DATE</span><strong>{item.reservation_date ?? "—"}</strong></div><div><span>TIME</span><CustomerDiningTime startTime={item.start_time} endTime={item.end_time} /></div></>}
                         </div>
