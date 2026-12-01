@@ -156,7 +156,7 @@ const createMockPaymentReference = () => {
     return `MOCK-${reference}`;
 };
 
-const rejectDirectPaymentFields = (value: unknown) => {
+export const rejectDirectPaymentFields = (value: unknown) => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return;
     if (Object.hasOwn(value, "payment_status") || Object.hasOwn(value, "payment_reference")) {
         throw new ReservationPaymentError("Payment fields cannot be set directly", 400);
@@ -165,7 +165,7 @@ const rejectDirectPaymentFields = (value: unknown) => {
     if (containsCardData(otherFields)) throw new ReservationPaymentError("Card details are not accepted", 400);
 };
 
-const mockPaymentFields = (mockPayment: unknown): { payment_status: "unpaid" | "paid"; payment_reference: string | null } => {
+export const mockPaymentFields = (mockPayment: unknown): { payment_status: "unpaid" | "paid"; payment_reference: string | null } => {
     if (mockPayment === undefined) return { payment_status: "unpaid", payment_reference: null };
     if (!mockPayment || typeof mockPayment !== "object" || Array.isArray(mockPayment) ||
         Object.keys(mockPayment).length !== 1 || !Object.hasOwn(mockPayment, "result") ||

@@ -9,7 +9,7 @@ import {
     getCombinedBookings,
     updateCombinedBooking
 } from "../services/combined-booking.service.js";
-import { ReservationError } from "../services/reservation.service.js";
+import { ReservationError, ReservationPaymentError } from "../services/reservation.service.js";
 import { getAssignedRestaurantIds } from "../middleware/restaurant-access.middleware.js";
 
 const statusForError = (error: unknown) => error instanceof ReservationError ? error.statusCode : 500;
@@ -77,6 +77,11 @@ export const createCombinedBookingController = async (req: Request, res: Respons
     } catch (error) {
         console.error(error);
 
+        if (error instanceof ReservationPaymentError) {
+            res.status(error.statusCode).json({ error: error.message });
+            return;
+        }
+
         if (error instanceof ReservationError) {
             res.status(error.statusCode).json({ message: error.message });
             return;
@@ -94,6 +99,11 @@ export const createHotelRestaurantCombinedBookingController = async (req: Reques
     } catch (error) {
         console.error(error);
 
+        if (error instanceof ReservationPaymentError) {
+            res.status(error.statusCode).json({ error: error.message });
+            return;
+        }
+
         if (error instanceof ReservationError) {
             res.status(error.statusCode).json({ message: error.message });
             return;
@@ -110,6 +120,11 @@ export const updateCombinedBookingController = async (req: Request, res: Respons
         res.json(combinedBooking);
     } catch (error) {
         console.error(error);
+
+        if (error instanceof ReservationPaymentError) {
+            res.status(error.statusCode).json({ error: error.message });
+            return;
+        }
 
         res.status(statusForError(error)).json({
             message: "Failed to update combined booking"
