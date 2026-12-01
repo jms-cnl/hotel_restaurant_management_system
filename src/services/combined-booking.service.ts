@@ -1,7 +1,10 @@
 import { supabase } from "../config/supabase.js";
 import {
     mapStatusHistoryRpcError,
+    mockPaymentFields,
+    rejectDirectPaymentFields,
     ReservationError,
+    ReservationPaymentError,
     validateReservation,
     type ReservationInput
 } from "./reservation.service.js";
@@ -108,8 +111,11 @@ const validateCombinedChildren = async (userId: string, children: unknown) => {
 export const createCombinedBooking = async (payload: {
     user_id: string;
     status?: string;
+    mock_payment?: unknown;
     reservations?: CombinedReservationInput[];
 }, changedBy = payload.user_id, actorRole = "Customer") => {
+    rejectDirectPaymentFields(payload);
+    const payment = mockPaymentFields(payload.mock_payment);
     await validateStaffCustomerTarget(payload.user_id, actorRole);
     if (payload.status && payload.status !== "Pending") throw new ReservationError("New combined bookings must start with Pending status");
     const validatedReservations = await validateCombinedChildren(payload.user_id, payload.reservations ?? []);
@@ -122,7 +128,8 @@ export const createCombinedBooking = async (payload: {
         reservation_date: reservation.reservation_date ?? null,
         start_time: reservation.start_time ?? null,
         end_time: reservation.end_time ?? null,
-        special_request: reservation.special_request ?? null
+        special_request: reservation.special_request ?? null,
+        ...payment
     }));
     const { data: combinedBooking, error } = await supabase.rpc("create_combined_booking", {
         p_reservations: reservations,
@@ -165,6 +172,8 @@ export const createHotelRestaurantCombinedBooking = async (payload: {
 };
 
 export const updateCombinedBooking = async (id: number, combinedBooking: { user_id?: string; status?: string }, changedBy: string) => {
+    if (Object.hasOwn(combinedBooking, "mock_payment")) throw new ReservationPaymentError("Invalid mock payment", 400);
+    rejectDirectPaymentFields(combinedBooking);
     if (Object.hasOwn(combinedBooking, "status")) {
         throw new ReservationError("Status must be changed using the dedicated status endpoint");
     }

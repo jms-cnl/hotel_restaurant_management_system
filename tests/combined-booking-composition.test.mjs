@@ -221,8 +221,8 @@ test("generic combined booking accepts exactly one HOTEL and one RESTAURANT rese
         const rpcCalls = calls.filter((call) => call.url.pathname.endsWith("/rpc/create_combined_booking"));
         assert.equal(rpcCalls.length, 1);
         assert.deepEqual(rpcCalls[0].body.p_reservations, [
-            { reservation_type: "RESTAURANT", room_id: null, table_id: 2, check_in_date: null, check_out_date: null, reservation_date: "2026-12-10", start_time: "18:00", end_time: "19:00", special_request: null },
-            { reservation_type: "HOTEL", room_id: 1, table_id: null, check_in_date: "2026-12-10", check_out_date: "2026-12-12", reservation_date: null, start_time: null, end_time: null, special_request: null },
+            { reservation_type: "RESTAURANT", room_id: null, table_id: 2, check_in_date: null, check_out_date: null, reservation_date: "2026-12-10", start_time: "18:00", end_time: "19:00", special_request: null, payment_status: "unpaid", payment_reference: null },
+            { reservation_type: "HOTEL", room_id: 1, table_id: null, check_in_date: "2026-12-10", check_out_date: "2026-12-12", reservation_date: null, start_time: null, end_time: null, special_request: null, payment_status: "unpaid", payment_reference: null },
         ]);
         const directWritesToRpcTables = calls.filter((call) => ["combined_booking", "reservation", "reservation_status_history"].includes(call.table)
             && call.url.pathname !== "/rest/v1/rpc/create_combined_booking"
