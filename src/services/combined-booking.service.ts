@@ -2,6 +2,7 @@ import { supabase } from "../config/supabase.js";
 import {
     mapStatusHistoryRpcError,
     mockPaymentFields,
+    requireCustomerMockPayment,
     rejectDirectPaymentFields,
     ReservationError,
     ReservationPaymentError,
@@ -119,6 +120,7 @@ export const createCombinedBooking = async (payload: {
     await validateStaffCustomerTarget(payload.user_id, actorRole);
     if (payload.status && payload.status !== "Pending") throw new ReservationError("New combined bookings must start with Pending status");
     const validatedReservations = await validateCombinedChildren(payload.user_id, payload.reservations ?? []);
+    requireCustomerMockPayment(payload.mock_payment, actorRole);
     const reservations = validatedReservations.map((reservation) => ({
         reservation_type: reservation.reservation_type,
         room_id: reservation.room_id ?? null,
@@ -158,12 +160,14 @@ export const createCombinedBooking = async (payload: {
 export const createHotelRestaurantCombinedBooking = async (payload: {
     user_id: string;
     status?: string;
+    mock_payment?: unknown;
     hotel_reservation: Omit<CombinedReservationInput, "reservation_type" | "table_id" | "user_id" | "status">;
     restaurant_reservation: Omit<CombinedReservationInput, "reservation_type" | "room_id" | "user_id" | "status">;
 }, changedBy = payload.user_id, actorRole = "Customer") => {
     return createCombinedBooking({
         user_id: payload.user_id,
         ...(payload.status ? { status: payload.status } : {}),
+        ...(payload.mock_payment !== undefined ? { mock_payment: payload.mock_payment } : {}),
         reservations: [
             { ...payload.hotel_reservation, reservation_type: "HOTEL", table_id: null },
             { ...payload.restaurant_reservation, reservation_type: "RESTAURANT", room_id: null }

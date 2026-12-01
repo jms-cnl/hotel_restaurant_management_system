@@ -85,11 +85,11 @@ test("failed mock payment returns 402 and inserts no reservation", async () => {
     assert.equal(calls.some((call) => call.table === "reservation" && call.method === "POST"), false);
 });
 
-test("missing mock payment creates an unpaid reservation", async () => {
-    const { result, insertedReservation, calls } = await withDatabase(() => invoke(createReservationController, hotelReservation()));
-    assert.equal(result.statusCode, 201, JSON.stringify({ body: result.body, calls: calls.map((call) => ({ table: call.table, method: call.method, url: call.url.toString() })) }));
-    assert.equal(insertedReservation.payment_status, "unpaid");
-    assert.equal(insertedReservation.payment_reference, null);
+test("Customer missing mock payment returns Payment required without inserting", async () => {
+    const { result, calls } = await withDatabase(() => invoke(createReservationController, hotelReservation()));
+    assert.equal(result.statusCode, 400);
+    assert.deepEqual(result.body, { error: "Payment required" });
+    assert.equal(calls.some((call) => call.table === "reservation" && call.method === "POST"), false);
 });
 
 test("Staff and Admin can create unpaid reservations without mock payment", async () => {

@@ -704,6 +704,13 @@
 
 .reservation-status.completed { background: #1d3b35; color: #65d6a0; }
 
+.payment-pill-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.reservation-card-pills { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.reservation-status.payment-pill.paid { background: #1d3b35; color: #65d6a0; }
+.reservation-status.payment-pill.refunded { background: #303846; color: #a6afbd; }
+.reservation-status.payment-pill.unpaid { background: #29313d; color: #a6afbd; }
+.payment-pill-reference { color: #a6afbd; font-size: 0.68rem; }
+
 .reservation-status.cancelled {
   background: #44282d;
   color: #f08a91;

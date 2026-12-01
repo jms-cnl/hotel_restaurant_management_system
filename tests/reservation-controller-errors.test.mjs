@@ -67,13 +67,13 @@ test("reservation create preserves the availability conflict message and status"
         }
         return jsonResponse([]);
     };
-    const result = await invoke(createReservationController, hotel(), {}, fetchImpl);
+    const result = await invoke(createReservationController, hotel({ mock_payment: { result: "success" } }), {}, fetchImpl);
     assert.equal(result.statusCode, 409);
     assert.deepEqual(result.body, { message: "This room or table is already booked for that time." });
 });
 
 test("reservation create keeps unexpected errors generic", async () => {
-    const result = await invoke(createReservationController, hotel(), {}, async () => jsonResponse({ message: "database secret" }, 500));
+    const result = await invoke(createReservationController, hotel({ mock_payment: { result: "success" } }), {}, async () => jsonResponse({ message: "database secret" }, 500));
     assert.equal(result.statusCode, 500);
     assert.deepEqual(result.body, { message: "Failed to create reservation" });
 });

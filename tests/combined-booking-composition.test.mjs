@@ -108,7 +108,7 @@ const withSuccessfulDatabase = async (action, { roomHotelId = 8, restaurantHotel
 test("single reservation create maps 23P01 to a safe 409", async () => {
     await withSuccessfulDatabase(async () => {
         const response = await invoke(reservationControllers.createReservationController, {
-            ...hotel(), user_id: "customer-1",
+            ...hotel(), user_id: "customer-1", mock_payment: { result: "success" },
         });
         assert.equal(response.statusCode, 409);
         assert.deepEqual(response.body, { message: "This room or table is already booked for that time." });
@@ -117,7 +117,7 @@ test("single reservation create maps 23P01 to a safe 409", async () => {
 
 test("combined-booking RPC maps 23P01 to a safe 409", async () => {
     await withSuccessfulDatabase(async () => {
-        const response = await invoke(createCombinedBookingController, { user_id: "customer-1", reservations: [hotel(), restaurant()] });
+        const response = await invoke(createCombinedBookingController, { user_id: "customer-1", reservations: [hotel(), restaurant()], mock_payment: { result: "success" } });
         assert.equal(response.statusCode, 409);
         assert.deepEqual(response.body, { message: "This room or table is already booked for that time." });
     }, { rpcError: { code: "23P01", message: "constraint reservation_room_no_overlap violated", httpStatus: 409 } });
@@ -151,7 +151,7 @@ for (const [label, reservations] of invalidGenericPayloads) {
 
 test("combined-booking RPC maps 22023 to a message-bearing 400", async () => {
     await withSuccessfulDatabase(async () => {
-        const response = await invoke(createCombinedBookingController, { user_id: "customer-1", reservations: [hotel(), restaurant()] });
+        const response = await invoke(createCombinedBookingController, { user_id: "customer-1", reservations: [hotel(), restaurant()], mock_payment: { result: "success" } });
         assert.equal(response.statusCode, 400);
         assert.deepEqual(response.body, { message: "Combined booking requires exactly 1 room and 1 table" });
     }, { rpcError: { code: "22023", message: "Combined booking requires exactly 1 room and 1 table", httpStatus: 400 } });
@@ -159,7 +159,7 @@ test("combined-booking RPC maps 22023 to a message-bearing 400", async () => {
 
 test("combined-booking RPC maps 42501 to 403", async () => {
     await withSuccessfulDatabase(async () => {
-        const response = await invoke(createCombinedBookingController, { user_id: "customer-1", reservations: [hotel(), restaurant()] });
+        const response = await invoke(createCombinedBookingController, { user_id: "customer-1", reservations: [hotel(), restaurant()], mock_payment: { result: "success" } });
         assert.equal(response.statusCode, 403);
         assert.deepEqual(response.body, { message: "Not authenticated" });
     }, { rpcError: { code: "42501", message: "Not authenticated", httpStatus: 403 } });
@@ -202,7 +202,7 @@ test("PUT /combined-bookings/:id rejects status changes without blocking other f
 
 test("other combined-booking RPC errors return only a generic 500 message", async () => {
     await withSuccessfulDatabase(async () => {
-        const response = await invoke(createCombinedBookingController, { user_id: "customer-1", reservations: [hotel(), restaurant()] });
+        const response = await invoke(createCombinedBookingController, { user_id: "customer-1", reservations: [hotel(), restaurant()], mock_payment: { result: "success" } });
         assert.equal(response.statusCode, 500);
         assert.deepEqual(response.body, { message: "Failed to create combined booking" });
     }, { rpcError: { code: "XX", message: "Sensitive database error", httpStatus: 500 } });
@@ -213,6 +213,7 @@ test("generic combined booking accepts exactly one HOTEL and one RESTAURANT rese
         const response = await invoke(createCombinedBookingController, {
             user_id: "customer-1",
             reservations: [restaurant(), hotel()],
+            mock_payment: { result: "success" },
         });
 
         assert.equal(response.statusCode, 201);
@@ -220,10 +221,11 @@ test("generic combined booking accepts exactly one HOTEL and one RESTAURANT rese
         assert.deepEqual(response.body.reservations.map((row) => row.reservation_type).sort(), ["HOTEL", "RESTAURANT"]);
         const rpcCalls = calls.filter((call) => call.url.pathname.endsWith("/rpc/create_combined_booking"));
         assert.equal(rpcCalls.length, 1);
-        assert.deepEqual(rpcCalls[0].body.p_reservations, [
-            { reservation_type: "RESTAURANT", room_id: null, table_id: 2, check_in_date: null, check_out_date: null, reservation_date: "2026-12-10", start_time: "18:00", end_time: "19:00", special_request: null, payment_status: "unpaid", payment_reference: null },
-            { reservation_type: "HOTEL", room_id: 1, table_id: null, check_in_date: "2026-12-10", check_out_date: "2026-12-12", reservation_date: null, start_time: null, end_time: null, special_request: null, payment_status: "unpaid", payment_reference: null },
+        assert.deepEqual(rpcCalls[0].body.p_reservations.map(({ payment_status, payment_reference, ...row }) => row), [
+            { reservation_type: "RESTAURANT", room_id: null, table_id: 2, check_in_date: null, check_out_date: null, reservation_date: "2026-12-10", start_time: "18:00", end_time: "19:00", special_request: null },
+            { reservation_type: "HOTEL", room_id: 1, table_id: null, check_in_date: "2026-12-10", check_out_date: "2026-12-12", reservation_date: null, start_time: null, end_time: null, special_request: null },
         ]);
+        assert.ok(rpcCalls[0].body.p_reservations.every((row) => row.payment_status === "paid" && /^MOCK-[A-Z0-9]{8}$/.test(row.payment_reference)));
         const directWritesToRpcTables = calls.filter((call) => ["combined_booking", "reservation", "reservation_status_history"].includes(call.table)
             && call.url.pathname !== "/rest/v1/rpc/create_combined_booking"
             && ["POST", "PATCH", "DELETE"].includes(call.method));
@@ -239,6 +241,8 @@ test("combined booking rejects a restaurant without hotel_id before inserting", 
     await withSuccessfulDatabase(async (calls) => {
         const response = await invoke(createCombinedBookingController, {
             user_id: "customer-1", reservations: [hotel(), restaurant()],
+            mock_payment: { result: "success" },
+            mock_payment: { result: "success" },
         });
         assert.equal(response.statusCode, 400);
         assert.equal(response.body.message, "Room and table must belong to the same hotel");
@@ -250,6 +254,7 @@ test("combined booking accepts a room and table in the same hotel", async () => 
     await withSuccessfulDatabase(async (calls) => {
         const response = await invoke(createCombinedBookingController, {
             user_id: "customer-1", reservations: [hotel(), restaurant()],
+            mock_payment: { result: "success" },
         });
         assert.equal(response.statusCode, 201);
         assert.equal(calls.filter((entry) => entry.url.pathname.endsWith("/rpc/create_combined_booking")).length, 1);
@@ -273,12 +278,24 @@ test("hotel-restaurant endpoint succeeds with one reservation of each type", asy
             user_id: "customer-1",
             hotel_reservation: hotel(),
             restaurant_reservation: restaurant(),
+            mock_payment: { result: "success" },
         });
 
         assert.equal(response.statusCode, 201);
         assert.equal(response.body.reservations.length, 2);
         assert.deepEqual(response.body.reservations.map((row) => row.reservation_type).sort(), ["HOTEL", "RESTAURANT"]);
         assert.equal(calls.filter((entry) => entry.url.pathname.endsWith("/rpc/create_combined_booking")).length, 1);
+    });
+});
+
+test("Customer hotel-restaurant endpoint rejects a missing mock payment before its RPC", async () => {
+    await withSuccessfulDatabase(async (calls) => {
+        const response = await invoke(createHotelRestaurantCombinedBookingController, {
+            user_id: "customer-1", hotel_reservation: hotel(), restaurant_reservation: restaurant(),
+        });
+        assert.equal(response.statusCode, 400);
+        assert.deepEqual(response.body, { error: "Payment required" });
+        assert.equal(calls.some((call) => call.url.pathname.endsWith("/rpc/create_combined_booking")), false);
     });
 });
 
@@ -321,7 +338,7 @@ for (const [label, userId, options] of [
 }
 
 test("Customer combined create ignores a spoofed user_id and uses the authenticated customer", async () => {
-    const req = { body: { user_id: "other-customer", hotel_reservation: hotel(), restaurant_reservation: restaurant() }, auth: { user: { id: "customer-1" }, roleName: "Customer" } };
+    const req = { body: { user_id: "other-customer", hotel_reservation: hotel(), restaurant_reservation: restaurant(), mock_payment: { result: "success" } }, auth: { user: { id: "customer-1" }, roleName: "Customer" } };
     let advanced = false;
     requireSelfPayload(req, { status() { return this; }, json() {} }, () => { advanced = true; });
     assert.equal(advanced, true);
@@ -364,7 +381,7 @@ for (const reservation of [hotel(), restaurant()]) {
             const response = await invoke(reservationControllers.createReservationController, {
                 ...reservation,
                 user_id: "customer-1",
-            });
+            }, {}, "Staff", "staff-1");
 
             assert.equal(response.statusCode, 201);
             assert.equal(response.body.reservation_type, reservation.reservation_type);

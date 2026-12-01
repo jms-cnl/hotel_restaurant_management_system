@@ -37,6 +37,7 @@ export type Room = { room_id: number; hotel_id: number; room_number: string; roo
 export type RestaurantTable = { table_id: number; restaurant_id: number; table_number: string; capacity: number; grace_period_minutes: number; status: string; restaurant?: Restaurant };
 export const RESERVATION_STATUSES = ["Pending", "Confirmed", "Rejected", "Cancelled", "Completed"] as const;
 export type ReservationStatus = typeof RESERVATION_STATUSES[number];
+export type PaymentStatus = "unpaid" | "paid" | "refunded";
 export type Reservation = {
     reservation_id: number;
     user_id: string;
@@ -49,6 +50,8 @@ export type Reservation = {
     start_time?: string | null;
     end_time?: string | null;
     status: ReservationStatus;
+    payment_status?: PaymentStatus;
+    payment_reference?: string | null;
     special_request?: string | null;
     combined_booking_id?: number | null;
     created_at?: string;
@@ -57,6 +60,6 @@ export type Reservation = {
     restaurant_table?: RestaurantTable;
 };
 export type ReservationHistory = { history_id: number; reservation_id: number; changed_by?: string | null; status: ReservationStatus; changed_at: string; remarks?: string | null };
-export type CombinedBooking = { combined_booking_id: number; user_id: string; status: ReservationStatus; created_at: string; user?: User | null; reservation?: Reservation[] };
+export type CombinedBooking = { combined_booking_id: number; user_id: string; status: ReservationStatus; payment_status?: PaymentStatus; payment_reference?: string | null; created_at: string; user?: User | null; reservation?: Reservation[] };
 export type Media = { media_id: number; image_type: "JPG" | "PNG" | "WEBP"; file_size: number; storage_path: string; is_primary: boolean; display_order: number; created_at: string; url: string };
 export type ApiError = Error & { status?: number };
