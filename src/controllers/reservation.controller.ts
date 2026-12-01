@@ -8,7 +8,7 @@ import {
     changeReservationStatus,
     getReservationHistory
 } from "../services/reservation.service.js";
-import { ReservationError } from "../services/reservation.service.js";
+import { ReservationError, ReservationPaymentError } from "../services/reservation.service.js";
 import { getAssignedRestaurantIds, RestaurantAccessError } from "../middleware/restaurant-access.middleware.js";
 
 const statusForError = (error: unknown) => error instanceof ReservationError ? error.statusCode : 500;
@@ -63,6 +63,11 @@ export const createReservationController = async (req: Request, res: Response) =
     } catch (error) {
         console.error(error);
 
+        if (error instanceof ReservationPaymentError) {
+            res.status(error.statusCode).json({ error: error.message });
+            return;
+        }
+
         if (error instanceof ReservationError) {
             res.status(error.statusCode).json({ message: error.message });
             return;
@@ -81,6 +86,11 @@ export const updateReservationController = async (req: Request, res: Response) =
         res.json(reservation);
     } catch (error) {
         console.error(error);
+
+        if (error instanceof ReservationPaymentError) {
+            res.status(error.statusCode).json({ error: error.message });
+            return;
+        }
 
         if (error instanceof ReservationError) {
             res.status(error.statusCode).json({ message: error.message });

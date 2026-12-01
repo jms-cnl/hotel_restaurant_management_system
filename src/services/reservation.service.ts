@@ -1,5 +1,6 @@
 import { supabase } from "../config/supabase.js";
 import { createReservationNotification } from "./notification.service.js";
+import { randomBytes } from "node:crypto";
 
 const BLOCKING_STATUSES = ["Pending", "Confirmed"];
 
@@ -7,6 +8,13 @@ export class ReservationError extends Error {
     constructor(message: string, public readonly statusCode = 400) {
         super(message);
         this.name = "ReservationError";
+    }
+}
+
+export class ReservationPaymentError extends ReservationError {
+    constructor(message: string, statusCode: number) {
+        super(message, statusCode);
+        this.name = "ReservationPaymentError";
     }
 }
 
@@ -23,6 +31,7 @@ export type ReservationInput = {
     status?: string;
     special_request?: string | null;
     combined_booking_id?: number | null;
+    mock_payment?: unknown;
 };
 
 type ReservationRecord = ReservationInput & { reservation_id: number; created_at?: string; updated_at?: string };
@@ -129,6 +138,44 @@ export const validateReservation = async (reservation: ReservationInput, exclude
     await assertAvailability(reservation, excludeId);
 };
 
+const containsCardData = (value: unknown): boolean => {
+    if (!value || typeof value !== "object") return false;
+    if (Array.isArray(value)) return value.some(containsCardData);
+    return Object.entries(value).some(([key, nested]) => /card|cvv|cvc|security.?code|expir/i.test(key) || containsCardData(nested));
+};
+
+const createMockPaymentReference = () => {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let reference = "";
+    while (reference.length < 8) {
+        for (const byte of randomBytes(16)) {
+            if (byte < 252) reference += alphabet[byte % alphabet.length];
+            if (reference.length === 8) break;
+        }
+    }
+    return `MOCK-${reference}`;
+};
+
+const rejectDirectPaymentFields = (value: unknown) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return;
+    if (Object.hasOwn(value, "payment_status") || Object.hasOwn(value, "payment_reference")) {
+        throw new ReservationPaymentError("Payment fields cannot be set directly", 400);
+    }
+    const otherFields = Object.fromEntries(Object.entries(value).filter(([key]) => key !== "mock_payment"));
+    if (containsCardData(otherFields)) throw new ReservationPaymentError("Card details are not accepted", 400);
+};
+
+const mockPaymentFields = (mockPayment: unknown): { payment_status: "unpaid" | "paid"; payment_reference: string | null } => {
+    if (mockPayment === undefined) return { payment_status: "unpaid", payment_reference: null };
+    if (!mockPayment || typeof mockPayment !== "object" || Array.isArray(mockPayment) ||
+        Object.keys(mockPayment).length !== 1 || !Object.hasOwn(mockPayment, "result") ||
+        !["success", "failed"].includes((mockPayment as { result?: unknown }).result as string)) {
+        throw new ReservationPaymentError("Invalid mock payment", 400);
+    }
+    if ((mockPayment as { result: string }).result === "failed") throw new ReservationPaymentError("Payment failed", 402);
+    return { payment_status: "paid", payment_reference: createMockPaymentReference() };
+};
+
 export const getReservations = async (filters: { status?: string | undefined; type?: string | undefined; combined_booking_id?: string | undefined; user_id?: string | undefined }) => {
     let query = supabase.from("reservation").select("*, user(*), room(*), restaurant_table(*), combined_booking(*)");
     if (filters.status) query = query.eq("status", filters.status);
@@ -147,10 +194,13 @@ export const getReservationById = async (id: number) => {
 };
 
 export const createReservation = async (reservation: ReservationInput, changedBy = reservation.user_id) => {
+    rejectDirectPaymentFields(reservation);
+    const payment = mockPaymentFields(reservation.mock_payment);
     if (reservation.combined_booking_id !== undefined && reservation.combined_booking_id !== null) {
         throw new ReservationError("Reservations cannot be attached directly to a combined booking");
     }
-    const normalized = { ...reservation, reservation_type: reservation.reservation_type.toUpperCase(), status: "Pending" };
+    const { mock_payment: _mockPayment, ...reservationFields } = reservation;
+    const normalized = { ...reservationFields, ...payment, reservation_type: reservation.reservation_type.toUpperCase(), status: "Pending" };
     await validateReservation(normalized);
     const { data, error } = await supabase.from("reservation").insert(normalized).select().single();
     if (error?.code === "23P01") {
@@ -173,6 +223,10 @@ export const createReservation = async (reservation: ReservationInput, changedBy
 };
 
 export const updateReservation = async (id: number, reservation: Partial<ReservationInput>) => {
+    if (Object.hasOwn(reservation, "mock_payment")) {
+        throw new ReservationPaymentError("Invalid mock payment", 400);
+    }
+    rejectDirectPaymentFields(reservation);
     const { data: current, error: currentError } = await supabase.from("reservation").select("*").eq("reservation_id", id).single();
     if (currentError || !current) throw currentError ?? new ReservationError("Reservation not found", 404);
     if (Object.hasOwn(reservation, "combined_booking_id") && reservation.combined_booking_id !== current.combined_booking_id) {
