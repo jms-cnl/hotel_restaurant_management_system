@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
 import { buildRestaurantReservationPayload, getAddressCity, isVenueBookable } from "../customerData";
 import { getBookingDateTimeBounds, getEndTimeMin, getStartTimeMin, validateDiningBooking } from "../reservationStats";
+import { MockPaymentStep } from "./MockPaymentStep";
+import { emptyMockPayment, mockPaymentPayload, tableBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import type { Media, Restaurant, RestaurantTable } from "../types";
 
 type Amenity = { amenity_id: number; name: string };
@@ -18,7 +20,10 @@ export function RestaurantDetails() {
     const [amenitiesError, setAmenitiesError] = useState(false);
     const [form, setForm] = useState({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
     const [bookingOpen, setBookingOpen] = useState(false);
-    const [submitted, setSubmitted] = useState(false);
+    const [paymentStep, setPaymentStep] = useState(false);
+    const [paymentValue, setPaymentValue] = useState<MockPaymentValue>(emptyMockPayment);
+    const [paymentError, setPaymentError] = useState("");
+    const [paymentSuccess, setPaymentSuccess] = useState(false);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -75,7 +80,9 @@ export function RestaurantDetails() {
 
     const openBooking = () => {
         setForm({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
-        setSubmitted(false);
+        setPaymentStep(false);
+        setPaymentValue(emptyMockPayment);
+        setPaymentError("");
         setError("");
         setBookingOpen(true);
     };
@@ -86,12 +93,21 @@ export function RestaurantDetails() {
         if (!form.tableId) { setError("Choose a table first."); return; }
         const validationError = validateDiningBooking(form.date, form.startTime, form.endTime);
         if (validationError) { setError(validationError); return; }
+        setPaymentStep(true);
+    };
+
+    const pay = async (result: MockPaymentResult) => {
+        if (!form.tableId) return;
         setSaving(true);
+        setPaymentError("");
         try {
-            await apiPost("/reservations", buildRestaurantReservationPayload(Number(form.tableId), form.date, form.startTime, form.endTime, form.specialRequest));
-            setSubmitted(true);
+            await apiPost("/reservations", { ...buildRestaurantReservationPayload(Number(form.tableId), form.date, form.startTime, form.endTime, form.specialRequest), ...mockPaymentPayload(result) });
+            setBookingOpen(false);
+            setPaymentSuccess(true);
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "Unable to create reservation");
+            setPaymentError(caught instanceof Error && (caught.message === "Payment failed" || (caught as { status?: number }).status === 402)
+                ? "Payment failed. Try another card."
+                : caught instanceof Error ? caught.message : "Unable to create reservation");
         } finally { setSaving(false); }
     };
 
@@ -108,6 +124,7 @@ export function RestaurantDetails() {
             <div className="restaurant-detail-side-images">{sideImages.map((item) => <img key={item.media_id} src={item.url} alt={`${restaurant.name} gallery`} onError={() => void refreshExpiredMedia()} />)}{Array.from({ length: 2 - sideImages.length }, (_, index) => <div className="customer-detail-placeholder restaurant-visual" aria-hidden="true" key={`empty-${index}`} />)}</div>
         </div>
         <div className="restaurant-detail-heading"><div><p className="eyebrow">RESTAURANT{restaurantCity ? ` · ${restaurantCity}` : ""}</p><h1>{restaurant.name}</h1><p>📍 {restaurant.address}</p>{restaurant.contact_number && <p>{restaurant.contact_number}{restaurant.email ? ` · ${restaurant.email}` : ""}</p>}</div></div>
+        {paymentSuccess && <div className="alert success customer-alert" role="status">Payment successful (mock). Booking pending approval.</div>}
         {restaurant.description && <p className="restaurant-detail-description">{restaurant.description}</p>}
         {amenitiesError ? <div className="customer-form-note" role="status">Restaurant amenities are unavailable.</div> : amenities.length > 0 && <div className="restaurant-detail-tags" aria-label="Restaurant amenities">{amenities.map((amenity) => <span key={amenity.amenity_id}>{amenity.name}</span>)}</div>}
         {!venueBookable && <div className="customer-form-note">This restaurant is not active and cannot accept reservation requests.</div>}
@@ -117,8 +134,8 @@ export function RestaurantDetails() {
         </div>
         {bookingOpen && <div className="booking-overlay" role="presentation" onClick={() => setBookingOpen(false)}>
             <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="restaurant-booking-title" onClick={(event) => event.stopPropagation()}>
-                <button type="button" className="booking-modal-close" aria-label="Close reservation form" onClick={() => { setBookingOpen(false); setSubmitted(false); }}>×</button>
-                {submitted ? <div className="booking-success"><h2 id="restaurant-booking-title">Request Submitted</h2><p>Your reservation request for {restaurant.name} has been sent.</p><button type="button" className="booking-submit-button" onClick={() => { setBookingOpen(false); setSubmitted(false); }}>Done</button></div> : <>
+                <button type="button" className="booking-modal-close" aria-label="Close reservation form" onClick={() => { setBookingOpen(false); setPaymentStep(false); }}>×</button>
+                {paymentStep ? <><button type="button" className="combined-secondary-button" onClick={() => setPaymentStep(false)}>Back</button><MockPaymentStep amount={tableBookingAmount()} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} /></> : <>
                     <h2 id="restaurant-booking-title">Reserve a Table</h2>
                     <p className="booking-modal-subtitle">{restaurant.name} · {restaurant.address}</p>
                     <div className="booking-room-preview">
@@ -131,7 +148,7 @@ export function RestaurantDetails() {
                         <div className="booking-form-row"><label>Reservation date<input type="date" min={bookingBounds.today} required value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></label><label>Reservation time<input type="time" min={getStartTimeMin(form.date, bookingBounds.today, bookingBounds.currentTime)} required value={form.startTime} onChange={(event) => setForm({ ...form, startTime: event.target.value })} /></label></div>
                         <label>End time<input type="time" min={getEndTimeMin(form.startTime)} required value={form.endTime} onChange={(event) => setForm({ ...form, endTime: event.target.value })} /></label>
                         <label>Special Requests (optional)<textarea rows={3} value={form.specialRequest} onChange={(event) => setForm({ ...form, specialRequest: event.target.value })} placeholder="Seating preferences or special occasions" /></label>
-                        <button type="submit" className="booking-submit-button" disabled={saving || !availableTables.length}>{saving ? "Sending…" : "Confirm Reservation"}</button>
+                        <button type="submit" className="booking-submit-button" disabled={!availableTables.length}>Confirm Reservation</button>
                     </form>
                 </>}
             </section>

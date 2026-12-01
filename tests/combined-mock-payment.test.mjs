@@ -95,6 +95,16 @@ test("missing payment is unpaid, invalid shapes fail, and Staff guest creation c
     assert.equal(staff.result.body.payment_status, "paid");
 });
 
+test("Staff and Admin can create unpaid combined bookings without mock payment", async () => {
+    for (const roleName of ["Staff", "Admin"]) {
+        const { result, calls } = await withDatabase(() => invoke(createCombinedBookingController, payload({ user_id: "guest-2" }), {}, roleName), { roleName, targetUserId: "guest-2" });
+        const rpc = calls.find((call) => call.table === "create_combined_booking");
+        assert.equal(result.statusCode, 201);
+        assert.equal(rpc.body.p_reservations[0].payment_status, "unpaid");
+        assert.equal(rpc.body.p_reservations[0].payment_reference, null);
+    }
+});
+
 test("payment fields cannot be supplied directly on combined create or update", async () => {
     for (const field of ["payment_status", "payment_reference"]) {
         const create = await withDatabase(() => invoke(createCombinedBookingController, payload({ [field]: "paid" })));

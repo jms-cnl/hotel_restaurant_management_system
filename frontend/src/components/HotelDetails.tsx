@@ -4,6 +4,8 @@ import { apiGet, apiPost } from "../api";
 import { buildHotelReservationPayload, getAddressCity, isVenueBookable, mergeRoomMedia, refreshRoomMediaOnce } from "../customerData";
 import { getBookingDateTimeBounds, getCheckOutMin, validateHotelBookingDates } from "../reservationStats";
 import { getRoomRequestedForBooking } from "../customerReservationNavigation";
+import { MockPaymentStep } from "./MockPaymentStep";
+import { emptyMockPayment, mockPaymentPayload, roomBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 
 type Amenity = { amenity_id: number; name: string };
@@ -24,7 +26,10 @@ export function HotelDetails() {
     const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
     const [dates, setDates] = useState({ checkIn: "", checkOut: "" });
     const [specialRequest, setSpecialRequest] = useState("");
-    const [submitted, setSubmitted] = useState(false);
+    const [paymentStep, setPaymentStep] = useState(false);
+    const [paymentValue, setPaymentValue] = useState<MockPaymentValue>(emptyMockPayment);
+    const [paymentError, setPaymentError] = useState("");
+    const [paymentSuccess, setPaymentSuccess] = useState(false);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -102,7 +107,9 @@ export function HotelDetails() {
         setSelectedRoom(room);
         setDates({ checkIn: "", checkOut: "" });
         setSpecialRequest("");
-        setSubmitted(false);
+        setPaymentStep(false);
+        setPaymentValue(emptyMockPayment);
+        setPaymentError("");
         setError("");
     };
 
@@ -115,12 +122,21 @@ export function HotelDetails() {
             setError(validationError);
             return;
         }
+        setPaymentStep(true);
+    };
+
+    const pay = async (result: MockPaymentResult) => {
+        if (!selectedRoom) return;
         setSaving(true);
+        setPaymentError("");
         try {
-            await apiPost("/reservations", buildHotelReservationPayload(selectedRoom.room_id, dates.checkIn, dates.checkOut, specialRequest));
-            setSubmitted(true);
+            await apiPost("/reservations", { ...buildHotelReservationPayload(selectedRoom.room_id, dates.checkIn, dates.checkOut, specialRequest), ...mockPaymentPayload(result) });
+            setSelectedRoom(null);
+            setPaymentSuccess(true);
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "Unable to create reservation");
+            setPaymentError(caught instanceof Error && (caught.message === "Payment failed" || (caught as { status?: number }).status === 402)
+                ? "Payment failed. Try another card."
+                : caught instanceof Error ? caught.message : "Unable to create reservation");
         } finally { setSaving(false); }
     };
 
@@ -140,6 +156,7 @@ export function HotelDetails() {
             <div className="hotel-detail-side-images">{sideImages.map((item) => <img key={item.media_id} src={item.url} alt={`${hotel.name} gallery`} onError={() => void refreshExpiredMedia()} />)}{Array.from({ length: 2 - sideImages.length }, (_, index) => <div className="customer-detail-placeholder hotel-visual" aria-hidden="true" key={`empty-${index}`} />)}</div>
         </div>
         <div className="hotel-detail-heading"><div><p className="eyebrow">HOTEL{hotelCity ? ` · ${hotelCity}` : ""}</p><h1>{hotel.name}</h1><p>📍 {hotel.address}</p>{hotel.contact_number && <p>{hotel.contact_number}{hotel.email ? ` · ${hotel.email}` : ""}</p>}</div></div>
+        {paymentSuccess && <div className="alert success customer-alert" role="status">Payment successful (mock). Booking pending approval.</div>}
         {hotel.description && <p className="hotel-detail-description">{hotel.description}</p>}
         {amenitiesError ? <div className="customer-form-note" role="status">Hotel amenities are unavailable.</div> : amenities.length > 0 && <div className="hotel-detail-tags" aria-label="Hotel amenities">{amenities.map((amenity) => <span key={amenity.amenity_id}>{amenity.name}</span>)}</div>}
         <section className="hotel-rooms-section">
@@ -164,7 +181,7 @@ export function HotelDetails() {
         {selectedRoom && <div className="booking-overlay" role="presentation" onClick={() => setSelectedRoom(null)}>
             <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="hotel-booking-title" onClick={(event) => event.stopPropagation()}>
                 <button type="button" className="booking-modal-close" aria-label="Close booking form" onClick={() => setSelectedRoom(null)}>×</button>
-                {submitted ? <div className="booking-success"><h2 id="hotel-booking-title">Reservation Request Submitted</h2><p>Your reservation request for {selectedRoom.room_type} has been sent.</p><button type="button" className="booking-submit-button" onClick={() => { setSelectedRoom(null); setSubmitted(false); }}>Done</button></div> : <>
+                {paymentStep ? <><button type="button" className="combined-secondary-button" onClick={() => setPaymentStep(false)}>Back</button><MockPaymentStep amount={roomBookingAmount(dates.checkIn, dates.checkOut, selectedRoom.price_per_night)} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} /></> : <>
                     <h2 id="hotel-booking-title">Book a Room</h2>
                     <p className="booking-modal-subtitle">{hotel.name} · {hotel.address}</p>
                     <div className="booking-room-preview">
@@ -175,7 +192,7 @@ export function HotelDetails() {
                         {error && <p className="booking-error" role="alert">{error}</p>}
                         <div className="booking-form-row"><label>Check-in<input type="date" min={bookingBounds.today} required value={dates.checkIn} onChange={(event) => setDates({ ...dates, checkIn: event.target.value })} /></label><label>Check-out<input type="date" min={getCheckOutMin(dates.checkIn, bookingBounds.today)} required value={dates.checkOut} onChange={(event) => setDates({ ...dates, checkOut: event.target.value })} /></label></div>
                         <label>Special Requests (optional)<textarea rows={3} value={specialRequest} onChange={(event) => setSpecialRequest(event.target.value)} placeholder="Anything we should know before your stay?" /></label>
-                        <button type="submit" className="booking-submit-button" disabled={saving}>{saving ? "Sending…" : "Confirm Reservation"}</button>
+                        <button type="submit" className="booking-submit-button" disabled={saving}>Confirm Reservation</button>
                     </form>
                 </>}
             </section>
