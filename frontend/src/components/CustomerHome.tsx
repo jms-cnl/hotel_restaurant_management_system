@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { apiGet } from "../api";
+import { getHomeRoomBookingNavigation } from "../customerReservationNavigation";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 
 const primaryImageUrl = (media: Media[]) => media.find((item) => item.is_primary)?.url ?? media[0]?.url;
 
 export function CustomerHome() {
+    const navigate = useNavigate();
     const [hotel, setHotel] = useState<Hotel | null>(null);
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
     const [rooms, setRooms] = useState<Room[]>([]);
@@ -84,7 +86,7 @@ export function CustomerHome() {
                 return <article className="hotel-room-card" key={room.room_id}>
                     {roomImages[room.room_id] ? <img className="hotel-room-image" src={roomImages[room.room_id]} alt={room.room_type} /> : <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>}
                     <div className="hotel-room-info"><h3>{room.room_type}</h3><p>Room {room.room_number}</p></div>
-                    <div className="hotel-room-booking"><span className={`hotel-room-status ${available ? "is-available" : "is-booked"}`}>{room.status}</span><strong>₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong><Link className="restaurant-detail-book-button" to={`/hotels/${hotel.hotel_id}`}>View room details</Link></div>
+                    <div className="hotel-room-booking"><span className={`hotel-room-status ${available ? "is-available" : "is-booked"}`}>{room.status}</span><strong>₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong><button type="button" className="restaurant-detail-book-button" disabled={!available} onClick={() => { const target = getHomeRoomBookingNavigation(hotel.hotel_id, room.room_id); navigate(target.pathname, { state: target.state }); }}>Book a Room</button></div>
                 </article>;
             })}</div> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
         </section>}

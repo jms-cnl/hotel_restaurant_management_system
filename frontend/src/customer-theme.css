@@ -644,6 +644,9 @@
   border-radius: 11px;
   background: #1e2e3e;
 }
+.reservation-card.is-highlighted { outline: 2px solid #e4bd70; outline-offset: 3px; box-shadow: 0 0 0 5px #e4bd7033; }
+.combined-booking-tag { margin: 0 0 5px; padding: 3px 8px; border: 1px solid #53647b; border-radius: 999px; background: #17243a; color: #e4bd70; font: inherit; font-size: 0.72rem; cursor: pointer; }
+.combined-booking-tag:hover { border-color: #e4bd70; }
 
 .reservation-image-placeholder {
   display: grid;
@@ -1908,7 +1911,7 @@
 .hero-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .customer-listing-section { margin: 36px 0 48px; }
 .customer-app .customer-resource-card { overflow: hidden; color: #172033; }
-.customer-app .customer-combined-bookings .combined-booking-card { color: #172033; }
+.customer-app .customer-combined-bookings .combined-booking-card { color: #f5eee4; background: #1e2e3e; border-color: #2b3b50; }
 .customer-app .customer-resource-card .customer-card-description { color: #5f6b7a; }
 .customer-app .customer-resource-card .customer-resource-count { color: #5f6b7a; }
 .customer-card-visual {
@@ -1979,6 +1982,10 @@
 .customer-booking-form input:focus, .customer-booking-form select:focus { outline: 2px solid #e4bd70; }
 .combined-booking-list { display: grid; gap: 18px; margin: 22px 0; }
 .customer-app .combined-booking-card { margin: 0; padding: 26px; border: 1px solid #34415a; border-radius: 14px; }
+.customer-app .customer-combined-bookings .combined-booking-card { color: #f5eee4; background: #1e2e3e; border-color: #2b3b50; }
+.customer-app .customer-combined-bookings .combined-booking-card h2,
+.customer-app .customer-combined-bookings .combined-booking-card > p,
+.customer-app .customer-combined-bookings .combined-booking-card > small { color: #f5eee4; }
 .combined-booking-child {
   display: grid;
   grid-template-columns: minmax(100px, 0.8fr) minmax(150px, 1.4fr) auto;
@@ -2777,3 +2784,5 @@
 }
 
 
+
+.customer-app .customer-combined-bookings .combined-wizard { min-height: auto; padding-bottom: 32px; }
