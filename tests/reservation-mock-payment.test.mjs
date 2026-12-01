@@ -92,6 +92,15 @@ test("missing mock payment creates an unpaid reservation", async () => {
     assert.equal(insertedReservation.payment_reference, null);
 });
 
+test("Staff and Admin can create unpaid reservations without mock payment", async () => {
+    for (const roleName of ["Staff", "Admin"]) {
+        const { result, insertedReservation } = await withDatabase(() => invoke(createReservationController, hotelReservation(), {}, { roleName }));
+        assert.equal(result.statusCode, 201);
+        assert.equal(insertedReservation.payment_status, "unpaid");
+        assert.equal(insertedReservation.payment_reference, null);
+    }
+});
+
 test("invalid mock payment shapes return 400", async () => {
     for (const mock_payment of [null, "success", {}, { result: "pending" }, { result: "success", card_number: "4111111111111111" }]) {
         const { result, calls } = await withDatabase(() => invoke(createReservationController, hotelReservation({ mock_payment })));
