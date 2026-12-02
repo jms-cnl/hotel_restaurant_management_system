@@ -16,6 +16,28 @@ type WizardForm = {
     end_time: string;
 };
 
+type CombinedStayDiningStepProps = {
+    restaurantIds: number[];
+    tables: RestaurantTable[];
+    selectedRestaurantId: string;
+    form: WizardForm;
+    bookingBounds: ReturnType<typeof getBookingDateTimeBounds>;
+    diningDateBounds: ReturnType<typeof getDiningDateBounds>;
+    onFormChange: (form: WizardForm) => void;
+    onRestaurantChange: (restaurantId: string) => void;
+};
+
+export function CombinedStayDiningStep({ restaurantIds, tables, selectedRestaurantId, form, bookingBounds, diningDateBounds, onFormChange, onRestaurantChange }: CombinedStayDiningStepProps) {
+    const restaurantTables = tables.filter(table => String(table.restaurant_id) === selectedRestaurantId);
+    return <>
+        <p className="eyebrow">CHOOSE YOUR RESTAURANT</p>
+        <div className={`combined-hotel-grid${restaurantIds.length === 1 ? " single-choice" : ""}`}>{restaurantIds.map(restaurantId => { const restaurant = tables.find(table => table.restaurant_id === restaurantId)?.restaurant; return <button type="button" key={restaurantId} className={`combined-hotel-card ${selectedRestaurantId === String(restaurantId) ? "selected" : ""}`} onClick={() => onRestaurantChange(String(restaurantId))} aria-pressed={selectedRestaurantId === String(restaurantId)}><span className="combined-card-copy"><strong>{restaurant?.name ?? `Restaurant #${restaurantId}`}</strong><small>{restaurant?.address ?? ""}</small></span></button>; })}</div>
+        <p className="eyebrow combined-section-label">SELECT A TABLE</p>
+        <div className="combined-room-list">{restaurantTables.map(table => <label key={table.table_id} className={`combined-room-option combined-table-option ${form.table_id === String(table.table_id) ? "selected" : ""}`}><input type="radio" name="table" value={table.table_id} checked={form.table_id === String(table.table_id)} onChange={() => onFormChange({ ...form, table_id: String(table.table_id) })} /><span className="combined-room-copy"><strong>Table {table.table_number}</strong><small>{table.status} · Capacity {table.capacity}</small></span></label>)}</div>
+        <div className="combined-fields"><p className="eyebrow">DINING DETAILS</p><div className="combined-field-grid dining-field-grid"><label>Dining date<input type="date" min={diningDateBounds.min} max={diningDateBounds.max} value={form.reservation_date} onChange={event => onFormChange({ ...form, reservation_date: event.target.value })} required /></label><div className="combined-staff-time-fields"><label>Preferred time<input type="time" min={getStartTimeMin(form.reservation_date, bookingBounds.today, bookingBounds.currentTime)} value={form.start_time} onChange={event => onFormChange({ ...form, start_time: event.target.value })} required /></label><label>End time<input type="time" min={getEndTimeMin(form.start_time)} value={form.end_time} onChange={event => onFormChange({ ...form, end_time: event.target.value })} required /></label></div></div></div>
+    </>;
+}
+
 export const getWizardStepError = (step: number, form: WizardForm, requiresGuest = false, guestId?: string, now = new Date()) => {
     if (requiresGuest && step === 1 && !guestId) return "Choose a guest before continuing.";
     const formStep = step - Number(requiresGuest);
@@ -80,7 +102,6 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
     const hotelIds = Array.from(new Set(rooms.map(room => room.hotel_id)));
     const restaurantIds = Array.from(new Set(tables.map(table => table.restaurant_id)));
     const hotelRooms = rooms.filter(room => String(room.hotel_id) === selectedHotelId);
-    const restaurantTables = tables.filter(table => String(table.restaurant_id) === selectedRestaurantId);
     const selectedRoom = rooms.find(room => String(room.room_id) === form.room_id);
     const selectedTable = tables.find(table => String(table.table_id) === form.table_id);
     const selectedHotel = selectedRoom?.hotel;
@@ -91,7 +112,7 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
         if (validationError) { setError(validationError); return; }
         setStep(value => Math.min(lastStep, value + 1));
     };
-    return <section className="combined-wizard">
+    return <section className={`combined-wizard${isStaff ? " staff-combined-wizard" : ""}`}>
         <div className="combined-wizard-container">
             <header className="combined-wizard-header"><p className="eyebrow">YOUR COMPLETE GETAWAY</p><h1>Plan Your Complete Stay</h1><p>Select a room, then choose a table and dining time.</p></header>
             {message && <p className="alert success" role="status">{message}</p>}{error && <p className="combined-error" role="alert">{error}</p>}
@@ -106,13 +127,7 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
                     <div className="combined-room-list">{hotelRooms.map(room => <label key={room.room_id} className={`combined-room-option ${form.room_id === String(room.room_id) ? "selected" : ""}`}><input type="radio" name="room" value={room.room_id} checked={form.room_id === String(room.room_id)} onChange={() => setForm({ ...form, room_id: String(room.room_id) })} /><span className="combined-room-copy"><strong>{room.room_type} · Room {room.room_number}</strong><small>{room.status} · Capacity {room.capacity}</small></span><strong className="combined-room-price">₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong></label>)}</div>
                     <div className="combined-fields"><p className="eyebrow">DATES</p><div className="combined-field-grid"><label>Check-in<input type="date" min={bookingBounds.today} value={form.check_in_date} onChange={event => setForm({ ...form, check_in_date: event.target.value })} required /></label><label>Check-out<input type="date" min={getCheckOutMin(form.check_in_date, bookingBounds.today)} value={form.check_out_date} onChange={event => setForm({ ...form, check_out_date: event.target.value })} required /></label></div></div>
                 </>}
-                {step === restaurantStep && <>
-                    <p className="eyebrow">CHOOSE YOUR RESTAURANT</p>
-                    <div className={`combined-hotel-grid${restaurantIds.length === 1 ? " single-choice" : ""}`}>{restaurantIds.map(restaurantId => { const restaurant = tables.find(table => table.restaurant_id === restaurantId)?.restaurant; return <button type="button" key={restaurantId} className={`combined-hotel-card ${selectedRestaurantId === String(restaurantId) ? "selected" : ""}`} onClick={() => { setSelectedRestaurantId(String(restaurantId)); setForm({ ...form, table_id: "" }); }} aria-pressed={selectedRestaurantId === String(restaurantId)}><span className="combined-card-copy"><strong>{restaurant?.name ?? `Restaurant #${restaurantId}`}</strong><small>{restaurant?.address ?? ""}</small></span></button>; })}</div>
-                    <p className="eyebrow combined-section-label">SELECT A TABLE</p>
-                    <div className="combined-room-list">{restaurantTables.map(table => <label key={table.table_id} className={`combined-room-option combined-table-option ${form.table_id === String(table.table_id) ? "selected" : ""}`}><input type="radio" name="table" value={table.table_id} checked={form.table_id === String(table.table_id)} onChange={() => setForm({ ...form, table_id: String(table.table_id) })} /><span className="combined-room-copy"><strong>Table {table.table_number}</strong><small>{table.status} · Capacity {table.capacity}</small></span></label>)}</div>
-                    <div className="combined-fields"><p className="eyebrow">DINING DETAILS</p><div className="combined-field-grid dining-field-grid"><label>Dining date<input type="date" min={diningDateBounds.min} max={diningDateBounds.max} value={form.reservation_date} onChange={event => setForm({ ...form, reservation_date: event.target.value })} required /></label><label>Preferred time<input type="time" min={getStartTimeMin(form.reservation_date, bookingBounds.today, bookingBounds.currentTime)} value={form.start_time} onChange={event => setForm({ ...form, start_time: event.target.value })} required /></label><label>End time<input type="time" min={getEndTimeMin(form.start_time)} value={form.end_time} onChange={event => setForm({ ...form, end_time: event.target.value })} required /></label></div></div>
-                </>}
+                {step === restaurantStep && <CombinedStayDiningStep restaurantIds={restaurantIds} tables={tables} selectedRestaurantId={selectedRestaurantId} form={form} bookingBounds={bookingBounds} diningDateBounds={diningDateBounds} onFormChange={setForm} onRestaurantChange={restaurantId => { setSelectedRestaurantId(restaurantId); setForm({ ...form, table_id: "" }); }} />}
                 {step === reviewStep && <CombinedStayReview hotelName={selectedHotel?.name ?? (selectedRoom ? `Hotel #${selectedRoom.hotel_id}` : "—")} roomType={selectedRoom?.room_type} roomNumber={selectedRoom?.room_number} checkIn={form.check_in_date} checkOut={form.check_out_date} pricePerNight={selectedRoom?.price_per_night} restaurantName={selectedRestaurant?.name ?? (selectedTable ? `Restaurant #${selectedTable.restaurant_id}` : "—")} tableNumber={selectedTable?.table_number} diningDate={form.reservation_date} startTime={form.start_time} endTime={form.end_time} guestName={selectedGuest?.full_name} guestEmail={selectedGuest?.email} />}
                 <div className="combined-form-actions">{step > 1 && <button type="button" className="combined-secondary-button" onClick={() => { setError(""); setStep(value => value - 1); }}>Back</button>}{step < lastStep ? <button key="continue" type="button" className="combined-primary-button" onClick={advance}>Continue</button> : <button key="submit" type="submit" className="combined-primary-button" disabled={!canCreateReservations(user) || (isStaff && !selectedGuest)}>Create Combined Booking</button>}</div>
             </form>

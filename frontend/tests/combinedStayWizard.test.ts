@@ -109,3 +109,22 @@ test("Customer Review shows email, nights, per-night rate, and stay total", () =
     assert.match(markup, /1,000\/night/);
     assert.match(markup, /2,000 total/);
 });
+
+test("Staff dining step renders Start and End time in the same field group", () => {
+    const markup = renderToStaticMarkup(createElement(wizard.CombinedStayDiningStep, {
+        restaurantIds: [1],
+        tables: [{ table_id: 5, restaurant_id: 1, table_number: "5", capacity: 4, grace_period_minutes: 15, status: "Available", restaurant: { name: "Garden Bistro" } }],
+        selectedRestaurantId: "1",
+        form: { room_id: "12", check_in_date: "2026-12-01", check_out_date: "2026-12-03", table_id: "5", reservation_date: "2026-12-02", start_time: "18:00", end_time: "19:00" },
+        diningDateBounds: { min: "2026-12-01", max: "2026-12-03" },
+        bookingBounds: { today: "2026-12-01", currentTime: "12:00" },
+        onFormChange() {},
+        onRestaurantChange() {},
+    }));
+
+    const timeGroup = markup.match(/<div class="combined-staff-time-fields">([\s\S]*?)<\/div>/);
+    assert.ok(timeGroup, "the paired time fields should render in their own layout group");
+    assert.match(timeGroup[1], /Preferred time/);
+    assert.match(timeGroup[1], /End time/);
+    assert.match(markup, /<div class="combined-field-grid dining-field-grid"><label>Dining date/);
+});

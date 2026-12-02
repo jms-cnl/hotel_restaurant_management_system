@@ -14,9 +14,10 @@
   text-rendering: optimizeLegibility;
 }
 
-.admin-app .combined-table-option { flex-direction: column; justify-content: center; text-align: center; }
-.admin-app .combined-field-grid.dining-field-grid label:first-child { grid-column: 1 / -1; }
-.admin-app .combined-field-grid.dining-field-grid label:last-child:nth-child(odd) { grid-column: auto; }
+.admin-app .combined-table-option { flex-direction: row; align-items: center; text-align: left; }
+.admin-app .combined-field-grid.dining-field-grid > label:first-child { grid-column: 1 / -1; }
+.admin-app .combined-staff-time-fields { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; min-width: 0; }
+.admin-app .combined-staff-time-fields > label { min-width: 0; }
 .admin-app .toolbar > .report-select-field { flex: 2 1 260px; min-width: 230px; }
 .admin-app .toolbar > .report-select-field select { min-width: 230px; }
 
@@ -1236,6 +1237,8 @@
   background: #101827;
   color: #f7f5ef;
 }
+
+.admin-app .combined-wizard.staff-combined-wizard { min-height: auto; padding-bottom: 32px; }
 
 .admin-app .combined-wizard, .admin-app .combined-wizard * { box-sizing: border-box; }
 
