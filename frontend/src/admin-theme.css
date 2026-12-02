@@ -1238,8 +1238,6 @@
   color: #f7f5ef;
 }
 
-.admin-app .combined-wizard.staff-combined-wizard { min-height: auto; padding-bottom: 32px; }
-
 .admin-app .combined-wizard, .admin-app .combined-wizard * { box-sizing: border-box; }
 
 .admin-app .combined-wizard-container {
