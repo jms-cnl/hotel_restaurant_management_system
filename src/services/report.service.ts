@@ -83,6 +83,28 @@ const overlapsDateFilter = (reservation: Record<string, any>, filters: ReportFil
         (!filters.dateTo || Boolean(reservationDate && reservationDate <= filters.dateTo));
 };
 
+const projectFields = (row: any, fields: string[]) => row && Object.fromEntries(fields.filter((field) => row[field] !== undefined).map((field) => [field, row[field]]));
+const projectRelation = (value: any, project: (row: any) => any) => Array.isArray(value) ? value.map(project) : value ? project(value) : value;
+
+const projectReportReservation = (reservation: Record<string, any>) => ({
+    reservation_id: reservation.reservation_id,
+    reservation_type: reservation.reservation_type,
+    status: reservation.status,
+    room_id: reservation.room_id,
+    table_id: reservation.table_id,
+    combined_booking_id: reservation.combined_booking_id,
+    check_in_date: reservation.check_in_date,
+    check_out_date: reservation.check_out_date,
+    reservation_date: reservation.reservation_date,
+    start_time: reservation.start_time,
+    end_time: reservation.end_time,
+    room: projectRelation(reservation.room, (room) => projectFields(room, ["room_id", "room_number", "room_type", "price_per_night"])),
+    restaurant_table: projectRelation(reservation.restaurant_table, (table) => ({
+        ...projectFields(table, ["table_id", "table_number"]),
+        restaurant: projectRelation(table.restaurant, (restaurant) => projectFields(restaurant, ["name"])),
+    })),
+});
+
 export const getReservationRows = async (filters: ReportFilters = {}, req?: Request) => {
     const client = req ? getRequestSupabase(req) : supabase;
     const isStaff = req?.auth?.roleName.toLowerCase() === "staff";
@@ -110,7 +132,7 @@ export const getReservationRows = async (filters: ReportFilters = {}, req?: Requ
     if (relatedIds.tableIds?.length === 0 && filters.type === "RESTAURANT") return [];
     if (isStaff && assignedTableIds?.length === 0 && filters.type === "RESTAURANT") return [];
     let query = client.from("reservation")
-        .select("*, user(*), room(*, hotel(*)), restaurant_table(*, restaurant(*)), combined_booking(*)")
+        .select("reservation_id, reservation_type, status, room_id, table_id, combined_booking_id, check_in_date, check_out_date, reservation_date, start_time, end_time, room:room(room_id, room_number, room_type, price_per_night), restaurant_table:restaurant_table(table_id, table_number, restaurant:restaurant(name))")
         .order("created_at", { ascending: false });
     if (filters.status) query = query.eq("status", filters.status);
     if (filters.type) query = query.eq("reservation_type", filters.type);
@@ -129,7 +151,7 @@ export const getReservationRows = async (filters: ReportFilters = {}, req?: Requ
     }
     const { data, error } = await query;
     if (error) throw error;
-    return (data ?? []).filter((reservation) => overlapsDateFilter(reservation, filters));
+    return (data ?? []).filter((reservation) => overlapsDateFilter(reservation, filters)).map(projectReportReservation);
 };
 
 const summarize = (rows: any[]) => ({
@@ -174,7 +196,7 @@ const manilaDateKey = (date: Date) => {
 
 export const getOccupancyReport = async (filters: ReportFilters = {}, req?: Request, now = new Date()) => {
     const client = req ? getRequestSupabase(req) : supabase;
-    const { data: rooms, error: roomsError } = await client.from("room").select("*, hotel(*)");
+    const { data: rooms, error: roomsError } = await client.from("room").select("room_id, room_number, room_type, hotel_id");
     if (roomsError) throw roomsError;
     const roomRows = (rooms ?? []).filter((room) => filters.hotelId === undefined || room.hotel_id === filters.hotelId)
         .filter((room) => filters.roomId === undefined || room.room_id === filters.roomId);
@@ -184,7 +206,7 @@ export const getOccupancyReport = async (filters: ReportFilters = {}, req?: Requ
         .filter((reservation) => reservation.status === "Confirmed");
     const occupiedRoomIds = new Set(reservations.map((reservation) => reservation.room_id).filter(Boolean));
     const roomUtilization = roomRows.map((room) => ({
-        room,
+        room: projectFields(room, ["room_id", "room_number", "room_type", "hotel_id"]),
         occupied: occupiedRoomIds.has(room.room_id),
         reservations: reservations.filter((reservation) => reservation.room_id === room.room_id)
     }));
