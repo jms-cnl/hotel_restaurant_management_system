@@ -13,6 +13,14 @@ type StaffAssignment = {
 
 const fullName = (firstName?: string | null, lastName?: string | null) => [firstName, lastName].filter(Boolean).join(" ").trim();
 
+export function AdminPanelFeedback({ label, error, notice }: { label: string; error: string; notice: string }) {
+    if (!error && !notice) return null;
+    return <div role="group" aria-label={label}>
+        {error && <div className="admin-crud-form-error" role="alert">{error}</div>}
+        {notice && <div className="admin-crud-notice" role="status">{notice}</div>}
+    </div>;
+}
+
 export function AdminUsersPage() {
     const { user: currentUser } = useAuth();
     const [users, setUsers] = useState<AdminManagementUser[]>([]);
@@ -21,6 +29,8 @@ export function AdminUsersPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
+    const [assignmentError, setAssignmentError] = useState("");
+    const [assignmentNotice, setAssignmentNotice] = useState("");
     const [roleSavingId, setRoleSavingId] = useState<string | null>(null);
     const [assignmentSaving, setAssignmentSaving] = useState(false);
     const [assignmentDeletingKey, setAssignmentDeletingKey] = useState<string | null>(null);
@@ -72,14 +82,14 @@ export function AdminUsersPage() {
     const addAssignment = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setAssignmentSaving(true);
-        setError("");
-        setNotice("");
+        setAssignmentError("");
+        setAssignmentNotice("");
         try {
             await apiPost("/staff-assignments", { user_id: staffId, restaurant_id: Number(restaurantId) });
-            setNotice("Staff assignment added.");
+            setAssignmentNotice("Staff assignment added.");
             await load(false);
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "Unable to add staff assignment");
+            setAssignmentError(caught instanceof Error ? caught.message : "Unable to add staff assignment");
         } finally {
             setAssignmentSaving(false);
         }
@@ -88,14 +98,14 @@ export function AdminUsersPage() {
     const removeAssignment = async (assignment: StaffAssignment) => {
         const key = `${assignment.user_id}:${assignment.restaurant_id}`;
         setAssignmentDeletingKey(key);
-        setError("");
-        setNotice("");
+        setAssignmentError("");
+        setAssignmentNotice("");
         try {
             await apiDelete(`/staff-assignments/${encodeURIComponent(assignment.user_id)}/${assignment.restaurant_id}`);
-            setNotice("Staff assignment removed.");
+            setAssignmentNotice("Staff assignment removed.");
             await load(false);
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "Unable to remove staff assignment");
+            setAssignmentError(caught instanceof Error ? caught.message : "Unable to remove staff assignment");
         } finally {
             setAssignmentDeletingKey(null);
         }
@@ -109,8 +119,7 @@ export function AdminUsersPage() {
         </div>
         <div className="admin-crud-panel">
             <div className="admin-crud-section-heading"><div><h2>Users</h2><p>Review accounts and update Staff or Customer roles.</p></div></div>
-            {error && <div className="admin-crud-form-error" role="alert">{error}</div>}
-            {notice && <div className="admin-crud-notice" role="status">{notice}</div>}
+            <AdminPanelFeedback label="Users messages" error={error} notice={notice} />
             <div className="admin-crud-table-wrap">
                 {loading ? <div className="admin-crud-empty" role="status"><h3>Loading users…</h3></div> : users.length === 0 ? <div className="admin-crud-empty"><h3>No users found</h3></div> : <table className="admin-crud-table">
                     <thead><tr><th>User</th><th>Email</th><th>Role</th></tr></thead>
@@ -125,6 +134,7 @@ export function AdminUsersPage() {
 
         <div className="admin-crud-panel">
             <div className="admin-crud-section-heading"><div><h2>Staff Assignments</h2><p>Assign Staff to the restaurants they manage.</p></div></div>
+            <AdminPanelFeedback label="Staff Assignments messages" error={assignmentError} notice={assignmentNotice} />
             <form className="admin-crud-toolbar" onSubmit={(event) => void addAssignment(event)}>
                 <label>Staff<select required value={staffId} onChange={(event) => setStaffId(event.target.value)} disabled={loading || assignmentSaving || roleSavingId !== null || assignmentDeletingKey !== null}><option value="">Select Staff</option>{staff.map((item) => <option key={item.user_id} value={item.user_id}>{fullName(item.first_name, item.last_name) || item.email} · {item.email}</option>)}</select></label>
                 <label>Restaurant<select required value={restaurantId} onChange={(event) => setRestaurantId(event.target.value)} disabled={loading || assignmentSaving || roleSavingId !== null || assignmentDeletingKey !== null}><option value="">Select restaurant</option>{restaurants.map((item) => <option key={item.restaurant_id} value={item.restaurant_id}>{item.name}</option>)}</select></label>
