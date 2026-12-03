@@ -369,9 +369,26 @@ button:hover { background: #e5e7eb; }
 .manager-app .staff-secondary-button:hover { border-color: #e4bd70; }
 .manager-app .staff-combined-wizard { min-height: auto; padding-bottom: 32px; }
 .manager-app .staff-combined-wizard .combined-table-option { flex-direction: row; align-items: center; text-align: left; }
+.manager-app .staff-combined-wizard label.combined-room-option:not(.combined-table-option) {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
 .manager-app .staff-combined-wizard .combined-field-grid.dining-field-grid > label:first-child { grid-column: 1 / -1; }
 .manager-app .staff-combined-wizard .combined-staff-time-fields { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; min-width: 0; }
 .manager-app .staff-combined-wizard .combined-staff-time-fields > label { min-width: 0; }
+@media (max-width: 400px) {
+  .manager-app .staff-combined-wizard label.combined-room-option:not(.combined-table-option) {
+    grid-template-columns: 18px minmax(0, 1fr);
+    column-gap: 8px;
+  }
+  .manager-app .staff-combined-wizard label.combined-room-option:not(.combined-table-option) .combined-room-price {
+    grid-column: 2;
+    justify-self: start;
+    text-align: left;
+  }
+}
 @media (max-width: 900px) {
   .manager-app .staff-reservations-table th,
   .manager-app .staff-reservations-table td { padding: 9px 6px; }
