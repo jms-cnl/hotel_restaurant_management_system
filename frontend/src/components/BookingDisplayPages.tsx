@@ -34,6 +34,11 @@ export function CombinedBookings() {
 }
 
 export function Reports() {
+    const { user } = useAuth();
+    return isAdmin(user) ? <AdminReports /> : <StaffReports />;
+}
+
+function StaffReports() {
     const [report, setReport] = useState("reservations"); const [filters, setFilters] = useState({ date_from: "", date_to: "", status: "", type: "", hotel_id: "", restaurant_id: "", room_id: "", table_id: "" });
     const [data, setData] = useState<Record<string, unknown> | null>(null); const [error, setError] = useState(""); const [loading, setLoading] = useState(true);
     const load = async () => { setLoading(true); setError(""); try { setData(await apiGet<Record<string, unknown>>(reportRequestPath(report, filters))); } catch (e) { setError(e instanceof Error ? e.message : "Unable to load report"); } finally { setLoading(false); } };
@@ -41,4 +46,90 @@ export function Reports() {
     const update = (key: keyof typeof filters, value: string) => setFilters({ ...filters, [key]: value });
     const hasNoRows = reportHasNoRows(report, data);
     return <Page title="Reports" error={error} loading={loading}><form className="toolbar" onSubmit={event => { event.preventDefault(); void load(); }}><label className="report-select-field">Report<select value={report} onChange={e => setReport(e.target.value)}><option value="reservations">Reservation summary/status</option><option value="revenue">Revenue</option><option value="occupancy">Room occupancy</option><option value="tables">Table reservations</option></select></label><label>From<input type="date" value={filters.date_from} onChange={e => update("date_from", e.target.value)} /></label><label>To<input type="date" value={filters.date_to} onChange={e => update("date_to", e.target.value)} /></label><label>Status<select value={filters.status} onChange={e => update("status", e.target.value)}><option value="">All statuses</option>{["Pending", "Confirmed", "Rejected", "Completed", "Cancelled"].map(status => <option key={status}>{status}</option>)}</select></label><label>Type<select value={filters.type} onChange={e => update("type", e.target.value)}><option value="">All types</option><option>HOTEL</option><option>RESTAURANT</option></select></label><label>Hotel ID<input inputMode="numeric" value={filters.hotel_id} onChange={e => update("hotel_id", e.target.value)} /></label><label>Restaurant ID<input inputMode="numeric" value={filters.restaurant_id} onChange={e => update("restaurant_id", e.target.value)} /></label><label>Room ID<input inputMode="numeric" value={filters.room_id} onChange={e => update("room_id", e.target.value)} /></label><label>Table ID<input inputMode="numeric" value={filters.table_id} onChange={e => update("table_id", e.target.value)} /></label><button type="submit">Load report</button></form>{hasNoRows ? <p className="empty">No matching records.</p> : data ? <div className="report-block"><h2>{report}</h2><pre>{JSON.stringify(data, null, 2)}</pre></div> : <p className="empty">No report data.</p>}</Page>;
+}
+
+type AdminReportType = "reservations" | "revenue" | "occupancy" | "tables";
+type AdminReportViewProps = { report: AdminReportType; data?: Record<string, any> | null; loading?: boolean; error?: string };
+
+const reportTitle: Record<AdminReportType, string> = {
+    reservations: "Reservation summary",
+    revenue: "Revenue report",
+    occupancy: "Room occupancy",
+    tables: "Table reservations",
+};
+
+const reportNumber = (value: unknown) => Number.isFinite(Number(value)) ? Number(value) : 0;
+const reportMoney = (value: unknown) => new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 }).format(reportNumber(value));
+const reportDate = (reservation: Record<string, any>) => reservation.reservation_type === "HOTEL"
+    ? `${reservation.check_in_date ?? "—"}${reservation.check_out_date ? ` – ${reservation.check_out_date}` : ""}`
+    : reservation.reservation_date ?? "—";
+const reportResource = (reservation: Record<string, any>) => {
+    const room = Array.isArray(reservation.room) ? reservation.room[0] : reservation.room;
+    const table = Array.isArray(reservation.restaurant_table) ? reservation.restaurant_table[0] : reservation.restaurant_table;
+    return room?.room_number ? `Room ${room.room_number}` : table?.table_number ? `Table ${table.table_number}${table.restaurant?.name ? ` · ${table.restaurant.name}` : ""}` : "—";
+};
+
+export function AdminReportsView({ report, data = null, loading = false, error = "" }: AdminReportViewProps) {
+    if (loading) return <section className="listing-section admin-page"><h1>Reports</h1><p role="status">Loading report…</p></section>;
+    if (error) return <section className="listing-section admin-page"><h1>Reports</h1><div className="alert error" role="alert">{error}</div></section>;
+    if (!data) return <section className="listing-section admin-page"><h1>Reports</h1><p className="admin-empty">Choose report filters and load a report.</p></section>;
+
+    const rows: Record<string, any>[] = report === "occupancy" ? (data.roomUtilization ?? []) : (data.reservations ?? []);
+    const empty = report === "occupancy" ? rows.length === 0 : (report === "revenue" ? (data.reservations ?? []).length === 0 : rows.length === 0);
+    const statusBreakdown = data.summary?.statusBreakdown ?? {};
+    const cards: Array<{ label: string; value: string }> = report === "reservations" ? [
+        { label: "Total reservations", value: String(reportNumber(data.summary?.totalReservations)) },
+        { label: "Hotel reservations", value: String(reportNumber(data.summary?.hotelReservations)) },
+        { label: "Table reservations", value: String(reportNumber(data.summary?.restaurantReservations)) },
+        { label: "Combined reservations", value: String(reportNumber(data.summary?.combinedChildReservations)) },
+    ] : report === "tables" ? [
+        { label: "Total table reservations", value: String(reportNumber(data.summary?.totalTableReservations)) },
+        ...["Pending", "Confirmed", "Completed"].map(status => ({ label: status, value: String(reportNumber(statusBreakdown[status])) })),
+    ] : report === "revenue" ? [
+        { label: "Total revenue", value: reportMoney(data.totalRevenue) },
+        { label: "Hotel revenue", value: reportMoney(data.hotelRevenue) },
+        { label: "Restaurant revenue", value: reportMoney(data.restaurantRevenue) },
+    ] : [
+        { label: "Occupancy rate", value: `${Math.round(reportNumber(data.occupancyRate) * 100)}%` },
+        { label: "Occupied rooms", value: String(reportNumber(data.occupiedRooms)) },
+        { label: "Available rooms", value: String(reportNumber(data.availableRooms)) },
+        { label: "Total rooms", value: String(reportNumber(data.totalRooms)) },
+    ];
+
+    return <section className="listing-section admin-page admin-reports">
+        <div className="admin-page-heading"><div><p className="eyebrow">MAISON VALMENT &amp; RESTAURANT</p><h1>Reports</h1></div></div>
+        <div className="admin-stat-grid">{cards.map(card => <article className="admin-stat-card" key={card.label}><p>{card.label}</p><strong>{card.value}</strong></article>)}</div>
+        <section className="admin-panel"><h2>{reportTitle[report]}</h2>{empty ? <div className="admin-empty" role="status"><strong>No matching records.</strong></div> : <div className="admin-crud-table-wrap"><table className="admin-crud-table"><thead>{report === "occupancy" ? <tr><th>Room</th><th>Room type</th><th>Occupancy</th><th>Reservations</th></tr> : <tr><th>Date</th><th>Type</th><th>Booking</th><th>Status</th><th>Combined</th></tr>}</thead><tbody>{report === "occupancy" ? rows.map((entry, index) => {
+            const room = Array.isArray(entry.room) ? entry.room[0] : entry.room;
+            return <tr key={`${room?.room_number ?? "room"}-${index}`}><td>{room?.room_number ? `Room ${room.room_number}` : "—"}</td><td>{room?.room_type ?? "—"}</td><td>{entry.occupied ? "Occupied" : "Available"}</td><td>{Array.isArray(entry.reservations) ? entry.reservations.length : 0}</td></tr>;
+        }) : rows.map((reservation, index) => <tr key={`${reservation.reservation_type ?? "reservation"}-${reportDate(reservation)}-${index}`}><td>{reportDate(reservation)}{reservation.start_time && <small>{String(reservation.start_time).slice(0, 5)}{reservation.end_time ? `–${String(reservation.end_time).slice(0, 5)}` : ""}</small>}</td><td>{reservation.reservation_type === "HOTEL" ? "Hotel" : "Table"}</td><td>{reportResource(reservation)}</td><td>{reservation.status ?? "—"}</td><td>{reservation.combined_booking_id ? "Yes" : "No"}</td></tr>)}</tbody></table></div>}</section>
+    </section>;
+}
+
+function AdminReports() {
+    const [report, setReport] = useState<AdminReportType>("reservations");
+    const [filters, setFilters] = useState({ date_from: "", date_to: "", status: "", type: "", hotel_id: "", restaurant_id: "", room_id: "", table_id: "" });
+    const [data, setData] = useState<Record<string, any> | null>(null);
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(true);
+    const load = async () => {
+        setLoading(true);
+        setError("");
+        try { setData(await apiGet<Record<string, any>>(reportRequestPath(report, filters))); }
+        catch (caught) { setData(null); setError(caught instanceof Error ? caught.message : "Unable to load report"); }
+        finally { setLoading(false); }
+    };
+    useEffect(() => { void load(); }, []);
+    const update = (key: keyof typeof filters, value: string) => setFilters(current => ({ ...current, [key]: value }));
+    return <>
+        <form className="toolbar" onSubmit={event => { event.preventDefault(); void load(); }}>
+            <label className="report-select-field">Report<select value={report} onChange={event => setReport(event.target.value as AdminReportType)}><option value="reservations">Reservation summary/status</option><option value="revenue">Revenue</option><option value="occupancy">Room occupancy</option><option value="tables">Table reservations</option></select></label>
+            <label>From<input type="date" value={filters.date_from} onChange={event => update("date_from", event.target.value)} /></label><label>To<input type="date" value={filters.date_to} onChange={event => update("date_to", event.target.value)} /></label>
+            <label>Status<select value={filters.status} onChange={event => update("status", event.target.value)}><option value="">All statuses</option>{["Pending", "Confirmed", "Rejected", "Completed", "Cancelled"].map(status => <option key={status}>{status}</option>)}</select></label>
+            <label>Type<select value={filters.type} onChange={event => update("type", event.target.value)}><option value="">All types</option><option>HOTEL</option><option>RESTAURANT</option></select></label>
+            <label>Hotel ID<input inputMode="numeric" value={filters.hotel_id} onChange={event => update("hotel_id", event.target.value)} /></label><label>Restaurant ID<input inputMode="numeric" value={filters.restaurant_id} onChange={event => update("restaurant_id", event.target.value)} /></label><label>Room ID<input inputMode="numeric" value={filters.room_id} onChange={event => update("room_id", event.target.value)} /></label><label>Table ID<input inputMode="numeric" value={filters.table_id} onChange={event => update("table_id", event.target.value)} /></label>
+            <button type="submit">Load report</button>
+        </form>
+        <AdminReportsView report={report} data={data} loading={loading} error={error} />
+    </>;
 }

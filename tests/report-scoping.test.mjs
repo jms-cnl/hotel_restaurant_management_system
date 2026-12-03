@@ -12,8 +12,9 @@ const [{ default: reportRouter }, controller, auth, reportService] = await Promi
 ]);
 
 const USER_ID = "00000000-0000-4000-8000-000000000002";
-const hotelReservation = { reservation_id: 1, reservation_type: "HOTEL", status: "Confirmed", room_id: 5, table_id: null, combined_booking_id: 9, check_in_date: "2026-11-01", check_out_date: "2026-11-03", room: { price_per_night: 100 } };
-const assignedRestaurantReservation = { reservation_id: 2, reservation_type: "RESTAURANT", status: "Pending", room_id: null, table_id: 21, combined_booking_id: 9, reservation_date: "2026-11-02", restaurant_table: { restaurant_id: 7 } };
+const privateUserFields = { user_id: "private-user-id", first_name: "PRIVATE_GUEST", last_name: "PRIVATE_LAST", email: "private@example.invalid", phone_number: "09990000000" };
+const hotelReservation = { reservation_id: 1, user_id: privateUserFields.user_id, guest_name: privateUserFields.first_name, guest_email: privateUserFields.email, guest_phone: privateUserFields.phone_number, user_email: privateUserFields.email, user_phone: privateUserFields.phone_number, user: privateUserFields, reservation_type: "HOTEL", status: "Confirmed", room_id: 5, table_id: null, combined_booking_id: 9, check_in_date: "2026-11-01", check_out_date: "2026-11-03", room: { price_per_night: 100 } };
+const assignedRestaurantReservation = { reservation_id: 2, user_id: privateUserFields.user_id, guest_name: privateUserFields.first_name, guest_email: privateUserFields.email, guest_phone: privateUserFields.phone_number, user_email: privateUserFields.email, user_phone: privateUserFields.phone_number, user: privateUserFields, reservation_type: "RESTAURANT", status: "Pending", room_id: null, table_id: 21, combined_booking_id: 9, reservation_date: "2026-11-02", restaurant_table: { restaurant_id: 7 } };
 const otherRestaurantReservation = { reservation_id: 3, reservation_type: "RESTAURANT", status: "Pending", room_id: null, table_id: 31, combined_booking_id: null, reservation_date: "2026-11-02", restaurant_table: { restaurant_id: 8 } };
 
 const response = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -183,6 +184,29 @@ test("Admin and Staff occupancy use the same room calculation with request-scope
         assert.equal(staff.totalRooms, admin.totalRooms);
         assert.equal(staff.occupiedRooms, admin.occupiedRooms);
         assert.equal(db.calls.filter((call) => call.table === "room").every((call) => call.authorization === "Bearer request-token"), true);
+    });
+});
+
+test("report endpoint responses omit user and copied guest personal fields", async () => {
+    const db = dbFetch({ rooms: [{ room_id: 5, hotel_id: 2, room_number: "101", room_type: "Standard", ...privateUserFields }] });
+    await withFetch(db, async () => {
+        const responses = [
+            await invoke(controller.getReservationReportController, request("Admin")),
+            await invoke(controller.getTableReportController, request("Admin")),
+            await invoke(controller.getReservationReportController, request("Staff")),
+            await invoke(controller.getTableReportController, request("Staff")),
+            await invoke(controller.getRevenueReportController, request("Admin")),
+            await invoke(controller.getOccupancyReportController, request("Admin")),
+        ];
+
+        for (const result of responses) {
+            assert.equal(result.statusCode, 200);
+            const serialized = JSON.stringify(result.body);
+            for (const privateValue of Object.values(privateUserFields)) assert.equal(serialized.includes(privateValue), false);
+            for (const field of ["user_id", "guest_name", "guest_email", "guest_phone", "user_email", "user_phone", "user"]) {
+                assert.equal(serialized.includes(`\"${field}\"`), false, `${field} must not be returned`);
+            }
+        }
     });
 });
 
