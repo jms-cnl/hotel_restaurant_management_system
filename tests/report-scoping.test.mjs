@@ -21,7 +21,7 @@ const response = (body, status = 200) => new Response(JSON.stringify(body), {
     headers: { "Content-Type": "application/json", "Content-Range": `0-${Array.isArray(body) ? Math.max(0, body.length - 1) : 0}/${Array.isArray(body) ? body.length : 1}` },
 });
 
-const dbFetch = ({ assignments = [7], reservations = [hotelReservation, assignedRestaurantReservation, otherRestaurantReservation] } = {}) => {
+const dbFetch = ({ assignments = [7], rooms = [{ room_id: 5, hotel_id: 2 }], reservations = [hotelReservation, assignedRestaurantReservation, otherRestaurantReservation] } = {}) => {
     const calls = [];
     const fetch = async (input, init = {}) => {
         const url = new URL(String(input));
@@ -32,7 +32,7 @@ const dbFetch = ({ assignments = [7], reservations = [hotelReservation, assigned
             const ids = url.searchParams.get("restaurant_id")?.replace(/^in\./, "").replace(/[()]/g, "").split(",").map(Number) ?? [];
             return response(ids.flatMap((id) => id === 7 ? [{ table_id: 21 }] : id === 8 ? [{ table_id: 31 }] : []));
         }
-        if (table === "room") return response([{ room_id: 5, hotel_id: 2 }]);
+        if (table === "room") return response(rooms);
         if (table === "reservation") {
             let rows = [...reservations];
             const type = url.searchParams.get("reservation_type");
@@ -183,5 +183,36 @@ test("Admin and Staff occupancy use the same room calculation with request-scope
         assert.equal(staff.totalRooms, admin.totalRooms);
         assert.equal(staff.occupiedRooms, admin.occupiedRooms);
         assert.equal(db.calls.filter((call) => call.table === "room").every((call) => call.authorization === "Bearer request-token"), true);
+    });
+});
+
+test("occupancy counts only confirmed stays overlapping today in Manila", async () => {
+    const rooms = [1, 2, 3, 4, 5, 6, 7, 8].map((room_id) => ({ room_id, hotel_id: 2, status: "Available" }));
+    const reservations = [
+        { reservation_id: 11, reservation_type: "HOTEL", status: "Pending", room_id: 1, check_in_date: "2026-12-03", check_out_date: "2026-12-05" },
+        { reservation_id: 12, reservation_type: "HOTEL", status: "Confirmed", room_id: 2, check_in_date: "2026-12-03", check_out_date: "2026-12-05" },
+        { reservation_id: 13, reservation_type: "HOTEL", status: "Confirmed", room_id: 3, check_in_date: "2026-12-01", check_out_date: "2026-12-03" },
+        { reservation_id: 14, reservation_type: "HOTEL", status: "Confirmed", room_id: 4, check_in_date: "2026-12-04", check_out_date: "2026-12-06" },
+        { reservation_id: 15, reservation_type: "HOTEL", status: "Confirmed", room_id: 5, check_in_date: "2026-12-01", check_out_date: "2026-12-02" },
+        { reservation_id: 16, reservation_type: "HOTEL", status: "Confirmed", room_id: 6, check_in_date: "2026-12-02", check_out_date: "2026-12-04" },
+        { reservation_id: 17, reservation_type: "HOTEL", status: "Cancelled", room_id: 7, check_in_date: "2026-12-03", check_out_date: "2026-12-05" },
+        { reservation_id: 18, reservation_type: "HOTEL", status: "Completed", room_id: 8, check_in_date: "2026-12-02", check_out_date: "2026-12-04" },
+    ];
+    const db = dbFetch({ rooms, reservations });
+
+    await withFetch(db, async () => {
+        const result = await reportService.getOccupancyReport({}, request("Admin"), new Date("2026-12-02T16:00:00.000Z"));
+
+        assert.equal(result.totalRooms, 8);
+        assert.equal(result.occupiedRooms, 2);
+        assert.equal(result.occupancyRate, 0.25);
+        assert.deepEqual(result.roomUtilization.filter((room) => room.occupied).map((entry) => entry.room.room_id), [2, 6]);
+
+        const reservationReport = await reportService.getReservationReport({}, request("Admin"));
+        assert.ok(reservationReport.reservations.some((reservation) => reservation.reservation_id === 11 && reservation.status === "Pending"));
+
+        const filtered = await reportService.getOccupancyReport({ dateFrom: "2026-12-04", dateTo: "2026-12-04" }, request("Admin"), new Date("2026-12-02T16:00:00.000Z"));
+        assert.equal(filtered.occupiedRooms, 2);
+        assert.deepEqual(filtered.roomUtilization.filter((room) => room.occupied).map((entry) => entry.room.room_id), [2, 4]);
     });
 });
