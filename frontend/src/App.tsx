@@ -39,6 +39,7 @@ import { ReservationCreateForm } from "./components/ReservationCreateForm";
 import { refreshStaffReservationLists } from "./staffBookingRefresh";
 import { StaffReservationActions } from "./components/StaffReservationActions";
 import { PaymentPill } from "./components/PaymentPill";
+import { SessionWarning } from "./components/SessionWarning";
 
 function Protected({ children }: { children: ReactNode }) {
     const { user, loading } = useAuth();
@@ -53,7 +54,7 @@ function RoleRoute({ roles, children }: { roles: string[]; children: ReactNode }
 
 function AppLayout({ children }: { children: ReactNode }) {
     const { user, sessionWarning } = useAuth();
-    const warning = sessionWarning && <div className="alert error" role="status">Your session will expire in two minutes due to inactivity. Save your work.</div>;
+    const warning = sessionWarning && <SessionWarning />;
     if (!isManager(user)) return <CustomerLayout>{warning}{children}</CustomerLayout>;
     if (isAdmin(user)) return <AdminLayout warning={warning}>{children}</AdminLayout>;
     return <StaffLayout warning={warning}>{children}</StaffLayout>;
