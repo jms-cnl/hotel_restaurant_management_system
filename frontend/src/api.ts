@@ -119,8 +119,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     }
     setCsrfFromBody(body);
     const method = (options.method ?? "GET").toUpperCase();
-    if (stateChangingMethods.has(method) && !publicAuthPaths.has(path.startsWith("/") ? path : `/${path}`)
-        && !csrfBootstrapPaths.has(path.startsWith("/") ? path : `/${path}`)) {
+    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+    if (stateChangingMethods.has(method) && !publicAuthPaths.has(normalizedPath)
+        && !csrfBootstrapPaths.has(normalizedPath) && normalizedPath !== "/auth/logout") {
         notify("hrms:activity");
     }
     if (path === "/auth/logout" || path === "/auth/reset-password") clearCsrfToken();
@@ -137,8 +138,11 @@ export const linkTableAmenity = (tableId: number, amenityId: number) =>
     apiPost(`/tables/${tableId}/amenities`, { amenity_id: amenityId });
 export const unlinkTableAmenity = (tableId: number, amenityId: number) =>
     apiDelete(`/tables/${tableId}/amenities/${amenityId}`);
-export const reportMeaningfulActivity = (recovery = false) =>
-    apiPost<{ csrf_token: string }>(recovery ? "/auth/recovery/csrf" : "/auth/csrf", {});
+export const reportMeaningfulActivity = async (recovery = false) => {
+    const result = await apiPost<{ csrf_token: string }>(recovery ? "/auth/recovery/csrf" : "/auth/csrf", {});
+    notify("hrms:activity");
+    return result;
+};
 
 export async function apiUpload<T>(path: string, file: File, fields: Record<string, string> = {}, method = "POST"): Promise<T> {
     const form = new FormData();

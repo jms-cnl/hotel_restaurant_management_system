@@ -21,6 +21,23 @@ test("API accepts an empty 204 logout response without parsing JSON", async () =
     finally { globalThis.fetch = originalFetch; api.clearCsrfToken(); }
 });
 
+test("successful logout does not publish an activity signal", async () => {
+    api.setCsrfToken("logout-csrf");
+    const originalFetch = globalThis.fetch;
+    const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+    const events = [];
+    Object.defineProperty(globalThis, "window", { configurable: true, value: { dispatchEvent: event => { events.push(event.type); return true; } } });
+    globalThis.fetch = async () => new Response(null, { status: 204 });
+    try { await api.apiPost("/auth/logout", {}); }
+    finally {
+        globalThis.fetch = originalFetch;
+        if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+        else Reflect.deleteProperty(globalThis, "window");
+        api.clearCsrfToken();
+    }
+    assert.deepEqual(events, []);
+});
+
 test("API sends credentialed requests and adds CSRF only to state-changing API calls", async () => {
     api.clearCsrfToken();
     const originalFetch = globalThis.fetch;
@@ -127,6 +144,29 @@ test("meaningful activity reports only on an explicit call and refreshes the in-
     assert.equal(request.init.credentials, "include");
     assert.equal(new Headers(request.init.headers).get("X-CSRF-Token"), null);
     assert.equal(api.getCsrfToken(), "rotated-csrf");
+});
+
+test("successful activity reports emit a local activity signal, while failed reports do not", async () => {
+    api.clearCsrfToken();
+    const originalFetch = globalThis.fetch;
+    const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+    const events = [];
+    Object.defineProperty(globalThis, "window", { configurable: true, value: { dispatchEvent: event => { events.push(event.type); return true; } } });
+    globalThis.fetch = async () => jsonResponse({ csrf_token: "activity-csrf" });
+    try {
+        await api.reportMeaningfulActivity();
+        assert.deepEqual(events, ["hrms:activity"]);
+
+        events.length = 0;
+        globalThis.fetch = async () => jsonResponse({ message: "Session is invalid or expired" }, 401);
+        await assert.rejects(api.reportMeaningfulActivity(), /Session is invalid or expired/);
+        assert.deepEqual(events, ["hrms:session-expired"]);
+    } finally {
+        globalThis.fetch = originalFetch;
+        if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
+        else Reflect.deleteProperty(globalThis, "window");
+        api.clearCsrfToken();
+    }
 });
 
 test("frontend auth code does not persist or send bearer tokens", async () => {
