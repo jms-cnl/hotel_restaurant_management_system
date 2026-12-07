@@ -1,6 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from "react";
+import { useNavigate } from "react-router-dom";
 import { apiGet, clearCsrfToken, reportMeaningfulActivity } from "./api";
 import { authSession } from "./auth-session";
+import { createSessionActivitySync, recheckSessionAfterSignal } from "./sessionActivitySync";
 import type { User } from "./types";
 type AuthContextValue = {
     user: User | null;
@@ -12,19 +14,72 @@ type AuthContextValue = {
     logout: () => Promise<void>;
     updateProfile: (payload: Record<string, unknown>) => Promise<void>;
 };
-type SessionStatus = { profile: { role_name: string }; session: { last_activity_at: string } | null };
+type SessionStatus = { user: { id: string }; profile: { role_name: string }; session: { last_activity_at: string } | null };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: PropsWithChildren) {
+    const navigate = useNavigate();
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [sessionWarning, setSessionWarning] = useState(false);
     const [sessionExpiresAt, setSessionExpiresAt] = useState<number | null>(null);
+    const userRef = useRef<User | null>(null);
+    const activitySyncRef = useRef<ReturnType<typeof createSessionActivitySync> | null>(null);
+    const recheckGeneration = useRef(0);
+
+    useEffect(() => {
+        const sync = createSessionActivitySync(() => {
+            const activeUser = userRef.current;
+            if (!activeUser) return;
+            const generation = ++recheckGeneration.current;
+            const isCurrent = () => generation === recheckGeneration.current;
+            void recheckSessionAfterSignal(activeUser.user_id, {
+                getSessionStatus: () => apiGet<SessionStatus>("/auth/session"),
+                getCurrentUser: () => apiGet<User>("/users/me"),
+                clearPreviousState: () => {
+                    if (!isCurrent()) return;
+                    userRef.current = null;
+                    setLoading(true);
+                    setUser(null);
+                    setSessionExpiresAt(null);
+                    setSessionWarning(false);
+                },
+                clearCsrf: clearCsrfToken,
+                setActiveSession: (expiresAt, warning) => {
+                    if (!isCurrent()) return;
+                    setSessionExpiresAt(expiresAt);
+                    setSessionWarning(warning);
+                },
+                expireSession: () => {
+                    if (!isCurrent()) return;
+                    setLoading(false);
+                    navigate("/login", { replace: true });
+                },
+                isCurrent
+            }).then(result => {
+                if (!isCurrent() || result.kind !== "different-user") return;
+                userRef.current = result.user;
+                navigate(result.landingPath, { replace: true });
+                setUser(result.user);
+                setSessionExpiresAt(result.expiresAt);
+                setSessionWarning(result.warning);
+                setLoading(false);
+            });
+        });
+        activitySyncRef.current = sync;
+        return () => {
+            recheckGeneration.current += 1;
+            activitySyncRef.current = null;
+            sync.close();
+        };
+    }, [navigate]);
 
     useEffect(() => {
         let active = true;
         const expireLocalSession = () => {
+            recheckGeneration.current += 1;
+            userRef.current = null;
             clearCsrfToken();
             setUser(null);
             setSessionExpiresAt(null);
@@ -37,6 +92,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
             try {
                 const restored = await authSession.restore();
                 if (!active) return;
+                userRef.current = restored.user;
                 setUser(restored.user);
                 setSessionExpiresAt(restored.expiresAt);
                 setSessionWarning(false);
@@ -60,13 +116,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
         const onMeaningfulActivity = () => {
             setSessionExpiresAt(Date.now() + ((user.role?.role_name ?? "Customer").toLowerCase() === "customer" ? 30 : 15) * 60_000);
             setSessionWarning(false);
+            activitySyncRef.current?.publish();
         };
         const onUserInput = () => {
             const now = Date.now();
             if (requestPending || now - lastReportedAt < 60_000) return;
             requestPending = true;
             lastReportedAt = now;
-            void reportMeaningfulActivity().then(() => onMeaningfulActivity()).catch(() => undefined).finally(() => { requestPending = false; });
+            void reportMeaningfulActivity().catch(() => undefined).finally(() => { requestPending = false; });
         };
         window.addEventListener("hrms:activity", onMeaningfulActivity);
         window.addEventListener("pointerdown", onUserInput, { passive: true });
@@ -109,6 +166,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const login = async (email: string, password: string) => {
         setError("");
         const result = await authSession.login(email, password);
+        recheckGeneration.current += 1;
+        userRef.current = result.user;
         setUser(result.user);
         setSessionExpiresAt(result.expiresAt);
         setSessionWarning(false);
@@ -118,6 +177,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setError("");
         const result = await authSession.register(payload);
         if (!result.authenticated || !result.user || result.expiresAt === null) return false;
+        recheckGeneration.current += 1;
+        userRef.current = result.user;
         setUser(result.user);
         setSessionExpiresAt(result.expiresAt);
         setSessionWarning(false);
@@ -127,6 +188,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const logout = async () => {
         try { await authSession.logout(); }
         finally {
+            recheckGeneration.current += 1;
+            userRef.current = null;
             clearCsrfToken();
             setUser(null);
             setSessionExpiresAt(null);
@@ -134,7 +197,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
         }
     };
 
-    const updateProfile = async (payload: Record<string, unknown>) => setUser(await authSession.updateProfile(payload));
+    const updateProfile = async (payload: Record<string, unknown>) => {
+        const updated = await authSession.updateProfile(payload);
+        userRef.current = updated;
+        setUser(updated);
+    };
     const value = useMemo(() => ({ user, loading, error, sessionWarning, login, register, logout, updateProfile }), [user, loading, error, sessionWarning]);
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
