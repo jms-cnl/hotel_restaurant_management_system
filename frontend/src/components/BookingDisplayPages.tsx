@@ -7,6 +7,7 @@ import { canCompleteReservation } from "../reservationStats";
 import type { CombinedBooking, RestaurantTable, Room } from "../types";
 import { PaymentPill } from "./PaymentPill";
 import { Page } from "./Page";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 export const reportRequestPath = (report: string, filters: Record<string, string>) => {
     const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
@@ -21,7 +22,7 @@ export function CombinedBookings() {
     const load = () => { setLoading(true); apiGet<CombinedBooking[]>('/combined-bookings').then(setItems).catch(e => setError(e.message)).finally(() => setLoading(false)); };
     useEffect(() => { load(); apiGet<Room[]>('/rooms').then(setRooms).catch(() => undefined); apiGet<RestaurantTable[]>('/tables').then(setTables).catch(() => undefined); }, []);
     const status = async (item: CombinedBooking, next: string) => { try { await apiPatch(`/combined-bookings/${item.combined_booking_id}/status`, { status: next }); load(); } catch (e) { setError(e instanceof Error ? e.message : 'Status update failed'); } };
-    return <section className="listing-section staff-manage-page"><p className="eyebrow">{isAdmin(user) ? "ADMIN WORKSPACE" : "STAFF WORKSPACE"}</p><h1>Combined Bookings</h1>{error && <div className="alert error">{error}</div>}<div className="staff-table-wrap"><table className="staff-reservations-table"><thead><tr><th>Reservation</th><th>Guest</th><th>Property / Booking</th><th>Date</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead><tbody>{items.map(item => {
+    return <section className="listing-section staff-manage-page"><p className="eyebrow">{isAdmin(user) ? "ADMIN WORKSPACE" : "STAFF WORKSPACE"}</p><h1>Combined Bookings</h1>{error && <div className="alert error">{error}</div>}<div className="staff-table-wrap data-table-wrap"><table className="staff-reservations-table data-table"><thead><tr><th>Reservation</th><th>Guest</th><th>Property / Booking</th><th>Date</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead><tbody>{items.map(item => {
         const hotelReservation = item.reservation?.find(reservation => reservation.room_id != null);
         const diningReservation = item.reservation?.find(reservation => reservation.table_id != null);
         const room = rooms.find(candidate => candidate.room_id === hotelReservation?.room_id) ?? hotelReservation?.room;
@@ -31,7 +32,7 @@ export function CombinedBookings() {
             ? formatAdminCombinedBookingDateTime(diningReservation?.reservation_date, diningReservation?.start_time, diningReservation?.end_time)
             : null;
         return <tr key={item.combined_booking_id}><td><strong>#{item.combined_booking_id}</strong><small>{count} {count === 1 ? 'reservation' : 'reservations'}</small>{item.created_at && <small>Created {item.created_at.slice(0, 10)}</small>}</td><td>{item.user ? `${item.user.first_name} ${item.user.last_name}`.trim() || item.user.email : '—'}</td><td><strong>{room?.hotel?.name ?? (room ? `Hotel #${room.hotel_id}` : '—')}{table?.restaurant?.name ? ` + ${table.restaurant.name}` : ''}</strong><small>{room ? `Room ${room.room_number}` : '—'}{table ? ` · Table ${table.table_number}` : ''}</small></td><td>{hotelReservation?.check_in_date ?? diningReservation?.reservation_date ?? '—'}{hotelReservation?.check_out_date && <small>Until {hotelReservation.check_out_date.slice(0, 10)}</small>}{diningDateTime && <small>{diningDateTime}</small>}</td><td><span className={`reservation-status ${item.status.toLowerCase()}`}>{item.status}</span></td><td><PaymentPill status={item.payment_status} /></td><td><div className="staff-table-actions">{manager && item.status === 'Pending' && <button type="button" onClick={() => status(item, 'Confirmed')}>Confirm</button>}{manager && item.status === 'Confirmed' && canCompleteReservation(item) && <button type="button" onClick={() => status(item, 'Completed')}>Complete</button>}</div></td></tr>;
-    })}{loading ? <tr><td colSpan={7} className="staff-empty-state">Loading combined bookings...</td></tr> : items.length === 0 && <tr><td colSpan={7} className="staff-empty-state">No combined bookings found.</td></tr>}</tbody></table></div></section>;
+    })}{loading ? <tr><td colSpan={7} className="staff-empty-state"><LoadingIndicator label="Loading combined bookings…" /></td></tr> : items.length === 0 && <tr><td colSpan={7} className="staff-empty-state">No combined bookings found.</td></tr>}</tbody></table></div></section>;
 }
 
 export function Reports() {
@@ -71,7 +72,7 @@ const reportResource = (reservation: Record<string, any>) => {
 };
 
 export function AdminReportsView({ report, data = null, loading = false, error = "" }: AdminReportViewProps) {
-    if (loading) return <section className="listing-section admin-page"><h1>Reports</h1><p role="status">Loading report…</p></section>;
+    if (loading) return <section className="listing-section admin-page"><h1>Reports</h1><LoadingIndicator label="Loading report…" /></section>;
     if (error) return <section className="listing-section admin-page"><h1>Reports</h1><div className="alert error" role="alert">{error}</div></section>;
     if (!data) return <section className="listing-section admin-page"><h1>Reports</h1><p className="admin-empty">Choose report filters and load a report.</p></section>;
 
@@ -100,7 +101,7 @@ export function AdminReportsView({ report, data = null, loading = false, error =
     return <section className="listing-section admin-page admin-reports">
         <div className="admin-page-heading"><div><p className="eyebrow">MAISON VALMENT &amp; RESTAURANT</p><h1>Reports</h1></div></div>
         <div className="admin-stat-grid">{cards.map(card => <article className="admin-stat-card" key={card.label}><p>{card.label}</p><strong>{card.value}</strong></article>)}</div>
-        <section className="admin-panel"><h2>{reportTitle[report]}</h2>{empty ? <div className="admin-empty" role="status"><strong>No matching records.</strong></div> : <div className="admin-crud-table-wrap"><table className="admin-crud-table"><thead>{report === "occupancy" ? <tr><th>Room</th><th>Room type</th><th>Occupancy</th><th>Reservations</th></tr> : <tr><th>Date</th><th>Type</th><th>Booking</th><th>Status</th><th>Combined</th></tr>}</thead><tbody>{report === "occupancy" ? rows.map((entry, index) => {
+        <section className="admin-panel"><h2>{reportTitle[report]}</h2>{empty ? <div className="admin-empty" role="status"><strong>No matching records.</strong></div> : <div className="admin-crud-table-wrap data-table-wrap"><table className="admin-crud-table data-table"><thead>{report === "occupancy" ? <tr><th>Room</th><th>Room type</th><th>Occupancy</th><th>Reservations</th></tr> : <tr><th>Date</th><th>Type</th><th>Booking</th><th>Status</th><th>Combined</th></tr>}</thead><tbody>{report === "occupancy" ? rows.map((entry, index) => {
             const room = Array.isArray(entry.room) ? entry.room[0] : entry.room;
             return <tr key={`${room?.room_number ?? "room"}-${index}`}><td>{room?.room_number ? `Room ${room.room_number}` : "—"}</td><td>{room?.room_type ?? "—"}</td><td>{entry.occupied ? "Occupied" : "Available"}</td><td>{Array.isArray(entry.reservations) ? entry.reservations.length : 0}</td></tr>;
         }) : rows.map((reservation, index) => <tr key={`${reservation.reservation_type ?? "reservation"}-${reportDate(reservation)}-${index}`}><td>{reportDate(reservation)}{reservation.start_time && <> <small>{String(reservation.start_time).slice(0, 5)}{reservation.end_time ? `–${String(reservation.end_time).slice(0, 5)}` : ""}</small></>}</td><td>{reservation.reservation_type === "HOTEL" ? "Hotel" : "Table"}</td><td>{reportResource(reservation)}</td><td>{reservation.status ?? "—"}</td><td>{reservation.combined_booking_id ? "Yes" : "No"}</td></tr>)}</tbody></table></div>}</section>

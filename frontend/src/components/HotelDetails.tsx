@@ -14,6 +14,9 @@ import { loadRoomAmenities, RoomAmenityChips, type RoomAmenity } from "./RoomAme
 import { HotelRoomList } from "./HotelRoomList";
 import { emptyMockPayment, mockPaymentPayload, roomBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import type { Hotel, Media, Restaurant, Room } from "../types";
+import { LoadingIndicator } from "./LoadingIndicator";
+import { SuccessMessage } from "./SuccessMessage";
+import { useLightbox } from "./ImageLightbox";
 
 type Amenity = RoomAmenity;
 const primaryMedia = (items: Media[]) => items.find((item) => item.is_primary) ?? items[0];
@@ -129,6 +132,10 @@ export function HotelDetails() {
 
     const mainImage = primaryMedia(media);
     const gallery = useMemo(() => mainImage ? [mainImage, ...media.filter((item) => item.media_id !== mainImage.media_id)].slice(0, 3) : media.slice(0, 3), [media, mainImage]);
+    const hotelLightbox = useLightbox(gallery.map((item, index) => ({ src: item.url, alt: index === 0 && mainImage ? hotel?.name ?? "Hotel" : `${hotel?.name ?? "Hotel"} gallery` })));
+    const selectedRoomMedia = selectedRoom ? roomMedia[selectedRoom.room_id] ?? [] : [];
+    const selectedRoomPrimary = primaryMedia(selectedRoomMedia);
+    const roomLightbox = useLightbox((selectedRoomPrimary ? [selectedRoomPrimary, ...selectedRoomMedia.filter((item) => item.media_id !== selectedRoomPrimary.media_id)] : selectedRoomMedia).map((item) => ({ src: item.url, alt: selectedRoom?.room_type ?? "Room" })));
     const refreshExpiredMedia = async () => {
         if (refreshedMedia.current || refreshingMedia.current) return;
         refreshedMedia.current = true;
@@ -207,7 +214,7 @@ export function HotelDetails() {
         } finally { setSaving(false); }
     };
 
-    if (loading) return <div className="customer-state">Loading hotel details…</div>;
+    if (loading) return <div className="customer-state"><LoadingIndicator label="Loading hotel details…" /></div>;
     if (error && !hotel) return <div className="customer-state"><div className="alert error" role="alert">{error}</div><Link to="/hotels" className="hotel-back-link">Back to hotels</Link></div>;
     if (!hotel) return <div className="customer-state">Hotel not found. <Link to="/hotels">Return to hotels</Link></div>;
 
@@ -218,11 +225,12 @@ export function HotelDetails() {
     return <div className="hotel-detail-page">
         <Link to="/home" className="hotel-back-link">← Back to Home</Link>
         <div className="hotel-detail-gallery">
-            {mainImage ? <img className="hotel-detail-main-image" src={mainImage.url} alt={hotel.name} onError={() => void refreshExpiredMedia()} /> : <div className="customer-detail-placeholder hotel-visual" role="img" aria-label="Hotel image not available"><span>H</span></div>}
-            <div className="hotel-detail-side-images">{sideImages.map((item) => <img key={item.media_id} src={item.url} alt={`${hotel.name} gallery`} onError={() => void refreshExpiredMedia()} />)}{Array.from({ length: 2 - sideImages.length }, (_, index) => <div className="customer-detail-placeholder hotel-visual" aria-hidden="true" key={`empty-${index}`} />)}</div>
+            {hotelLightbox.lightbox}{roomLightbox.lightbox}
+            {mainImage ? <img className="hotel-detail-main-image" src={mainImage.url} alt={hotel.name} onError={() => void refreshExpiredMedia()} {...hotelLightbox.triggerProps(0)} /> : <div className="customer-detail-placeholder hotel-visual" role="img" aria-label="Hotel image not available"><span>H</span></div>}
+            <div className="hotel-detail-side-images">{sideImages.map((item) => <img key={item.media_id} src={item.url} alt={`${hotel.name} gallery`} onError={() => void refreshExpiredMedia()} {...hotelLightbox.triggerProps(gallery.indexOf(item))} />)}{Array.from({ length: 2 - sideImages.length }, (_, index) => <div className="customer-detail-placeholder hotel-visual" aria-hidden="true" key={`empty-${index}`} />)}</div>
         </div>
         <div className="hotel-detail-heading"><div><p className="eyebrow">HOTEL{hotelCity ? ` · ${hotelCity}` : ""}</p><h1>{hotel.name}</h1><p>📍 {hotel.address}</p>{hotel.contact_number && <p>{hotel.contact_number}{hotel.email ? ` · ${hotel.email}` : ""}</p>}</div></div>
-        {paymentSuccess && <div className="alert success customer-alert" role="status">Payment successful (mock). Booking pending approval.</div>}
+        {paymentSuccess && <SuccessMessage className="customer-alert">Payment successful (mock). Booking pending approval.</SuccessMessage>}
         {hotel.description && <p className="hotel-detail-description">{hotel.description}</p>}
         {amenitiesError ? <div className="customer-form-note" role="status">Hotel amenities are unavailable.</div> : amenities.length > 0 && <div className="hotel-detail-tags" aria-label="Hotel amenities">{amenities.map((amenity) => <span key={amenity.amenity_id}>{amenity.name}</span>)}</div>}
         <section className="hotel-rooms-section">
@@ -244,7 +252,7 @@ export function HotelDetails() {
                     <h2 id="hotel-booking-title">Book a Room</h2>
                     <p className="booking-modal-subtitle">{hotel.name} · {hotel.address}</p>
                     {selectedRoom && <div className="booking-room-preview">
-                        {primaryMedia(roomMedia[selectedRoom.room_id] ?? []) ? <img src={primaryMedia(roomMedia[selectedRoom.room_id] ?? [])!.url} alt={selectedRoom.room_type} onError={() => void refreshExpiredRoomMedia(selectedRoom.room_id)} /> : <div className="customer-room-placeholder booking-room-preview-fallback" aria-hidden="true">{selectedRoom.room_type.slice(0, 1)}</div>}
+                        {selectedRoomPrimary ? <img src={selectedRoomPrimary.url} alt={selectedRoom.room_type} onError={() => void refreshExpiredRoomMedia(selectedRoom.room_id)} {...roomLightbox.triggerProps(0)} /> : <div className="customer-room-placeholder booking-room-preview-fallback" aria-hidden="true">{selectedRoom.room_type.slice(0, 1)}</div>}
                         <div><h3>{selectedRoom.room_type}</h3><p>Room {selectedRoom.room_number}</p><strong>₱{Number(selectedRoom.price_per_night).toLocaleString("en-PH")} / night</strong></div>
                     </div>}
                     {selectedRoom && <RoomAmenityChips amenities={roomAmenities[selectedRoom.room_id] ?? []} />}

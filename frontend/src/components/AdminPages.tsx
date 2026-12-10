@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiGet, apiPatch } from "../api";
 import { dashboardReservationReportPath, formatOccupancyRate } from "../adminBookings";
 import { useAuth } from "../auth";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 type RoomOccupancyReport = {
     totalRooms: number;
@@ -112,7 +113,7 @@ export function AdminDashboard() {
             <span className="staff-dashboard-badge">{user?.role?.role_name ?? "Staff"}</span>
         </div>
         {error && <div className="alert error" role="alert">{error}</div>}
-        {loading && <p role="status">Loading dashboard…</p>}
+        {loading && <LoadingIndicator label="Loading dashboard…" />}
         <div className={`admin-stat-grid${isAdmin ? "" : " staff-view"}`}>
             {cards.map(card => <article className="admin-stat-card" key={card.label}>
                 <p>{card.label}</p>
@@ -176,7 +177,7 @@ export function AdminNotifications() {
                     {saving ? "Marking as read…" : "Mark displayed as read"}
                 </button>
             </div>
-            {loading ? <div className="admin-empty" role="status">Loading notifications…</div> : items.length ? <div className="profile-activity-list">
+            {loading ? <div className="admin-empty"><LoadingIndicator label="Loading notifications…" /></div> : items.length ? <div className="profile-activity-list">
                 {items.map(item => <article key={item.notification_id}>
                     <span className="profile-activity-icon">N</span>
                     <div>

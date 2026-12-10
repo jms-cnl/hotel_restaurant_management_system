@@ -4,6 +4,8 @@ import { refreshMediaOnce } from "../customerData";
 import { mediaImageOrFallback } from "../mediaDisplay";
 import { MEDIA_ACCEPT, prepareMediaUploads, uploadMediaSequentially, type MediaUploadResult, type SkippedMedia } from "../mediaUploads";
 import type { Media } from "../types";
+import { SuccessMessage } from "./SuccessMessage";
+import { useLightbox } from "./ImageLightbox";
 
 type MediaEntityType = "hotel" | "restaurant" | "room" | "table";
 type UploadSummary = MediaUploadResult & { skipped: SkippedMedia[] };
@@ -22,6 +24,8 @@ export function MediaManager({ entityType, entityId, manager }: { entityType: Me
     const endpoint = `/media/${entityType}/${entityId}`;
     const endpointRef = useRef(endpoint);
     endpointRef.current = endpoint;
+    const lightboxImages = items.filter((media) => !failedMediaIds.has(media.media_id) && media.url);
+    const { triggerProps, lightbox } = useLightbox(lightboxImages.map((media) => ({ src: media.url, alt: `${media.image_type} media` })));
 
     const load = async () => {
         try {
@@ -107,11 +111,12 @@ export function MediaManager({ entityType, entityId, manager }: { entityType: Me
     };
 
     return <div className="media-manager">
+        {lightbox}
         <h3>Images</h3>
         {error && <div className="alert error">{error}</div>}
-        {message && <div className="alert success">{message}</div>}
+        {message && <SuccessMessage>{message}</SuccessMessage>}
         {items.length ? <div className="media-grid">{items.map((media) => <div className="media-item" key={media.media_id}>
-            {mediaImageOrFallback(failedMediaIds.has(media.media_id) ? "" : media.url, url => <img src={url} alt={`${media.image_type} media`} onError={() => void refreshExpiredUrl(media.media_id)} />, <span role="img" aria-label="Image unavailable">Image unavailable</span>)}
+            {mediaImageOrFallback(failedMediaIds.has(media.media_id) ? "" : media.url, url => <img src={url} alt={`${media.image_type} media`} onError={() => void refreshExpiredUrl(media.media_id)} {...triggerProps(lightboxImages.indexOf(media))} />, <span role="img" aria-label="Image unavailable">Image unavailable</span>)}
             <div><strong>{media.is_primary ? "Primary image" : "Image"}</strong><span>Order: {media.display_order}</span></div>
             {manager && <div className="media-actions">
                 <button type="button" onClick={() => void primary(media.media_id)} disabled={media.is_primary}>Set primary</button>
@@ -131,7 +136,7 @@ export function MediaManager({ entityType, entityId, manager }: { entityType: Me
             <input ref={fileInput} type="file" accept={MEDIA_ACCEPT} multiple hidden tabIndex={-1} onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; void uploadFiles(files); }} />
         </div>}
         {summary && <div className="media-upload-summary" role="status">
-            {summary.uploaded > 0 && <div className="alert success">{summary.uploaded} {summary.uploaded === 1 ? "image" : "images"} uploaded</div>}
+            {summary.uploaded > 0 && <SuccessMessage>{summary.uploaded} {summary.uploaded === 1 ? "image" : "images"} uploaded</SuccessMessage>}
             {summary.failed.length > 0 && <div className="alert error">Not uploaded:<ul>{summary.failed.map((item) => <li key={item.name}>{item.name}: {item.message}</li>)}</ul></div>}
             {summary.skipped.length > 0 && <div className="alert error">Skipped:<ul>{summary.skipped.map((item) => <li key={item.name}>{item.name}: {item.reason}</li>)}</ul></div>}
         </div>}

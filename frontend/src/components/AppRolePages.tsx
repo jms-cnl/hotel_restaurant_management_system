@@ -8,6 +8,7 @@ import { SessionWarning } from "./SessionWarning";
 import { AdminDashboard } from "./AdminPages";
 import { CustomerHome } from "./CustomerHome";
 import { StaffDashboardPage } from "./StaffDashboardPage";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 export const dashboardForUser = (user: User | null) =>
     isAdmin(user) ? <AdminDashboard /> : <StaffDashboardPage user={user} />;
@@ -35,6 +36,6 @@ export function LandingRedirect() {
 
 export function PublicCustomerRoute({ children, managerContent }: { children: ReactNode; managerContent: ReactNode }) {
     const { user, loading, sessionWarning } = useAuth();
-    if (loading) return <main className="center customer-app">Loading session...</main>;
+    if (loading) return <main className="center customer-app"><LoadingIndicator label="Loading session…" /></main>;
     return isManager(user) ? <>{managerContent}</> : <CustomerLayout>{user && sessionWarning && <SessionWarning />}{children}</CustomerLayout>;
 }

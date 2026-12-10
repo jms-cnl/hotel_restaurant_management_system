@@ -56,7 +56,7 @@ test("unexpected amenity failures show a safe message", async () => {
 
 test("amenity details render loading, names, empty, and error states accessibly", () => {
     const render = (state: object) => renderToStaticMarkup(createElement(amenityView.InventoryAmenityDetails, { state }));
-    assert.match(render({ loading: true, amenities: [], error: "" }), /role="status"[^>]*>Loading amenities/);
+    assert.match(render({ loading: true, amenities: [], error: "" }), /role="status"[^>]*aria-label="Loading amenities…"[\s\S]*Loading amenities…/);
     assert.match(render({ loading: false, amenities: [{ amenity_id: 1, name: "Wi-Fi" }], error: "" }), /Wi-Fi/);
     assert.match(render({ loading: false, amenities: [], error: "" }), /No amenities/);
     assert.match(render({ loading: false, amenities: [], error: "These table amenities are only available to assigned staff." }), /role="alert"[^>]*>These table amenities are only available to assigned staff/);

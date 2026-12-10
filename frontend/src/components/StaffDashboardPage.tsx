@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiGet } from "../api";
 import { AvailabilityCard, RoomAvailabilityCard, TableAvailabilityCard } from "../staffDashboard";
 import { Reservation, Room, RestaurantTable, User } from "../types";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 type DashboardData = { rooms: number };
 type OccupancyReport = { totalRooms: number; occupiedRooms: number; occupancyRate: number };
@@ -60,7 +61,7 @@ export function StaffDashboardPage({ user }: { user: User | null }) {
             </div>
             <span className="staff-dashboard-badge">{user?.role?.role_name ?? "Staff"}</span>
         </div>
-        {loading && <p role="status">Loading dashboard…</p>}
+        {loading && <LoadingIndicator label="Loading dashboard…" />}
         <div className="staff-dashboard-stats">
             <article className="staff-dashboard-stat">
                 <p>HOTEL BOOKINGS</p>

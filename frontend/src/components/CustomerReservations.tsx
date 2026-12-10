@@ -7,6 +7,8 @@ import { formatReservationTime } from "../bookingTime";
 import { activateCombinedBookingTag, getCombinedBookingTargetId } from "../customerReservationNavigation";
 import { PaymentPill } from "./PaymentPill";
 import type { CombinedBooking, Reservation, RestaurantTable, Room } from "../types";
+import { LoadingIndicator } from "./LoadingIndicator";
+import { SuccessMessage } from "./SuccessMessage";
 
 const statusClass = (status: string) => status.toLowerCase().replaceAll(" ", "-");
 export function CombinedDiningTime({ startTime, endTime }: { startTime?: string | null; endTime?: string | null }) {
@@ -136,14 +138,14 @@ export function CustomerReservations() {
         {combinedError && <div className="alert error customer-alert" role="alert">Combined bookings unavailable: {combinedError}</div>}
         {venueErrors.rooms && <div className="alert error customer-alert" role="alert">{venueErrors.rooms}</div>}
         {venueErrors.tables && <div className="alert error customer-alert" role="alert">{venueErrors.tables}</div>}
-        {message && <div className="alert success customer-alert" role="status">{message}</div>}
+        {message && <SuccessMessage className="customer-alert">{message}</SuccessMessage>}
         <div className="reservation-toolbar">
             <div className="reservation-tabs" role="group" aria-label="Filter reservation type">
                 {[ ["HOTEL", "Hotel"], ["RESTAURANT", "Dining"], ["COMBINED", "Combined"] ].map(([value, label]) => <button key={value} type="button" className={category === value ? "active" : ""} onClick={() => setCategory(value)}>{label}</button>)}
             </div>
             <select aria-label="Filter by reservation status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All Statuses</option>{["Pending", "Confirmed", "Cancelled", "Rejected", "Completed"].map((value) => <option key={value} value={value}>{value}</option>)}</select>
         </div>
-        {loading ? <div className="reservations-empty-state"><p>Loading your reservations…</p></div> : category === "COMBINED" ? visibleCombined.length ? <div className="reservation-list">
+        {loading ? <div className="reservations-empty-state"><LoadingIndicator label="Loading your reservations…" /></div> : category === "COMBINED" ? visibleCombined.length ? <div className="reservation-list">
             {visibleCombined.map((booking) => {
                 const hotelReservation = booking.reservation?.find((reservation) => reservation.reservation_type === "HOTEL");
                 const diningReservation = booking.reservation?.find((reservation) => reservation.reservation_type === "RESTAURANT");

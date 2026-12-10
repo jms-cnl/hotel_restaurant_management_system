@@ -3,6 +3,7 @@ import { apiGet, apiPut } from "../api";
 import type { Hotel } from "../types";
 import { MediaManager } from "./MediaManager";
 import { PropertySettingsForm, type PropertySettingsValues } from "./PropertySettingsForm";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 type LoadedPropertySettingsProps = { hotel: Hotel; onSave: (values: PropertySettingsValues) => void; saving: boolean; error: string; notice: string };
 
@@ -50,7 +51,7 @@ export function AdminPropertySettingsPage() {
         }
     };
 
-    if (loading) return <section className="admin-crud-page"><p role="status">Loading property settings…</p></section>;
+    if (loading) return <section className="admin-crud-page"><LoadingIndicator label="Loading property settings…" /></section>;
     if (!hotel) return <section className="admin-crud-page"><div className="admin-crud-form-error" role="alert">{error || "The hotel could not be loaded."}</div></section>;
     return <LoadedPropertySettings hotel={hotel} onSave={values => void save(values)} saving={saving} error={error} notice={notice} />;
 }

@@ -31,5 +31,5 @@ test("Rooms to Tables changes the keyed ResourcePage identity", () => {
 
 test("auth-loading render uses the dark customer theme", () => {
     const markup = renderAt("/tables", null, true);
-    assert.match(markup, /<main class="center customer-app">Loading session/);
+    assert.match(markup, /<main class="center customer-app"><span class="loading-indicator" role="status"[^>]*aria-label="Loading session…"/);
 });

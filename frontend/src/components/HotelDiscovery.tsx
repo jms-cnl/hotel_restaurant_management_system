@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { apiGet } from "../api";
 import type { Hotel } from "../types";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 export function HotelDiscovery() {
     const [hotels, setHotels] = useState<Hotel[]>([]);
@@ -22,7 +23,7 @@ export function HotelDiscovery() {
         <section className="hero customer-hero compact-hero">
             <p className="eyebrow">MAISON VALMENT</p>
             <h1>Stay with us</h1>
-            {loading ? <p className="hero-description">Loading hotel details…</p> : error
+            {loading ? <LoadingIndicator className="hero-description" label="Loading hotel details…" /> : error
                 ? <div className="alert error customer-alert" role="alert">{error}</div>
                 : <p className="hero-description">Maison Valment is not available right now. Please check back later.</p>}
         </section>

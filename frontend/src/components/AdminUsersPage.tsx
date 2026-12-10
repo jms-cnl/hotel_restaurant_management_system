@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "../api";
 import { canChangeUserRole, confirmRoleChange, staffUsers, type AdminManagementUser } from "../adminManagement";
 import { useAuth } from "../auth";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 type RestaurantRecord = { restaurant_id: number; name: string };
 type StaffAssignment = {
@@ -120,8 +121,8 @@ export function AdminUsersPage() {
         <div className="admin-crud-panel">
             <div className="admin-crud-section-heading"><div><h2>Users</h2><p>Review accounts and update Staff or Customer roles.</p></div></div>
             <AdminPanelFeedback label="Users messages" error={error} notice={notice} />
-            <div className="admin-crud-table-wrap">
-                {loading ? <div className="admin-crud-empty" role="status"><h3>Loading users…</h3></div> : users.length === 0 ? <div className="admin-crud-empty"><h3>No users found</h3></div> : <table className="admin-crud-table">
+            <div className="admin-crud-table-wrap data-table-wrap">
+                {loading ? <div className="admin-crud-empty"><LoadingIndicator label="Loading users…" /></div> : users.length === 0 ? <div className="admin-crud-empty"><h3>No users found</h3></div> : <table className="admin-crud-table data-table">
                     <thead><tr><th>User</th><th>Email</th><th>Role</th></tr></thead>
                     <tbody>{users.map((item) => <tr key={item.user_id}>
                         <td>{fullName(item.first_name, item.last_name) || "—"}</td>
@@ -140,8 +141,8 @@ export function AdminUsersPage() {
                 <label>Restaurant<select required value={restaurantId} onChange={(event) => setRestaurantId(event.target.value)} disabled={loading || assignmentSaving || roleSavingId !== null || assignmentDeletingKey !== null}><option value="">Select restaurant</option>{restaurants.map((item) => <option key={item.restaurant_id} value={item.restaurant_id}>{item.name}</option>)}</select></label>
                 <button className="admin-crud-add" type="submit" disabled={loading || assignmentSaving || roleSavingId !== null || assignmentDeletingKey !== null || staff.length === 0 || restaurants.length === 0}>{assignmentSaving ? "Assigning…" : "Assign Staff"}</button>
             </form>
-            <div className="admin-crud-table-wrap">
-                {loading ? <div className="admin-crud-empty" role="status"><h3>Loading assignments…</h3></div> : assignments.length === 0 ? <div className="admin-crud-empty"><h3>No assignments found</h3><p>Choose a Staff user and restaurant to create an assignment.</p></div> : <table className="admin-crud-table">
+            <div className="admin-crud-table-wrap data-table-wrap">
+                {loading ? <div className="admin-crud-empty"><LoadingIndicator label="Loading assignments…" /></div> : assignments.length === 0 ? <div className="admin-crud-empty"><h3>No assignments found</h3><p>Choose a Staff user and restaurant to create an assignment.</p></div> : <table className="admin-crud-table data-table">
                     <thead><tr><th>Staff</th><th>Email</th><th>Restaurant</th><th className="admin-crud-actions-heading">Actions</th></tr></thead>
                     <tbody>{assignments.map((assignment) => {
                         const key = `${assignment.user_id}:${assignment.restaurant_id}`;

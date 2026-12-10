@@ -12,6 +12,8 @@ import { PaymentPill } from "./PaymentPill";
 import { useDirtyForm } from "../dirtyForm";
 import { canContinue, createAvailabilityChecker, emptyAvailability, resolveAvailability, type AvailabilityState, type AvailabilityResult } from "../combinedAvailability";
 import type { CombinedBooking, RestaurantTable, Room, User } from "../types";
+import { LoadingIndicator } from "./LoadingIndicator";
+import { SuccessMessage } from "./SuccessMessage";
 
 const initialForm: CombinedWizardForm = { roomId: "", checkIn: "", checkOut: "", tableId: "", date: "", startTime: "", endTime: "" };
 
@@ -124,9 +126,9 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
         {error && <div className="alert error customer-alert" role="alert">{error}</div>}
         {availability.loading && <p role="status">Checking availability…</p>}{availability.error && <p className="customer-form-note" role="status">{availability.error}</p>}{selectionMessage && <p className="customer-form-note" role="status">{selectionMessage}</p>}
         {optionsError && <div className="alert error customer-alert" role="alert">{optionsError}. Your existing combined bookings are still shown.</div>}
-        {message && <div className="alert success customer-alert" role="status">{message}</div>}
+        {message && <SuccessMessage className="customer-alert">{message}</SuccessMessage>}
         <div className="combined-booking-list">
-            {loading ? <div className="customer-empty-state">Loading combined bookings…</div> : items.length ? items.map((item) => <article className="booking-item combined-booking-card" key={item.combined_booking_id}>
+            {loading ? <div className="customer-empty-state"><LoadingIndicator label="Loading combined bookings…" /></div> : items.length ? items.map((item) => <article className="booking-item combined-booking-card" key={item.combined_booking_id}>
                 <p className="eyebrow">COMBINED BOOKING · #{item.combined_booking_id}</p><h2>{item.reservation?.length ?? 0} reservation items</h2><p>Status: <strong>{item.status}</strong></p><small>Requested {item.created_at ? new Date(item.created_at).toLocaleString() : ""}</small>
                 <PaymentPill status={item.payment_status} reference={item.payment_reference} showReference />
                 {item.reservation?.map((reservation) => <div className="combined-booking-child" key={reservation.reservation_id}><span>{reservation.reservation_type === "HOTEL" ? "Hotel stay" : "Restaurant table"}</span>{reservation.reservation_type === "HOTEL" ? <strong>{`${reservation.check_in_date ?? ""} – ${reservation.check_out_date ?? ""}`}</strong> : <CombinedBookingDiningTime date={reservation.reservation_date} startTime={reservation.start_time} endTime={reservation.end_time} />}<span className={`reservation-status ${reservation.status.toLowerCase()}`}>{reservation.status}</span></div>)}
