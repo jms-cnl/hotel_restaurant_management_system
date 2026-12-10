@@ -89,16 +89,17 @@ function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
         <AuthCollage />
         <form className="auth-card" onSubmit={submit}>
         <Link to="/login" className="auth-brand" aria-label={`${BRAND_NAME} home`}><BrandLogo size={44} /></Link>
-        <p className="auth-eyebrow">{registerMode ? "START YOUR NEXT GETAWAY" : "WELCOME BACK"}</p>
+        <p className="auth-eyebrow">{registerMode ? "JOIN MAISON VALMENT" : "GUEST ACCESS"}</p>
         <h1>{registerMode ? "Create your account" : "Log in"}</h1>
-        <p className="auth-description">{registerMode ? "Create an account to manage reservations." : "Access your reservations and account."}</p>
+        <p className="auth-description">{registerMode ? "Book rooms and tables, and keep every stay in one place." : "Access your reservations and account."}</p>
         {error && <div className="alert error" role="alert">{error}</div>}
         <div className="auth-form">
-            {registerMode && <><label>First name<input autoComplete="given-name" required value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} /></label><label>Last name<input autoComplete="family-name" required value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} /></label><label>Phone<input autoComplete="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label></>}
+            {registerMode && <><div className="auth-name-row"><label>First name<input autoComplete="given-name" required value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} /></label><label>Last name<input autoComplete="family-name" required value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} /></label></div><label>Phone<input autoComplete="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label></>}
             <label>Email address<input type="email" autoComplete="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></label>
-            <label>Password<input type="password" autoComplete={registerMode ? "new-password" : "current-password"} required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} /></label>
+            {registerMode
+                ? <label>Password<input type="password" autoComplete="new-password" required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} /></label>
+                : <div className="auth-password-field"><div className="auth-label-row"><label htmlFor="login-password">Password</label><Link to="/forgot-password" className="auth-forgot-link">Forgot password?</Link></div><input id="login-password" type="password" autoComplete="current-password" required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} /></div>}
             {registerMode && <PasswordRequirements password={form.password} />}
-            {!registerMode && <Link to="/forgot-password" className="auth-home-link">Forgot password?</Link>}
             <button className="auth-button" type="submit">{registerMode ? "Create account" : "Log in"}</button>
             <p className="auth-switch">{registerMode ? "Already have an account? " : "Don't have an account? "}<Link to={registerMode ? "/login" : "/register"}>{registerMode ? "Log in" : "Sign up"}</Link></p>
         </div>

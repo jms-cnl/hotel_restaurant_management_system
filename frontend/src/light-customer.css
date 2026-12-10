@@ -391,6 +391,13 @@ html[data-theme="light"] .customer-profile-page .profile-notice[role="status"] {
 /* H95: Login / Sign up split card */
 html[data-theme="light"] .customer-auth-page .auth-split { background-color: var(--light-surface); border-color: var(--light-border); box-shadow: 0 24px 64px var(--light-overlay); }
 html[data-theme="light"] .customer-auth-page .auth-split > .auth-card { background-color: transparent; border-color: transparent; box-shadow: none; }
+
+/* H99: forgot link beside the Password label, live password rules */
+html[data-theme="light"] .customer-auth-page .auth-forgot-link { color: var(--light-accent); }
+html[data-theme="light"] .customer-auth-page .auth-forgot-link:focus-visible { outline-color: var(--light-accent); }
+html[data-theme="light"] .customer-auth-page .requirement-idle { color: var(--light-text-muted); }
+html[data-theme="light"] .customer-auth-page .requirement-missing { color: var(--light-warning-text); }
+html[data-theme="light"] .customer-auth-page .requirement-met { color: var(--light-success-text); }
 html[data-theme="light"] .auth-collage-tile { background-color: var(--light-surface-2); }
 html[data-theme="light"] .auth-collage-stat.gold { color: var(--light-text); background-color: var(--light-accent-bg); }
 html[data-theme="light"] .auth-collage-stat.gold strong { color: var(--light-accent); }

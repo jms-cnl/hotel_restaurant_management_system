@@ -1,5 +1,5 @@
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap');
 
 /* =========================================
    GLOBAL STYLES
@@ -3019,7 +3019,19 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
 .customer-auth-page .auth-split .auth-card h1,
 .customer-auth-page .auth-split .auth-description { text-align: center; }
 .customer-auth-page .auth-split .auth-form { margin-bottom: auto; }
-.customer-auth-page .auth-split .auth-home-link { justify-self: end; align-self: flex-end; }
+
+/* H99: auth card polish (forgot link beside the Password label, serif description, name row, live password rules) */
+.customer-auth-page .auth-description { font-family: var(--font-family-display); font-style: italic; font-size: 1.08rem; }
+.customer-auth-page .auth-password-field { display: grid; gap: 7px; }
+.customer-auth-page .auth-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.customer-auth-page .auth-forgot-link { color: #e4bd70; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); text-decoration: none; white-space: nowrap; }
+.customer-auth-page .auth-forgot-link:hover { text-decoration: underline; }
+.customer-auth-page .auth-forgot-link:focus-visible { outline: 2px solid #e4bd70; outline-offset: 3px; }
+.customer-auth-page .auth-name-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.customer-auth-page .requirement-idle { color: #c1c8d4; }
+.customer-auth-page .requirement-missing { color: #f6ad6b; }
+.customer-auth-page .requirement-mark { font-weight: var(--font-weight-bold); }
+@media (max-width: 520px) { .customer-auth-page .auth-name-row { grid-template-columns: minmax(0, 1fr); } }
 .customer-auth-page .auth-form > .auth-switch { margin: 10px 0 0; font-size: var(--font-size-sm); }
 
 /* H97: blurred hotel photo behind every customer auth page (image URL comes from --auth-bg) */

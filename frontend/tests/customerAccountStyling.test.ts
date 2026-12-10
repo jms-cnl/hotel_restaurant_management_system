@@ -10,7 +10,8 @@ test("login retains accessible labels, autocomplete, alert, and submit behavior"
 
     assert.match(authPage, /<CustomerAuthPage>/);
     assert.match(authPage, /<label>Email address<input type="email" autoComplete="email" required/);
-    assert.match(authPage, /<label>Password<input type="password" autoComplete=\{registerMode \? "new-password" : "current-password"\} required/);
+    assert.match(authPage, /<label>Password<input type="password" autoComplete="new-password" required/);
+    assert.match(authPage, /<label htmlFor="login-password">Password<\/label>[\s\S]*<input id="login-password" type="password" autoComplete="current-password" required/);
     assert.match(authPage, /className="alert error" role="alert"/);
     assert.match(authPage, /className="auth-button" type="submit"/);
 });
