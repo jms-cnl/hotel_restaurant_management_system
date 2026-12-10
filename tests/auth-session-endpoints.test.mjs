@@ -144,10 +144,10 @@ test("registration preserves metadata and creates an HRMS session when Supabase 
     let cookie;
     const res = { status() { return this; }, json(value) { responseBody = value; return this; }, cookie(...args) { cookie = args; return this; } };
     try {
-        await controllers.registerController({ body: { email: user.email, password: "ValidPass1!", first_name: "New", last_name: "Guest", phone: "555" } }, res);
+        await controllers.registerController({ body: { email: user.email, password: "ValidPass1!", first_name: "New", last_name: "Guest", phone: "555 0100" } }, res);
     } finally { globalThis.fetch = originalFetch; }
     const signup = calls.find(({ url }) => url.pathname === "/auth/v1/signup");
-    assert.deepEqual(signup.payload.data, { first_name: "New", last_name: "Guest", phone: "555" });
+    assert.deepEqual(signup.payload.data, { first_name: "New", last_name: "Guest", phone: "555 0100" });
     assert.equal(cookie[0], "hrm_session");
     assert.equal(responseBody.user.id, user.id);
     assert.equal(JSON.stringify(responseBody).includes(tokenData.access_token), false);

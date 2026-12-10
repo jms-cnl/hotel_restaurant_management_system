@@ -5,6 +5,7 @@ import { isManager, role } from "../appAccess";
 import { deriveCustomerProfileStats } from "../customerProfile";
 import { countCustomerBookingStats, countUpcomingBookings, getTodayInManila } from "../reservationStats";
 import { passwordErrors } from "../passwordPolicy";
+import { isValidPhone, PHONE_ERROR_MESSAGE } from "../phonePolicy";
 import { type CombinedBooking, type Reservation } from "../types";
 import { useDirtyForm } from "../dirtyForm";
 import { PasswordRequirements } from "./PasswordRequirements";
@@ -97,7 +98,7 @@ export function Profile() {
         ? countCustomerBookingStats(customerReservations, customerCombinedBookings)
         : null;
     const profileStats = deriveCustomerProfileStats(customerReservations, profileBookingCounts, profileUpcomingCount);
-    const submit = async (event: FormEvent) => { event.preventDefault(); setError(""); try { await updateProfile(form); setMessage("Profile updated"); setEditingProfile(false); profileDirty.reset(false); } catch (e) { setError(e instanceof Error ? e.message : "Update failed"); } };
+    const submit = async (event: FormEvent) => { event.preventDefault(); setError(""); if (!isValidPhone(form.phone)) { setError(PHONE_ERROR_MESSAGE); return; } try { await updateProfile(form); setMessage("Profile updated"); setEditingProfile(false); profileDirty.reset(false); } catch (e) { setError(e instanceof Error ? e.message : "Update failed"); } };
     const changePassword = async (event: FormEvent) => { event.preventDefault(); setError(""); setMessage(""); if (passwordErrors(passwordForm.next).length) { setError(`Password does not meet the requirements: ${passwordErrors(passwordForm.next).join(", ")}`); return; } if (passwordForm.next !== passwordForm.confirm) { setError("Password confirmation does not match"); return; } try { const result = await apiPost<{ message: string }>("/auth/change-password", { current_password: passwordForm.current, new_password: passwordForm.next }); setMessage(result.message); clearPasswordForm(); } catch (e) { setError(e instanceof Error ? e.message : "Password change failed"); } };
     const changeCustomerPassword = async (event: FormEvent) => { event.preventDefault(); setError(""); setMessage(""); if (passwordErrors(passwordForm.next).length) { setError(`Password does not meet the requirements: ${passwordErrors(passwordForm.next).join(", ")}`); return; } if (passwordForm.next !== passwordForm.confirm) { setError("Password confirmation does not match"); return; } try { const result = await customerPasswordRequest(); setMessage(result.message); clearPasswordForm(); } catch (e) { setError(e instanceof Error ? e.message : "Password change failed"); } };
     if (manager) return <main className="customer-profile-page">
@@ -120,7 +121,7 @@ export function Profile() {
                     <label>First Name<input value={form.first_name} onChange={event => setForm({ ...form, first_name: event.target.value })} required /></label>
                     <label>Last Name<input value={form.last_name} onChange={event => setForm({ ...form, last_name: event.target.value })} required /></label>
                     <label>Email Address<input type="email" value={user?.email ?? ""} disabled /></label>
-                    <label>Phone Number<input value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value })} /></label>
+                    <label>Phone Number<input type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value })} /></label>
                     <button type="submit" className="profile-primary-button">Save Changes</button>
                 </form> : <div className="profile-information-grid">
                     <div><span>Full Name</span><p>{`${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim()}</p></div>
@@ -174,7 +175,7 @@ export function Profile() {
                     <label>First Name<input value={form.first_name} onChange={event => setForm({ ...form, first_name: event.target.value })} required /></label>
                     <label>Last Name<input value={form.last_name} onChange={event => setForm({ ...form, last_name: event.target.value })} required /></label>
                     <label>Email Address<input type="email" value={user?.email ?? ""} disabled /></label>
-                    <label>Phone Number<input value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value })} /></label>
+                    <label>Phone Number<input type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value })} /></label>
                     <button type="submit" className="profile-primary-button">Save Changes</button>
                 </form> : <div className="profile-information-grid">
                     <div><span>Full Name</span><p>{`${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim()}</p></div>
