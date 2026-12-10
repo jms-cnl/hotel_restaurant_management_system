@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getTodayInManila, countCustomerBookingStats, countUpcomingBookings } from "../src/reservationStats.ts";
+import { getTodayInManila, countCustomerBookingStats, countUpcomingBookings, canCompleteReservation } from "../src/reservationStats.ts";
 import type { CombinedBooking, Reservation } from "../src/types.ts";
 
 const reservation = (overrides: Partial<Reservation>): Reservation => ({
@@ -29,6 +29,18 @@ test("today is included and past reservation dates are excluded", () => {
 
 test("Manila today follows the Manila calendar across a UTC date boundary", () => {
     assert.equal(getTodayInManila(new Date("2026-11-27T17:00:00.000Z")), "2026-11-28");
+});
+
+test("completion eligibility uses Manila date and time for Hotel, Dining, and combined bookings", () => {
+    const hotel = { reservation_type: "HOTEL", check_out_date: "2026-12-20" };
+    const dining = { reservation_type: "RESTAURANT", reservation_date: "2026-12-20", end_time: "18:00:00" };
+    const combined = { reservation: [hotel, dining] };
+    assert.equal(canCompleteReservation(hotel, new Date("2026-12-19T15:59:00.000Z")), false);
+    assert.equal(canCompleteReservation(hotel, new Date("2026-12-19T16:00:00.000Z")), true);
+    assert.equal(canCompleteReservation(dining, new Date("2026-12-20T09:59:00.000Z")), false);
+    assert.equal(canCompleteReservation(dining, new Date("2026-12-20T10:00:00.000Z")), true);
+    assert.equal(canCompleteReservation(combined, new Date("2026-12-20T09:59:00.000Z")), false);
+    assert.equal(canCompleteReservation(combined, new Date("2026-12-20T10:00:00.000Z")), true);
 });
 
 test("hotel and dining stats count standalone reservations and matching combined children", () => {

@@ -117,3 +117,73 @@ test("combined status RPC maps SQLSTATE errors to the same HTTP statuses", async
         globalThis.fetch = originalFetch;
     }
 });
+
+const completionNow = (value) => new Date(value);
+const withCompletionFetch = async ({ reservation, combined, rpcError }, run) => {
+    const originalFetch = globalThis.fetch;
+    const calls = [];
+    globalThis.fetch = async (input, init = {}) => {
+        const url = new URL(String(input));
+        const method = String(init.method ?? "GET").toUpperCase();
+        calls.push({ url, method });
+        if (url.pathname.endsWith("/rpc/change_reservation_status_with_history")) {
+            return rpcError ? jsonResponse({ code: "22023", message: "Invalid reservation status transition" }, 400) : jsonResponse({ reservation_id: 31, user_id: "owner-1", status: "Completed" });
+        }
+        if (url.pathname.endsWith("/rpc/change_combined_booking_status_with_history")) {
+            return rpcError ? jsonResponse({ code: "22023", message: "Invalid reservation status transition" }, 400) : jsonResponse({ combined_booking: { combined_booking_id: 50, status: "Completed" }, reservations: [{ reservation_id: 61, user_id: "owner-1" }, { reservation_id: 62, user_id: "owner-1" }] });
+        }
+        if (url.pathname.endsWith("/reservation")) return jsonResponse(reservation);
+        if (url.pathname.endsWith("/combined_booking")) return jsonResponse(combined);
+        if (url.pathname.endsWith("/notification")) return new Response(null, { status: 201 });
+        throw new Error(`Unexpected ${method} ${url.pathname}`);
+    };
+    try { await run(calls); } finally { globalThis.fetch = originalFetch; }
+};
+
+test("hotel completion is blocked before Manila checkout and allowed on or after checkout", async () => {
+    const reservation = { reservation_id: 31, user_id: "owner-1", status: "Confirmed", reservation_type: "HOTEL", check_out_date: "2026-12-20" };
+    await withCompletionFetch({ reservation }, async (calls) => {
+        await assert.rejects(changeReservationStatus(31, { status: "Completed" }, "staff-1", completionNow("2026-12-19T15:59:00.000Z")), (error) => error.statusCode === 400 && error.message === "Reservation can only be completed after it ends.");
+        assert.equal(calls.some(({ url }) => url.pathname.endsWith("/rpc/change_reservation_status_with_history")), false);
+    });
+    for (const now of ["2026-12-19T16:00:00.000Z", "2026-12-20T16:00:00.000Z"]) {
+        await withCompletionFetch({ reservation }, async (calls) => {
+            await changeReservationStatus(31, { status: "Completed" }, "staff-1", completionNow(now));
+            assert.equal(calls.some(({ url }) => url.pathname.endsWith("/rpc/change_reservation_status_with_history")), true);
+        });
+    }
+});
+
+test("restaurant completion checks the end time in Manila", async () => {
+    const reservation = { reservation_id: 31, user_id: "owner-1", status: "Confirmed", reservation_type: "RESTAURANT", reservation_date: "2026-12-20", end_time: "18:00:00" };
+    await withCompletionFetch({ reservation }, async (calls) => {
+        await assert.rejects(changeReservationStatus(31, { status: "Completed" }, "staff-1", completionNow("2026-12-20T09:59:00.000Z")), (error) => error.statusCode === 400 && error.message === "Reservation can only be completed after it ends.");
+        assert.equal(calls.some(({ url }) => url.pathname.endsWith("/rpc/change_reservation_status_with_history")), false);
+    });
+    await withCompletionFetch({ reservation }, async (calls) => {
+        await changeReservationStatus(31, { status: "Completed" }, "staff-1", completionNow("2026-12-20T10:00:00.000Z"));
+        assert.equal(calls.some(({ url }) => url.pathname.endsWith("/rpc/change_reservation_status_with_history")), true);
+    });
+});
+
+test("combined completion requires both hotel and dining children to have ended", async () => {
+    const combined = { combined_booking_id: 50, status: "Confirmed", reservation: [
+        { reservation_id: 61, status: "Confirmed", reservation_type: "HOTEL", check_out_date: "2026-12-20" },
+        { reservation_id: 62, status: "Confirmed", reservation_type: "RESTAURANT", reservation_date: "2026-12-20", end_time: "18:00:00" },
+    ] };
+    await withCompletionFetch({ combined }, async (calls) => {
+        await assert.rejects(changeCombinedBookingStatus(50, { status: "Completed" }, "staff-1", completionNow("2026-12-20T09:59:00.000Z")), (error) => error.statusCode === 400 && error.message === "Combined booking can only be completed after both reservations end.");
+        assert.equal(calls.some(({ url }) => url.pathname.endsWith("/rpc/change_combined_booking_status_with_history")), false);
+    });
+    await withCompletionFetch({ combined }, async (calls) => {
+        await changeCombinedBookingStatus(50, { status: "Completed" }, "staff-1", completionNow("2026-12-20T10:00:00.000Z"));
+        assert.equal(calls.some(({ url }) => url.pathname.endsWith("/rpc/change_combined_booking_status_with_history")), true);
+    });
+});
+
+test("Pending to Completed still goes through the existing transition check", async () => {
+    await withCompletionFetch({ reservation: { reservation_id: 31, user_id: "owner-1", status: "Pending", reservation_type: "HOTEL", check_out_date: "2026-12-20" }, rpcError: true }, async (calls) => {
+        await assert.rejects(changeReservationStatus(31, { status: "Completed" }, "staff-1", completionNow("2026-12-21T00:00:00.000Z")), (error) => error.statusCode === 400 && error.message === "Invalid reservation status transition");
+        assert.equal(calls.some(({ url }) => url.pathname.endsWith("/rpc/change_reservation_status_with_history")), true);
+    });
+});

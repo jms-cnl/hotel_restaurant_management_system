@@ -1,5 +1,36 @@
 import type { CombinedBooking, Reservation } from "./types";
 
+type CompletionReservation = Pick<Reservation, "reservation_type" | "check_out_date" | "reservation_date" | "end_time" | "status">;
+type CompletionBooking = { reservation?: CompletionReservation[]; status?: string };
+
+const manilaCompletionDateTime = (now: Date) => {
+    const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+    }).formatToParts(now);
+    const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "00";
+    return { date: `${part("year")}-${part("month")}-${part("day")}`, time: `${part("hour")}:${part("minute")}:${part("second")}` };
+};
+
+export const canCompleteReservation = (item: CompletionReservation | CompletionBooking, now = new Date()): boolean => {
+    if (!("reservation_type" in item)) {
+        const hotel = item.reservation?.find((child) => child.reservation_type === "HOTEL");
+        const dining = item.reservation?.find((child) => child.reservation_type === "RESTAURANT");
+        return Boolean(hotel && dining && canCompleteReservation(hotel, now) && canCompleteReservation(dining, now));
+    }
+    const current = manilaCompletionDateTime(now);
+    if (item.reservation_type === "HOTEL") return Boolean(item.check_out_date && current.date >= item.check_out_date.slice(0, 10));
+    if (item.reservation_type === "RESTAURANT" && item.reservation_date && item.end_time) {
+        const endTime = item.end_time.length === 5 ? `${item.end_time}:00` : item.end_time;
+        return current.date > item.reservation_date.slice(0, 10) ||
+            (current.date === item.reservation_date.slice(0, 10) && current.time >= endTime);
+    }
+    return false;
+};
+
+export const statusOptionsForCompletion = (item: CompletionReservation | CompletionBooking, now = new Date()) =>
+    ["Pending", "Confirmed", "Rejected", "Cancelled", ...(canCompleteReservation(item, now) || item.status === "Completed" ? ["Completed"] : [])];
+
 const isActiveStatus = (status: string) => ["pending", "confirmed"].includes(status.trim().toLowerCase());
 
 const reservationStartDate = (reservation: Reservation) => reservation.reservation_type === "HOTEL"

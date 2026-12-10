@@ -70,16 +70,33 @@ const manilaDateTimeFormatter = new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
     hourCycle: "h23"
 });
+const manilaDateTimeParts = (date: Date) => {
+    const parts = manilaDateTimeFormatter.formatToParts(date);
+    const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "00";
+    return {
+        date: `${part("year")}-${part("month")}-${part("day")}`,
+        time: `${part("hour")}:${part("minute")}:${part("second")}`
+    };
+};
 const assertReservationStartIsFuture = (date: string, time?: string) => {
-    const parts = manilaDateTimeFormatter.formatToParts(new Date());
-    const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
-    const today = `${part("year")}-${part("month")}-${part("day")}`;
-    const currentTime = `${part("hour")}:${part("minute")}:00`;
-    if (date < today || (date === today && time !== undefined && timeValue(time) <= currentTime)) {
+    const current = manilaDateTimeParts(new Date());
+    const currentTime = `${current.time.slice(0, 5)}:00`;
+    if (date < current.date || (date === current.date && time !== undefined && timeValue(time) <= currentTime)) {
         throw new ReservationError("Reservation must start in the future");
     }
+};
+
+export const hasReservationEnded = (reservation: Pick<ReservationInput, "reservation_type" | "check_out_date" | "reservation_date" | "end_time">, now = new Date()) => {
+    const current = manilaDateTimeParts(now);
+    if (reservation.reservation_type.toUpperCase() === "HOTEL") return Boolean(reservation.check_out_date && current.date >= reservation.check_out_date.slice(0, 10));
+    if (reservation.reservation_type.toUpperCase() === "RESTAURANT" && reservation.reservation_date && reservation.end_time) {
+        return current.date > reservation.reservation_date.slice(0, 10) ||
+            (current.date === reservation.reservation_date.slice(0, 10) && current.time >= timeValue(reservation.end_time));
+    }
+    return false;
 };
 
 const assertDateAndTimeRules = (reservation: ReservationInput, checkFutureStart = true) => {
@@ -257,7 +274,16 @@ export const updateReservation = async (id: number, reservation: Partial<Reserva
 
 export const deleteReservation = async (id: number, changedBy: string) => changeReservationStatus(id, { status: "Cancelled", remarks: "Reservation cancelled" }, changedBy);
 
-export const changeReservationStatus = async (id: number, payload: { status: string; remarks?: string }, changedBy: string) => {
+export const changeReservationStatus = async (id: number, payload: { status: string; remarks?: string }, changedBy: string, now = new Date()) => {
+    if (payload.status === "Completed") {
+        const { data: current, error: currentError } = await supabase.from("reservation")
+            .select("reservation_id, status, reservation_type, check_out_date, reservation_date, end_time")
+            .eq("reservation_id", id).maybeSingle();
+        if (currentError) throw currentError;
+        if (current?.status === "Confirmed" && !hasReservationEnded(current, now)) {
+            throw new ReservationError("Reservation can only be completed after it ends.");
+        }
+    }
     if (payload.status === "Cancelled") {
         const { data: current, error: currentError } = await supabase.from("reservation").select("status").eq("reservation_id", id).maybeSingle();
         if (currentError) throw currentError;

@@ -82,6 +82,27 @@ test("Staff reservation card retains its status dropdown and Cancel action", () 
     assert.match(markup, /Cancel/);
 });
 
+test("future Staff Hotel and combined status controls omit Completed", () => {
+    const futureHotel = renderToStaticMarkup(createElement(StaffReservationActions, {
+        item: { reservation_id: 44, reservation_type: "HOTEL", status: "Confirmed", check_out_date: "2026-12-20" },
+        now: new Date("2026-12-19T15:59:00.000Z"), onStatusChange: () => {}, onCancel: () => {},
+    }));
+    assert.doesNotMatch(futureHotel, /<option>Completed<\/option>/);
+    const futureCombined = renderToStaticMarkup(createElement(CombinedStaffReservationActions, {
+        item: { combined_booking_id: 45, status: "Confirmed", can_manage: true, reservation: [
+            { reservation_type: "HOTEL", check_out_date: "2026-12-20" },
+            { reservation_type: "RESTAURANT", reservation_date: "2026-12-20", end_time: "18:00:00" },
+        ] },
+        now: new Date("2026-12-20T09:59:00.000Z"), onStatusChange: () => {}, onCancel: () => {},
+    }));
+    assert.doesNotMatch(futureCombined, /<option>Completed<\/option>/);
+    const legacyCompleted = renderToStaticMarkup(createElement(StaffReservationActions, {
+        item: { reservation_id: 46, reservation_type: "HOTEL", status: "Completed", check_out_date: "2026-12-20" },
+        now: new Date("2026-12-19T15:59:00.000Z"), onStatusChange: () => {}, onCancel: () => {},
+    }));
+    assert.match(legacyCompleted, /<option (?=[^>]*selected)(?=[^>]*disabled)[^>]*>Completed<\/option>/);
+});
+
 test("combined Staff cards render view-only note without controls and keep controls when manageable", () => {
     const viewOnly = renderToStaticMarkup(createElement(CombinedStaffReservationActions, { item: { combined_booking_id: 50, status: "Pending", can_manage: false }, onStatusChange: () => {}, onCancel: () => {} }));
     assert.match(viewOnly, /Dining at another restaurant — view only/);
