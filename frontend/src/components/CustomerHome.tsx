@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiGet } from "../api";
+import { useAuth } from "../auth";
+import { loginRequiredTarget } from "../appAccess";
 import { refreshMediaOnce } from "../customerData";
 import { mediaImageOrFallback } from "../mediaDisplay";
 import { getHomeRoomBookingNavigation } from "../customerReservationNavigation";
@@ -11,6 +13,8 @@ const primaryImageUrl = (media: Media[]) => media.find((item) => item.is_primary
 
 export function CustomerHome() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const { user } = useAuth();
     const [hotel, setHotel] = useState<Hotel | null>(null);
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
     const [rooms, setRooms] = useState<Room[]>([]);
@@ -105,7 +109,7 @@ export function CustomerHome() {
                     {mediaImageOrFallback(roomImages[room.room_id], url => <img className="hotel-room-image" src={url} alt={room.room_type} onError={() => void refreshImage("room", room.room_id, (freshUrl) => setRoomImages(current => ({ ...current, [room.room_id]: freshUrl })))} />, <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>)}
                     <div className="hotel-room-info"><h3>{room.room_type}</h3><p>Room {room.room_number}</p></div>
                     <RoomAmenityChips amenities={roomAmenities[room.room_id] ?? []} limit={4} />
-                    <div className="hotel-room-booking"><span className={`hotel-room-status ${available ? "is-available" : "is-booked"}`}>{room.status}</span><strong>₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong><button type="button" className="restaurant-detail-book-button" disabled={!available} onClick={() => { const target = getHomeRoomBookingNavigation(hotel.hotel_id, room.room_id); navigate(target.pathname, { state: target.state }); }}>Book a Room</button></div>
+                    <div className="hotel-room-booking"><span className={`hotel-room-status ${available ? "is-available" : "is-booked"}`}>{room.status}</span><strong>₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong><button type="button" className="restaurant-detail-book-button" disabled={!available} onClick={() => { if (!user) { const target = loginRequiredTarget(location); navigate(target.pathname, { state: target.state }); return; } const target = getHomeRoomBookingNavigation(hotel.hotel_id, room.room_id); navigate(target.pathname, { state: target.state }); }}>Book a Room</button></div>
                 </article>;
             })}</div> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
         </section>}

@@ -47,10 +47,3 @@ test("restaurant discovery removes its location filter and directory framing", a
     assert.match(discovery, /Availability<select/);
     assert.match(discovery, /Search restaurants/);
 });
-
-test("customer catalog routes remain behind the existing Protected boundary", async () => {
-    const app = await source("../src/App.tsx");
-
-    assert.match(app, /<Route path="\*" element=\{<Protected><AppLayout>/);
-    assert.match(app, /<Route path="\/hotels" element=\{<StaffPropertyRedirect><HotelCatalogRoute \/><\/StaffPropertyRedirect>\}/);
-});

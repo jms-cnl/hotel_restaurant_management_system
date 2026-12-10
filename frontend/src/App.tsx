@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, usePa
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, bootstrapCsrfToken, clearCsrfToken, reportMeaningfulActivity } from "./api";
 import { authSession } from "./auth-session";
 import { useAuth } from "./auth";
-import { isAdmin, isManager, landingPath, role, userName } from "./appAccess";
+import { isAdmin, isManager, landingPath, loginRequiredTarget, postLoginPath, role, userName } from "./appAccess";
 import { CustomerLayout } from "./components/CustomerLayout";
 import { AdminLayout } from "./components/AdminLayout";
 import { HotelDetails } from "./components/HotelDetails";
@@ -31,7 +31,7 @@ import { CombinedBookings, Reports } from "./components/BookingDisplayPages";
 import { Page } from "./components/Page";
 import { CombinedStayWizard } from "./components/CombinedStayWizard";
 import { StaffLayout } from "./components/StaffLayout";
-import { Dashboard, Home, LandingRedirect } from "./components/AppRolePages";
+import { Dashboard, Home, LandingRedirect, PublicCustomerRoute } from "./components/AppRolePages";
 import { staffBookingRouteTarget, staffRedirectForPath } from "./staffNavigation";
 import { InventoryAmenityDetails } from "./components/InventoryAmenityDetails";
 import { formatStaffInventoryValue, loadStaffAmenities, staffInventoryFieldLabel, type StaffAmenityState } from "./staffInventory";
@@ -43,8 +43,11 @@ import { SessionWarning } from "./components/SessionWarning";
 
 function Protected({ children }: { children: ReactNode }) {
     const { user, loading } = useAuth();
+    const location = useLocation();
     if (loading) return <main className="center customer-app">Loading session...</main>;
-    return user ? <>{children}</> : <Navigate to="/login" replace />;
+    if (user) return <>{children}</>;
+    const target = loginRequiredTarget(location);
+    return <Navigate to={target.pathname} state={target.state} replace />;
 }
 
 function RoleRoute({ roles, children }: { roles: string[]; children: ReactNode }) {
@@ -74,6 +77,7 @@ function PasswordRequirements({ password }: { password: string }) {
 
 function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
     const { user, login, register } = useAuth();
+    const location = useLocation();
     const navigate = useNavigate();
     const [form, setForm] = useState({ email: "", password: "", first_name: "", last_name: "", phone: "" });
     const [error, setError] = useState("");
@@ -82,8 +86,8 @@ function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
         event.preventDefault(); setError("");
         try {
             if (registerMode && passwordErrors(form.password).length) throw new Error(`Password does not meet the requirements: ${passwordErrors(form.password).join(", ")}`);
-            if (registerMode) { await register(form); navigate("/"); }
-            else { await login(form.email, form.password); navigate("/"); }
+            if (registerMode) { await register(form); navigate(postLoginPath(location.state?.from, user)); }
+            else { await login(form.email, form.password); navigate(postLoginPath(location.state?.from, user)); }
         } catch (caught) { setError(caught instanceof Error ? caught.message : "Request failed"); }
     };
     return <main className={registerMode ? "auth-page" : "auth-page customer-auth-page"}><form className="auth-card" onSubmit={submit}>
@@ -764,5 +768,34 @@ function Profile() {
 }
 
 export function App() {
-    return <Routes><Route path="/login" element={<AuthPage />} /><Route path="/register" element={<AuthPage registerMode />} /><Route path="/forgot-password" element={<ForgotPassword />} /><Route path="/reset-password" element={<ResetPassword />} /><Route path="*" element={<Protected><AppLayout><Routes><Route path="/" element={<LandingRedirect />} /><Route path="/home" element={<Home />} /><Route path="/dashboard" element={<RoleRoute roles={["Staff", "Admin"]}><Dashboard /></RoleRoute>} /><Route path="/properties" element={<StaffPropertyRedirect><RoleRoute roles={["Admin"]}><Navigate to="/hotels" replace /></RoleRoute></StaffPropertyRedirect>} /><Route path="/hotels" element={<StaffPropertyRedirect><HotelCatalogRoute /></StaffPropertyRedirect>} /><Route path="/hotels/:hotelId" element={<StaffPropertyRedirect><PropertyDetailsRoute /></StaffPropertyRedirect>} /><Route path="/restaurants" element={<StaffPropertyRedirect><RestaurantCatalogRoute /></StaffPropertyRedirect>} /><Route path="/restaurants/:restaurantId" element={<StaffPropertyRedirect><RestaurantDetailsRoute /></StaffPropertyRedirect>} /><Route path="/rooms" element={<RoleRoute roles={["Staff", "Admin"]}><ManagerInventoryRoute kind="rooms" /></RoleRoute>} /><Route path="/tables" element={<RoleRoute roles={["Staff", "Admin"]}><ManagerInventoryRoute kind="tables" /></RoleRoute>} /><Route path="/amenities" element={<RoleRoute roles={["Admin"]}><AdminAmenitiesPage /></RoleRoute>} /><Route path="/bookings" element={<RoleRoute roles={["Admin"]}><AdminBookingsWorkspace /></RoleRoute>} /><Route path="/reservations" element={<ReservationsRoute />} /><Route path="/manage" element={<RoleRoute roles={["Staff", "Admin"]}><ManageRoute /></RoleRoute>} /><Route path="/combined-bookings" element={<CombinedBookingsRoute />} /><Route path="/reports" element={<RoleRoute roles={["Staff", "Admin"]}><Reports /></RoleRoute>} /><Route path="/users" element={<RoleRoute roles={["Admin"]}><Users /></RoleRoute>} /><Route path="/support-inbox" element={<RoleRoute roles={["Admin"]}><AdminSupportInbox /></RoleRoute>} /><Route path="/notifications" element={<Notifications />} /><Route path="/profile" element={<Profile />} /><Route path="/support" element={<RoleRoute roles={["Customer"]}><CustomerSupportForm /></RoleRoute>} /><Route path="*" element={<Navigate to="/home" replace />} /></Routes></AppLayout></Protected>} /></Routes>;
+    return <Routes>
+        <Route path="/login" element={<AuthPage />} />
+        <Route path="/register" element={<AuthPage registerMode />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/" element={<PublicCustomerRoute managerContent={<AppLayout><LandingRedirect /></AppLayout>}><LandingRedirect /></PublicCustomerRoute>} />
+        <Route path="/home" element={<PublicCustomerRoute managerContent={<AppLayout><Home /></AppLayout>}><Home /></PublicCustomerRoute>} />
+        <Route path="/hotels" element={<PublicCustomerRoute managerContent={<AppLayout><StaffPropertyRedirect><HotelCatalogRoute /></StaffPropertyRedirect></AppLayout>}><HotelCatalogRoute /></PublicCustomerRoute>} />
+        <Route path="/hotels/:hotelId" element={<PublicCustomerRoute managerContent={<AppLayout><StaffPropertyRedirect><PropertyDetailsRoute /></StaffPropertyRedirect></AppLayout>}><PropertyDetailsRoute /></PublicCustomerRoute>} />
+        <Route path="/restaurants" element={<PublicCustomerRoute managerContent={<AppLayout><StaffPropertyRedirect><RestaurantCatalogRoute /></StaffPropertyRedirect></AppLayout>}><RestaurantCatalogRoute /></PublicCustomerRoute>} />
+        <Route path="/restaurants/:restaurantId" element={<PublicCustomerRoute managerContent={<AppLayout><StaffPropertyRedirect><RestaurantDetailsRoute /></StaffPropertyRedirect></AppLayout>}><RestaurantDetailsRoute /></PublicCustomerRoute>} />
+        <Route path="*" element={<Protected><AppLayout><Routes>
+            <Route path="/dashboard" element={<RoleRoute roles={["Staff", "Admin"]}><Dashboard /></RoleRoute>} />
+            <Route path="/properties" element={<StaffPropertyRedirect><RoleRoute roles={["Admin"]}><Navigate to="/hotels" replace /></RoleRoute></StaffPropertyRedirect>} />
+            <Route path="/rooms" element={<RoleRoute roles={["Staff", "Admin"]}><ManagerInventoryRoute kind="rooms" /></RoleRoute>} />
+            <Route path="/tables" element={<RoleRoute roles={["Staff", "Admin"]}><ManagerInventoryRoute kind="tables" /></RoleRoute>} />
+            <Route path="/amenities" element={<RoleRoute roles={["Admin"]}><AdminAmenitiesPage /></RoleRoute>} />
+            <Route path="/bookings" element={<RoleRoute roles={["Admin"]}><AdminBookingsWorkspace /></RoleRoute>} />
+            <Route path="/reservations" element={<ReservationsRoute />} />
+            <Route path="/manage" element={<RoleRoute roles={["Staff", "Admin"]}><ManageRoute /></RoleRoute>} />
+            <Route path="/combined-bookings" element={<CombinedBookingsRoute />} />
+            <Route path="/reports" element={<RoleRoute roles={["Staff", "Admin"]}><Reports /></RoleRoute>} />
+            <Route path="/users" element={<RoleRoute roles={["Admin"]}><Users /></RoleRoute>} />
+            <Route path="/support-inbox" element={<RoleRoute roles={["Admin"]}><AdminSupportInbox /></RoleRoute>} />
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/support" element={<RoleRoute roles={["Customer"]}><CustomerSupportForm /></RoleRoute>} />
+            <Route path="*" element={<Navigate to="/home" replace />} />
+        </Routes></AppLayout></Protected>} />
+    </Routes>;
 }

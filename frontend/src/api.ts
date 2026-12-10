@@ -10,6 +10,7 @@ const csrfBootstrapPaths = new Set(["/auth/csrf", "/auth/recovery/csrf"]);
 const publicAuthPaths = new Set([
     "/auth/login", "/auth/register", "/auth/forgot-password", "/auth/recovery/exchange"
 ]);
+const expectedAnonymousPaths = new Set(["/auth/session"]);
 
 export const setCsrfToken = (token: string | null) => { csrfToken = token; };
 export const clearCsrfToken = () => { csrfToken = null; };
@@ -113,7 +114,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     if (!response.ok) {
         if (response.status === 401) {
             clearCsrfToken();
-            notify("hrms:session-expired");
+            if (!expectedAnonymousPaths.has(path.startsWith("/") ? path : `/${path}`)) notify("hrms:session-expired");
         }
         throw errorFromResponse(response, body);
     }

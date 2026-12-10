@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
+import { useAuth } from "../auth";
+import { loginRequiredTarget } from "../appAccess";
 import { buildHotelReservationPayload, getAddressCity, isVenueBookable, mergeRoomMedia, refreshRoomMediaOnce } from "../customerData";
 import { getBookingDateTimeBounds, getCheckOutMin, validateHotelBookingDates } from "../reservationStats";
 import { getRoomRequestedForBooking } from "../customerReservationNavigation";
@@ -20,6 +22,8 @@ export function AvailableRoomsLabel({ rooms }: { rooms: Room[] }) {
 export function HotelDetails() {
     const { hotelId } = useParams();
     const location = useLocation();
+    const navigate = useNavigate();
+    const { user } = useAuth();
     const id = Number(hotelId);
     const [hotel, setHotel] = useState<Hotel | null>(null);
     const [rooms, setRooms] = useState<Room[]>([]);
@@ -116,6 +120,11 @@ export function HotelDetails() {
     };
 
     const openBooking = (room: Room) => {
+        if (!user) {
+            const target = loginRequiredTarget(location);
+            navigate(target.pathname, { state: target.state });
+            return;
+        }
         setSelectedRoom(room);
         setDates({ checkIn: "", checkOut: "" });
         setSpecialRequest("");

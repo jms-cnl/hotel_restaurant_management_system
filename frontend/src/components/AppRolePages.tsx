@@ -1,7 +1,10 @@
 import { Navigate } from "react-router-dom";
+import type { ReactNode } from "react";
 import { useAuth } from "../auth";
 import { isAdmin, isManager, landingPath } from "../appAccess";
 import type { User } from "../types";
+import { CustomerLayout } from "./CustomerLayout";
+import { SessionWarning } from "./SessionWarning";
 import { AdminDashboard } from "./AdminPages";
 import { CustomerHome } from "./CustomerHome";
 import { StaffDashboardPage } from "./StaffDashboardPage";
@@ -28,4 +31,10 @@ export const landingRedirectForUser = (user: User | null) =>
 export function LandingRedirect() {
     const { user } = useAuth();
     return landingRedirectForUser(user);
+}
+
+export function PublicCustomerRoute({ children, managerContent }: { children: ReactNode; managerContent: ReactNode }) {
+    const { user, loading, sessionWarning } = useAuth();
+    if (loading) return <main className="center customer-app">Loading session...</main>;
+    return isManager(user) ? <>{managerContent}</> : <CustomerLayout>{user && sessionWarning && <SessionWarning />}{children}</CustomerLayout>;
 }
