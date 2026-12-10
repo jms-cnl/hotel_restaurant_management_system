@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { HOTEL_RESTAURANT_STATUSES, type Hotel } from "../types";
 
 export type PropertySettingsValues = Pick<Hotel, "name" | "address" | "description" | "contact_number" | "email" | "status">;
@@ -9,12 +9,14 @@ export function PropertySettingsForm({
     saving = false,
     error,
     notice,
+    children,
 }: {
     hotel: Hotel;
     onSave: (values: PropertySettingsValues) => void;
     saving?: boolean;
     error?: string;
     notice?: string;
+    children?: ReactNode;
 }) {
     const [values, setValues] = useState<PropertySettingsValues>({
         name: hotel.name,
@@ -51,5 +53,6 @@ export function PropertySettingsForm({
                 <div className="admin-crud-form-actions"><button type="submit" className="admin-crud-add" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button></div>
             </form>
         </div>
+        {children}
     </section>;
 }
