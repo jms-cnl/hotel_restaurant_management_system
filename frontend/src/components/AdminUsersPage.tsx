@@ -113,6 +113,7 @@ export function AdminUsersPage() {
     };
 
     return <div className="admin-crud-page">
+        <div className="admin-page-heading"><div><p className="eyebrow">ADMIN MANAGEMENT</p><h1>Role Assignments</h1><p className="staff-manage-description">Review accounts, update Staff or Customer roles and assign Staff to restaurants.</p></div></div>
         <div className="admin-crud-summary">
             <div className="admin-crud-summary-card"><span>Total Users</span><strong>{users.length}</strong></div>
             <div className="admin-crud-summary-card"><span>Staff</span><strong>{staff.length}</strong></div>

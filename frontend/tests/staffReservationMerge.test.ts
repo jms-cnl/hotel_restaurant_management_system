@@ -52,8 +52,8 @@ test("Staff card view exposes accessible view icons and opens the table", () => 
     getByRole(clickableButtons, "button", "Table view").props.onClick();
     assert.deepEqual(nextViews, ["table"]);
     const tableMarkup = renderMergedPage("table");
-    assert.match(tableMarkup, /Hotel Reservations[\s\S]*Table Reservations[\s\S]*Combined Stays/);
-    assert.match(tableMarkup, /role="tablist"/);
+    assert.match(tableMarkup, /role="tablist" aria-label="Reservation categories"[\s\S]*>Hotel<[\s\S]*>Dining<[\s\S]*>Combined</, "the list view uses the shared category tabs");
+    assert.doesNotMatch(tableMarkup, /staff-manage-tabs/);
 });
 
 test("Staff table view returns to cards with its accessible icon and has no Back button", () => {
@@ -69,7 +69,7 @@ test("Staff table view returns to cards with its accessible icon and has no Back
     assert.deepEqual(nextViews, ["cards"]);
     assert.doesNotMatch(markup, /aria-label="Back"|>← Back</);
     const cardMarkup = renderMergedPage("cards");
-    assert.doesNotMatch(cardMarkup, /role="tablist"/);
+    assert.match(cardMarkup, /role="tablist" aria-label="Reservation categories"/, "the grid view uses the same tab bar");
     assert.match(cardMarkup, /Filter by reservation status/);
 });
 

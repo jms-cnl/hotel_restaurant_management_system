@@ -43,6 +43,7 @@ import { SessionWarning } from "./components/SessionWarning";
 import { BRAND_NAME, BrandLogo } from "./components/BrandLogo";
 import { LoadingIndicator } from "./components/LoadingIndicator";
 import { SuccessMessage } from "./components/SuccessMessage";
+import { ReservationsHeader, ReservationsTabs, type ReservationCategory } from "./components/ReservationsChrome";
 import { useDirtyForm } from "./dirtyForm";
 
 function Protected({ children }: { children: ReactNode }) {
@@ -97,7 +98,7 @@ function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
     return <main className="auth-page customer-auth-page"><form className="auth-card" onSubmit={submit}>
         <Link to="/login" className="auth-brand" aria-label={`${BRAND_NAME} home`}><BrandLogo size={44} /></Link>
         <p className="auth-eyebrow">{registerMode ? "START YOUR NEXT GETAWAY" : "WELCOME BACK"}</p>
-        <h1>{registerMode ? "Create your account" : `Log in to ${BRAND_NAME}`}</h1>
+        <h1>{registerMode ? "Create your account" : "Log in"}</h1>
         <p className="auth-description">{registerMode ? "Create an account to manage reservations." : "Access your reservations and account."}</p>
         {error && <div className="alert error" role="alert">{error}</div>}
         <div className="auth-form">
@@ -454,7 +455,7 @@ export function StaffReservationsViewToggle({ view, onViewChange }: { view: "car
 }
 
 export function Reservations({ initialView = "cards" }: { initialView?: "cards" | "table" } = {}) {
-    const { user } = useAuth(); const manager = isManager(user); const [items, setItems] = useState<Reservation[]>([]); const [combinedItems, setCombinedItems] = useState<CombinedBooking[]>([]); const [itemsLoading, setItemsLoading] = useState(true); const [combinedLoading, setCombinedLoading] = useState(true); const [combinedError, setCombinedError] = useState(""); const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [selected, setSelected] = useState<Reservation | null>(null); const [selectedCombined, setSelectedCombined] = useState<CombinedBooking | null>(null); const [history, setHistory] = useState<ReservationHistory[]>([]); const [type, setType] = useState("HOTEL"); const [statusFilter, setStatusFilter] = useState(""); const [category, setCategory] = useState<"Hotel" | "Dining" | "Combined">("Hotel"); const [manageType, setManageType] = useState<"Hotel" | "Restaurant" | "Combined">("Hotel"); const [search, setSearch] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [showCombinedWizard, setShowCombinedWizard] = useState(false); const [manageView, setManageView] = useState(initialView === "table");
+    const { user } = useAuth(); const manager = isManager(user); const [items, setItems] = useState<Reservation[]>([]); const [combinedItems, setCombinedItems] = useState<CombinedBooking[]>([]); const [itemsLoading, setItemsLoading] = useState(true); const [combinedLoading, setCombinedLoading] = useState(true); const [combinedError, setCombinedError] = useState(""); const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [selected, setSelected] = useState<Reservation | null>(null); const [selectedCombined, setSelectedCombined] = useState<CombinedBooking | null>(null); const [history, setHistory] = useState<ReservationHistory[]>([]); const [type, setType] = useState("HOTEL"); const [statusFilter, setStatusFilter] = useState(""); const [category, setCategory] = useState<"Hotel" | "Dining" | "Combined">("Hotel"); const [search, setSearch] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [showCombinedWizard, setShowCombinedWizard] = useState(false); const [manageView, setManageView] = useState(initialView === "table");
     const [form, setForm] = useState<Record<string, string>>({});
     const load = () => { setItemsLoading(true); return apiGet<Reservation[]>(`/reservations${statusFilter ? `?status=${statusFilter}` : ""}`).then(setItems).catch(e => { setError(e.message); }).finally(() => setItemsLoading(false)); };
     const loadCombined = () => {
@@ -478,6 +479,8 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
     const showCombined = async (item: CombinedBooking) => { setSelected(null); setSelectedCombined(item); const child = item.reservation?.[0]; if (child) { try { setHistory(await apiGet<ReservationHistory[]>(`/reservations/${child.reservation_id}/history`)); } catch (e) { setError(e instanceof Error ? e.message : "History failed"); } } else setHistory([]); };
     const status = async (item: Reservation, next: string) => { try { await apiPatch(`/reservations/${item.reservation_id}/status`, { status: next }); setMessage("Status updated"); load(); } catch (e) { setError(e instanceof Error ? e.message : "Status update failed"); } };
     const combinedStatus = async (item: CombinedBooking, next: string) => { try { await apiPatch(`/combined-bookings/${item.combined_booking_id}/status`, { status: next }); setMessage("Status updated"); loadCombined(); } catch (e) { setError(e instanceof Error ? e.message : "Status update failed"); } };
+    const manageType = category === "Dining" ? "Restaurant" : category;
+    const changeCategory = (next: ReservationCategory) => { setCategory(next); setSelected(null); setSelectedCombined(null); if (next === "Combined") void loadCombined(); };
     const hotelCount = items.filter(item => item.reservation_type === "HOTEL").length;
     const diningCount = items.filter(item => item.reservation_type === "RESTAURANT").length;
     const upcomingCount = countUpcomingBookings(items, combinedItems, getTodayInManila());
@@ -496,14 +499,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
         const table = tables.find(candidate => candidate.table_id === diningReservation?.table_id);
         return `${item.combined_booking_id} ${item.user?.first_name ?? ""} ${item.user?.last_name ?? ""} ${room?.hotel?.name ?? ""} ${table?.restaurant?.name ?? ""} ${room?.room_number ?? ""} ${table?.table_number ?? ""}`.toLowerCase().includes(search.toLowerCase());
     });
-    if (manageView) return <section className="listing-section staff-manage-page">
-        <p className="eyebrow">STAFF WORKSPACE</p>
-        <div className="reservations-heading"><div><h1>Reservations</h1><p className="staff-manage-description">View booking details and manage hotel, table, and combined reservations.</p></div><div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button><StaffReservationsViewToggle view="table" onViewChange={view => setManageView(view === "table")} /></div></div>
-        {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { void refreshStaffReservationLists(load, loadCombined); setMessage("Combined booking created"); setShowCombinedWizard(false); }} />}
-        {message && <SuccessMessage>{message}</SuccessMessage>}{error && <div className="alert error">{error}</div>}
-        <div className="staff-manage-tabs" role="tablist">
-            {(["Hotel", "Restaurant", "Combined"] as const).map(tab => <button type="button" role="tab" aria-selected={manageType === tab} className={`staff-manage-tab ${manageType === tab ? "active" : ""}`} key={tab} onClick={() => { setManageType(tab); setSelected(null); setSelectedCombined(null); if (tab === "Combined") void loadCombined(); }}>{tab === "Hotel" ? "Hotel Reservations" : tab === "Restaurant" ? "Table Reservations" : "Combined Stays"}<span>{tab === "Hotel" ? hotelCount : tab === "Restaurant" ? diningCount : combinedBookingCountDisplay(combinedItems, combinedLoading, combinedError)}</span></button>)}
-        </div>
+    const listContent = <>
         <div className="staff-manage-toolbar">
             <input type="search" placeholder="Search by reservation ID, guest, or property..." aria-label="Search reservations" value={search} onChange={event => setSearch(event.target.value)} />
             <span>{manageType === "Combined" ? managedCombinedItems.length : managedItems.length} reservations</span>
@@ -538,13 +534,10 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
         </div>
         {selected && <section className="staff-manage-panel"><h2>Reservation #{selected.reservation_id}</h2><p><strong>Type:</strong> {selected.reservation_type}</p><p><strong>Guest:</strong> {selected.user ? `${selected.user.first_name} ${selected.user.last_name}`.trim() || selected.user.email : "—"}</p><p><strong>Property:</strong> {selected.room?.hotel?.name ?? rooms.find(room => room.room_id === selected.room_id)?.hotel?.name ?? selected.restaurant_table?.restaurant?.name ?? tables.find(table => table.table_id === selected.table_id)?.restaurant?.name ?? "—"}</p><p><strong>Room / Booking:</strong> {selected.room ? `${selected.room.room_type} · Room ${selected.room.room_number}` : selected.restaurant_table ? `Table ${selected.restaurant_table.table_number}` : "—"}</p><p><strong>Date:</strong> {selected.check_in_date ?? selected.reservation_date ?? "—"}</p>{selected.check_out_date && <p><strong>Check-out:</strong> {selected.check_out_date}</p>}{selected.start_time && <p><strong>Time:</strong> {selected.start_time}{selected.end_time ? `–${selected.end_time}` : ""}</p>}<p><strong>Status:</strong> {selected.status}</p><h3>Status history</h3>{history.length ? <ul>{history.map(entry => <li key={entry.history_id}>{entry.status} at {entry.changed_at}: {entry.remarks ?? ""}</li>)}</ul> : <p>No history.</p>}<button type="button" className="staff-secondary-button" onClick={() => setSelected(null)}>Close Details</button></section>}
         {selectedCombined && <section className="staff-manage-panel"><h2>Combined Stay #{selectedCombined.combined_booking_id}</h2><p><strong>Guest:</strong> {selectedCombined.user ? `${selectedCombined.user.first_name} ${selectedCombined.user.last_name}`.trim() || selectedCombined.user.email : "—"}</p><p><strong>Status:</strong> {selectedCombined.status}</p>{selectedCombined.reservation?.[0] && <><h3>Status history · Reservation #{selectedCombined.reservation[0].reservation_id}</h3>{history.length ? <ul>{history.map(entry => <li key={entry.history_id}>{entry.status} at {entry.changed_at}: {entry.remarks ?? ""}</li>)}</ul> : <p>No history.</p>}</>}<button type="button" className="staff-secondary-button" onClick={() => setSelectedCombined(null)}>Close Details</button></section>}
-    </section>;
+    </>;
     return <>
         <section className="reservations-page">
-            <div className="reservations-heading">
-                <div><h1>Reservations</h1><p>Manage and monitor all reservations here.</p></div>
-                <div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button>{role(user) === "Staff" && <StaffReservationsViewToggle view="cards" onViewChange={view => setManageView(view === "table")} />}</div>
-            </div>
+            <ReservationsHeader eyebrow={isAdmin(user) ? "ADMIN WORKSPACE" : "STAFF WORKSPACE"} description="View booking details and manage hotel, dining, and combined reservations." actions={<><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button>{role(user) === "Staff" && <StaffReservationsViewToggle view={manageView ? "table" : "cards"} onViewChange={view => { setManageView(view === "table"); setSelected(null); setSelectedCombined(null); }} />}</>} />
             {message && <SuccessMessage>{message}</SuccessMessage>}{error && <div className="alert error">{error}</div>}
             {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { void refreshStaffReservationLists(load, loadCombined); setMessage("Combined booking created"); setShowCombinedWizard(false); }} />}
             <div className="reservation-stats">
@@ -554,14 +547,12 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                 <div className="stat-card"><span>Upcoming</span><strong className="upcoming-number">{upcomingCount}</strong></div>
             </div>
             <div className="reservation-toolbar">
-                <div className="reservation-tabs">
-                    {(["Hotel", "Dining", "Combined"] as const).map(item => <button key={item} type="button" className={category === item ? "active" : ""} onClick={() => { setCategory(item); if (item === "Combined") void loadCombined(); }}>{item}</button>)}
-                </div>
+                <ReservationsTabs active={category} onChange={changeCategory} counts={{ Hotel: hotelCount, Dining: diningCount, Combined: combinedBookingCountDisplay(combinedItems, combinedLoading, combinedError) }} />
                 <select aria-label="Filter by reservation status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
                     <option value="">All Statuses</option>{["Pending", "Confirmed", "Rejected", "Cancelled", "Completed"].map(value => <option key={value}>{value}</option>)}
                 </select>
             </div>
-            <div className="reservation-list">
+            {manageView ? listContent : <div className="reservation-list">
                 {category === "Combined" ? combinedLoading ? <div className="reservations-empty-state"><LoadingIndicator label="Loading combined stays…" /></div> : displayedCombined.length ? displayedCombined.map(item => {
                     const hotelReservation = item.reservation?.find(reservation => reservation.room_id != null);
                     const diningReservation = item.reservation?.find(reservation => reservation.table_id != null);
@@ -609,10 +600,9 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                         </div>
                     </article>;
                 }) : <div className="reservations-empty-state"><h2>No reservations found</h2><p>Try another category or status.</p></div>}
-            </div>
+            </div>}
         </section>
         <ReservationCreateForm user={user} type={type} setType={setType} form={form} setForm={setForm} rooms={rooms} tables={tables} bookingBounds={bookingBounds} submit={submit} />
-        {selected && <div className="detail"><h2>Reservation {selected.reservation_id}</h2><p>Status: {selected.status}</p><h3>Status history</h3>{history.length ? <ul>{history.map(entry => <li key={entry.history_id}>{entry.status} at {entry.changed_at}: {entry.remarks ?? ""}</li>)}</ul> : <p>No history.</p>}<button onClick={() => setSelected(null)}>Close</button></div>}
     </>;
 }
 

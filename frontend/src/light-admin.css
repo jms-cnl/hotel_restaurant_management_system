@@ -519,7 +519,8 @@ html[data-theme="light"] .admin-app .admin-crud-modal-head > button { color: var
 
 /* Admin navbar dropdown and theme toggle (H87, H88) */
 html[data-theme="light"] .admin-app .customer-nav-actions .theme-icon-button,
-html[data-theme="light"] .admin-app .customer-nav-actions .theme-icon-button:hover { border-color: transparent; background-color: transparent; box-shadow: none; }
+html[data-theme="light"] .admin-app .customer-nav-actions .theme-icon-button:hover { color: var(--light-accent); border-color: transparent; background-color: transparent; box-shadow: none; }
+html[data-theme="light"] .admin-app .customer-nav-actions .theme-icon-button:hover { color: var(--light-text); }
 html[data-theme="light"] .admin-app .admin-nav-dropdown-toggle { color: var(--light-text-muted); background-color: transparent; }
 html[data-theme="light"] .admin-app .admin-nav-dropdown-toggle:hover,
 html[data-theme="light"] .admin-app .admin-nav-dropdown-toggle.active,
