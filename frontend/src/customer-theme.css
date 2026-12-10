@@ -5,7 +5,14 @@
    GLOBAL STYLES
 ========================================= */
 
-.customer-app { min-height: 100vh; color: #f8f7f4; background: #0b1220; font-family: 'DM Sans', sans-serif; }
+.customer-app {
+  --font-family-body: 'DM Sans', sans-serif;
+  --font-family-display: 'Playfair Display', serif;
+  min-height: 100vh;
+  color: #f8f7f4;
+  background: #0b1220;
+  font-family: var(--font-family-body);
+}
 .customer-app * { box-sizing: border-box; }
 .customer-app:not(.manager-app):not(.admin-app) a { text-decoration: none; }
 /* =========================================
@@ -26,9 +33,9 @@
 .logo {
   position: relative;
   z-index: 1;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-display);
   font-size: 25px;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: -0.5px;
 }
 
@@ -52,7 +59,7 @@
 
 .nav-links a {
   color: #c1c8d4;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   transition: color 0.2s ease;
 }
 
@@ -61,7 +68,7 @@
 .login-button, .signup-button {
   padding: 11px 18px;
   border-radius: 8px;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .login-button {
@@ -92,14 +99,14 @@
   margin: 0 0 16px;
   color: #d6b982;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: 2.5px;
 }
 
 .hero h1 {
   max-width: 800px;
   margin: 0 auto;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-display);
   font-size: clamp(42px, 6vw, 68px);
   line-height: 1.12;
   letter-spacing: -1.5px;
@@ -148,8 +155,8 @@
   flex-direction: column;
   gap: 9px;
   color: #343b48;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
 }
 
 .search-bar input {
@@ -188,7 +195,7 @@
   outline: none;
   background: #0b1428;
   color: #f8f7f4;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .search-bar input::placeholder { color: #8995a9; }
@@ -205,7 +212,7 @@
   border-radius: 8px;
   background: #e4bd70;
   color: #172033;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   transition: background 0.2s ease;
 }
 
@@ -229,8 +236,8 @@
   gap: 6px;
   min-width: 0;
   color: #c1c8d4;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .filter-bar select {
@@ -271,7 +278,7 @@
 
 .section-heading h2 {
   margin: 0;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-display);
   font-size: clamp(27px, 4vw, 36px);
 }
 
@@ -299,7 +306,7 @@
   margin: 0 auto;
   color: #aab4c4;
   font-size: 14px;
-  line-height: 1.7;
+  line-height: var(--line-height-relaxed);
 }
 
 /* =========================================
@@ -331,7 +338,7 @@
   margin-bottom: 32px;
   color: #e4bd70;
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
 }
 
@@ -339,7 +346,7 @@
   margin-bottom: 8px;
   color: #e4bd70;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: 2px;
 }
 
@@ -363,7 +370,7 @@
 .auth-form label {
   margin-top: 8px;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .auth-form input {
@@ -388,7 +395,7 @@
   margin: 8px 0;
   color: #b8c1d1;
   font-size: 0.85rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .auth-button {
@@ -400,7 +407,7 @@
   background: #e4bd70;
   color: #172033;
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   transition: background 0.2s ease;
 }
@@ -416,7 +423,7 @@
 
 .auth-switch a, .auth-home-link {
   color: #e4bd70;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   text-decoration: none;
 }
 
@@ -455,7 +462,7 @@
   align-items: center;
   gap: 9px;
   color: #ffffff;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .customer-logo-icon {
@@ -530,7 +537,7 @@
 .reservations-heading h1 {
   margin-bottom: 9px;
   color: #f5eee4;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: clamp(1.8rem, 4vw, 2.4rem);
 }
 
@@ -546,7 +553,7 @@
   background: #d9ad48;
   color: #101827;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .combined-stay-button:hover { background: #efca76; }
@@ -578,7 +585,7 @@
 
 .stat-card strong {
   color: #e4bd70;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.6rem;
 }
 
@@ -617,7 +624,7 @@
 .reservation-tabs button.active {
   background: #d9ad48;
   color: #101827;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .reservation-toolbar > select {
@@ -679,7 +686,7 @@
 .reservation-card-heading h2 {
   margin-bottom: 5px;
   color: #f5eee4;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.15rem;
 }
 
@@ -739,7 +746,7 @@
   overflow-wrap: anywhere;
   color: #e2e8f0;
   font-size: 0.76rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .reservation-card-footer {
@@ -751,7 +758,7 @@
 
 .reservation-price {
   color: #e4bd70;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.2rem;
 }
 
@@ -816,12 +823,12 @@
 
 .sample-price {
   margin: 16px 0;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .sample-price span {
   font-size: 0.85rem;
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 .combined-cta {
@@ -943,7 +950,7 @@
 .hotel-detail-heading h1, .restaurant-detail-heading h1 {
   margin: 8px 0;
   color: #f8f7f4;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-display);
   font-size: clamp(2rem, 4vw, 2.8rem);
 }
 
@@ -952,7 +959,7 @@
 
 .hotel-detail-page .eyebrow, .restaurant-detail-page .eyebrow {
   color: #e4bd70;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: 2px;
   font-size: 0.78rem;
 }
@@ -1014,7 +1021,7 @@
 .hotel-detail-booking-card h2 span {
   color: #aab4c4;
   font-size: 1rem;
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 .hotel-detail-book-button, .restaurant-detail-book-button {
@@ -1027,7 +1034,7 @@
   background: #e4bd70;
   color: #172033;
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   text-align: center;
   cursor: pointer;
 }
@@ -1038,7 +1045,7 @@
   flex: 0 0 auto;
   color: #f8f7f4;
   font-size: 1.2rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
 
@@ -1049,7 +1056,7 @@
   margin-top: 4px;
   color: #aab4c4;
   font-size: 0.75rem;
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 .hotel-detail-panel .option-row, .restaurant-detail-panel .option-row {
@@ -1117,7 +1124,7 @@
 .booking-modal h2 {
   margin: 0 30px 6px 0;
   color: #f8f7f4;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.55rem;
 }
 
@@ -1171,7 +1178,7 @@
   margin: 0 0 6px;
   color: #9aafc4;
   font-size: 0.78rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .booking-room-preview strong {
@@ -1228,7 +1235,7 @@
   border-radius: 7px;
   background: #d9ad48;
   color: #111827;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   transition: background 0.2s ease;
 }
 
@@ -1278,16 +1285,16 @@
 .combined-wizard .eyebrow {
   color: #d9ad48;
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.12em;
 }
 
 .combined-wizard-header h1 {
   margin: 10px 0;
   color: #f7f5ef;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: clamp(1.7rem, 4vw, 2.4rem);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .combined-wizard-header > p:last-child {
@@ -1409,7 +1416,7 @@
 .combined-card-copy small {
   color: #9aafc4;
   font-size: 0.7rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .combined-section-label { margin-top: 12px; }
@@ -1453,7 +1460,7 @@
 .combined-room-copy small {
   color: #9aafc4;
   font-size: 0.7rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .combined-room-price {
@@ -1468,7 +1475,7 @@
   margin-top: 4px;
   color: #9aafc4;
   font-size: 0.65rem;
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 .combined-fields { margin-top: 18px; }
@@ -1525,7 +1532,7 @@
   border: 1px solid transparent;
   border-radius: 6px;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1551,14 +1558,14 @@
   background: #46262d;
   color: #ffd8d8;
   font-size: 0.8rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .combined-review-title {
   margin: 0 0 8px;
   color: #f7f5ef;
-  font-family: Georgia, serif;
-  font-weight: 500;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
 }
 
 .combined-review-card {
@@ -1591,7 +1598,7 @@
 .combined-review-card strong small {
   color: #9aafc4;
   font-size: 0.7rem;
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 .combined-total {
@@ -1616,7 +1623,7 @@
 .combined-total small {
   color: #9aafc4;
   font-size: 0.7rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .combined-result {
@@ -1633,8 +1640,8 @@
 
 .combined-result > h1 {
   color: #f7f5ef;
-  font-family: Georgia, serif;
-  font-weight: 500;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
 }
 
 .combined-result .combined-primary-button { margin: 8px; }
@@ -1695,7 +1702,7 @@
 .hotel-restaurant-card p { margin: 0; }
 
 .hotel-restaurant-card h3 { color: #f7f5ef; font-size: 1.05rem; }
-.hotel-restaurant-card p:not(.eyebrow), .hotel-restaurant-card small { color: #aab9c9; line-height: 1.5; }
+.hotel-restaurant-card p:not(.eyebrow), .hotel-restaurant-card small { color: #aab9c9; line-height: var(--line-height-normal); }
 .hotel-restaurant-card a, .property-return-link { color: #e4bd70; text-decoration: none; }
 .hotel-restaurant-card a:hover, .property-return-link:hover { color: #f0d194; }
 
@@ -1741,7 +1748,7 @@
   margin: 0 0 10px;
   color: #aab9c9;
   font-size: 0.76rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .hotel-room-features {
@@ -1798,7 +1805,7 @@
   margin-top: 3px;
   color: #aab9c9;
   font-size: 0.68rem;
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 .hotel-room-booking button:disabled {
@@ -1929,7 +1936,7 @@
   place-items: center;
   background: radial-gradient(circle at 72% 25%, #d8bd8170, transparent 30%), linear-gradient(135deg, #31415a, #162237 68%, #111827);
   color: #e4bd70;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-display);
   font-size: 3rem;
 }
 .customer-card-visual img { width: 100%; height: 172px; object-fit: cover; }
@@ -1958,7 +1965,7 @@
   border-radius: 12px;
   background: linear-gradient(135deg, #34415a, #18263a 70%, #101827);
   color: #e4bd70;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-display);
   font-size: 3rem;
 }
 .customer-room-placeholder {
@@ -1966,7 +1973,7 @@
   place-items: center;
   background: linear-gradient(135deg, #34415a, #18263a 70%, #101827);
   color: #e4bd70;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-display);
   font-size: 2rem;
 }
 .customer-booking-form {
@@ -1976,7 +1983,7 @@
   border-radius: 14px;
   background: #111b2d;
 }
-.customer-booking-form h2 { margin-top: 0; font-family: 'Playfair Display', serif; }
+.customer-booking-form h2 { margin-top: 0; font-family: var(--font-family-display); }
 .customer-booking-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin: 18px 0; }
 .customer-booking-form label { color: #c1c8d4; }
 .customer-booking-form input, .customer-booking-form select {
@@ -2027,7 +2034,7 @@
 @media (max-width: 700px) {
   .booking-room-preview .booking-room-preview-fallback { width: 82px; height: 72px; min-width: 82px; min-height: 72px; flex-basis: 82px; }
 }
-.customer-app .page-heading h1 { font-family: 'Playfair Display', serif; }
+.customer-app .page-heading h1 { font-family: var(--font-family-display); }
 .customer-app .form-panel, .customer-app .detail, .customer-app .report-block, .customer-app .media-manager {
   border-color: #34415a;
   border-radius: 12px;
@@ -2152,8 +2159,8 @@
 /* Customer notifications and account access */
 .customer-app .notification-link.active, .customer-app .notification-link:hover { color: #e4bd70; }
 .customer-notifications-heading { margin-bottom: 24px; }
-.customer-notifications-heading .eyebrow { margin-bottom: 8px; color: #e4bd70; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; }
-.customer-notifications-heading h1 { margin: 0; color: #f5f5f5; font-family: 'Playfair Display', serif; font-size: clamp(1.8rem, 4vw, 2.5rem); }
+.customer-notifications-heading .eyebrow { margin-bottom: 8px; color: #e4bd70; font-size: 0.7rem; font-weight: var(--font-weight-bold); letter-spacing: 0.14em; }
+.customer-notifications-heading h1 { margin: 0; color: #f5f5f5; font-family: var(--font-family-display); font-size: clamp(1.8rem, 4vw, 2.5rem); }
 .customer-notifications-heading > p:last-child { margin: 8px 0 0; color: #aab4c4; }
 .customer-notification-list { display: grid; gap: 12px; }
 .customer-notification-card {
@@ -2172,7 +2179,7 @@
 .customer-notification-card.is-read { color: #c1c8d4; }
 .customer-notification-copy { min-width: 0; }
 .customer-notification-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.customer-notification-title-row h2 { margin: 0; color: #f5f5f5; font-family: 'Playfair Display', serif; font-size: 1.1rem; overflow-wrap: anywhere; }
+.customer-notification-title-row h2 { margin: 0; color: #f5f5f5; font-family: var(--font-family-display); font-size: 1.1rem; overflow-wrap: anywhere; }
 .customer-notification-title-row span { padding: 4px 8px; border: 1px solid #44536c; border-radius: 999px; color: #aab4c4; font-size: 0.67rem; }
 .customer-notification-card.is-unread .customer-notification-title-row span { border-color: #806b43; color: #e4bd70; }
 .customer-notification-copy > p { margin: 8px 0; color: #c1c8d4; line-height: 1.55; overflow-wrap: anywhere; }
@@ -2186,7 +2193,7 @@
   color: #e4bd70;
   font: inherit;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 .customer-notification-read-button:hover { background: #2c3b50; }
@@ -2200,7 +2207,7 @@
   color: #c1c8d4;
   text-align: center;
 }
-.customer-notifications-empty h2 { margin: 0 0 8px; color: #f5f5f5; font-family: 'Playfair Display', serif; }
+.customer-notifications-empty h2 { margin: 0 0 8px; color: #f5f5f5; font-family: var(--font-family-display); }
 .customer-notifications-empty p { margin: 0; }
 .customer-auth-page { padding: clamp(22px, 5vw, 52px) 20px; background: radial-gradient(ellipse at 50% 0%, #1c2d49 0%, #0b1428 62%); }
 .customer-auth-page .auth-card {
@@ -2235,7 +2242,7 @@
   border-radius: 8px;
   background: #542d3b;
   color: #ffe0e3;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 .customer-auth-page .auth-button { min-height: 48px; }
 .customer-auth-page .auth-button:focus-visible, .customer-auth-page .auth-home-link:focus-visible,
@@ -2270,7 +2277,7 @@
     gap: 14px;
   }
 
-  .nav-links a { font-size: 12px; }
+  .nav-links a { font-size: var(--font-size-xs); }
 
   .hero { padding: 72px 5% 55px; }
 
@@ -2374,17 +2381,17 @@
 
 .customer-support-page { max-width: 720px; margin: 0 auto; padding: 24px 0 48px; }
 .customer-support-heading { margin-bottom: 22px; }
-.customer-support-heading .eyebrow { margin: 0 0 8px; color: #d9ad48; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; }
-.customer-support-heading h1 { margin: 0; color: #f5f0e8; font-family: Georgia, serif; font-size: clamp(1.6rem, 4vw, 2.2rem); }
+.customer-support-heading .eyebrow { margin: 0 0 8px; color: #d9ad48; font-size: 0.7rem; font-weight: var(--font-weight-bold); letter-spacing: 0.14em; }
+.customer-support-heading h1 { margin: 0; color: #f5f0e8; font-family: var(--font-family-display); font-size: clamp(1.6rem, 4vw, 2.2rem); }
 .customer-support-heading > p:last-child { margin: 8px 0 0; color: #9aafc4; }
 .customer-support-form { display: grid; gap: 10px; padding: 26px; border: 1px solid #2b3b4d; border-radius: 11px; background: #202e40; }
-.customer-support-form label { margin-top: 8px; color: #bdc7d2; font-size: 0.82rem; font-weight: 600; }
+.customer-support-form label { margin-top: 8px; color: #bdc7d2; font-size: 0.82rem; font-weight: var(--font-weight-semibold); }
 .customer-support-form input, .customer-support-form textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #39495a; border-radius: 7px; background: #111a28; color: #f5f0e8; font: inherit; }
 .customer-support-form textarea { min-height: 160px; resize: vertical; }
 .customer-support-form input:focus-visible, .customer-support-form textarea:focus-visible { border-color: #d9ad48; outline: 2px solid #d9ad4866; outline-offset: 1px; }
 .customer-support-field-error, .customer-support-error { margin: 0; color: #ffb5bd; font-size: 0.82rem; }
 .customer-support-success { margin: 6px 0; color: #8dd4b2; font-size: 0.86rem; }
-.customer-support-submit { justify-self: start; min-height: 44px; margin-top: 8px; padding: 10px 18px; border: 0; border-radius: 6px; background: #d9ad48; color: #101827; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.customer-support-submit { justify-self: start; min-height: 44px; margin-top: 8px; padding: 10px 18px; border: 0; border-radius: 6px; background: #d9ad48; color: #101827; font-size: 0.82rem; font-weight: var(--font-weight-bold); cursor: pointer; }
 .customer-support-submit:disabled { opacity: 0.6; cursor: wait; }
 .customer-support-submit:focus-visible { outline: 2px solid #f5f0e8; outline-offset: 3px; }
 
@@ -2415,7 +2422,7 @@
   background: #111a28;
   color: #d9ad48;
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .profile-overview-info {
@@ -2432,7 +2439,7 @@
 .profile-name-line h1 {
   margin: 0;
   color: #f5f0e8;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: clamp(1.4rem, 3vw, 2rem);
 }
 
@@ -2515,7 +2522,7 @@
 }
 
 .profile-stat-card strong {
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.7rem;
 }
 
@@ -2556,7 +2563,7 @@
 .profile-tabs button.active {
   background: #d9ad48;
   color: #101827;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .profile-content-card {
@@ -2577,7 +2584,7 @@
 .profile-section-heading h2 {
   margin: 0;
   color: #f5f0e8;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.25rem;
 }
 
@@ -2663,7 +2670,7 @@
   background: #d9ad48;
   color: #101827;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -2702,7 +2709,7 @@
   border-radius: 8px;
   background: #29394b;
   color: #d9ad48;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .profile-activity-list article > div {
@@ -2719,7 +2726,7 @@
   margin: 0;
   color: #9aafc4;
   font-size: 0.76rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .profile-activity-status {
@@ -2735,7 +2742,7 @@
   background: #202e40;
   color: #d9c58c;
   font-size: 0.82rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 @media (max-width: 700px) {
