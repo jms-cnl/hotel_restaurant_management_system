@@ -17,25 +17,27 @@ test("login retains accessible labels, autocomplete, alert, and submit behavior"
 });
 
 test("Customer notifications expose read state, date, active navigation, and existing actions", async () => {
-    const [app, layout, css] = await Promise.all([
+    const [app, page, layout, css] = await Promise.all([
         source("../src/App.tsx"),
+        source("../src/components/NotificationsPage.tsx"),
         source("../src/components/CustomerLayout.tsx"),
         source("../src/customer-theme.css"),
     ]);
-    const customerNotifications = app.slice(app.indexOf("function CustomerNotifications"), app.indexOf("function Users"));
+    const customerNotifications = page;
 
-    assert.match(customerNotifications, /customer-notifications-page/);
-    assert.match(customerNotifications, /customer-notification-card/);
+    assert.match(customerNotifications, /notifications-page/);
+    assert.match(customerNotifications, /notification-row/);
     assert.match(customerNotifications, /is_read/);
     assert.match(customerNotifications, /created_at/);
     assert.match(customerNotifications, /Mark as read/);
     assert.match(customerNotifications, /`\/notifications\/\$\{id\}\/read`/);
     assert.match(layout, /className=\{\(\{ isActive \}\) => `customer-profile-link notification-link\$\{isActive \? " active" : ""\}`\}/);
-    assert.match(css, /\.customer-notification-card\.is-read/);
-    assert.match(css, /\.customer-notification-card\.is-unread/);
+    assert.match(css, /\.notification-row\.is-read/);
+    assert.match(css, /\.notification-row\.is-unread/);
     assert.match(css, /\.customer-auth-page/);
-    assert.match(css, /@media \(max-width: (?:600|650|700)px\)[\s\S]*customer-notifications-page/);
+    assert.match(css, /@media \(max-width: (?:600|650|700)px\)[\s\S]*notifications-page/);
     assert.match(app, /if \(isAdmin\(user\)\) return <AdminNotifications \/>;/);
     assert.match(app, /return isManager\(user\) \? <ManagerNotifications \/> : <CustomerNotifications \/>;/);
-    assert.match(app, /function ManagerNotifications\(\)[\s\S]*apiGet<Record<string, unknown>\[]>\("\/notifications"\)/);
+    assert.match(page, /function useNotifications\(\)[\s\S]*apiGet<NotificationItem\[]>\("\/notifications"\)/);
+    assert.match(page, /export function ManagerNotifications\(\)[\s\S]*useNotifications\(\)/);
 });

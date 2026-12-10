@@ -261,3 +261,41 @@ html[data-theme="light"] .manager-app .reservations-heading h1 { color: var(--li
 html[data-theme="light"] .manager-app .reservations-heading .reservations-description,
 html[data-theme="light"] .manager-app .profile-role-line { color: var(--light-text-muted); }
 html[data-theme="light"] .manager-app .staff-combined-wizard .wizard-section-title { color: var(--light-text); }
+
+/* H104: notifications list, every role. No navy card remains in light mode. */
+html[data-theme="light"] .notifications-heading h1,
+html[data-theme="light"] .notification-copy h3,
+html[data-theme="light"] .notification-row.is-read .notification-copy h3 { color: var(--light-text); }
+html[data-theme="light"] .notifications-heading > p,
+html[data-theme="light"] .notifications-toolbar,
+html[data-theme="light"] .notification-group-title,
+html[data-theme="light"] .notification-copy p,
+html[data-theme="light"] .notification-copy time,
+html[data-theme="light"] .notifications-empty { color: var(--light-text-muted); }
+html[data-theme="light"] .notification-list,
+html[data-theme="light"] .notification-row,
+html[data-theme="light"] .notifications-empty { border-color: var(--light-border); }
+html[data-theme="light"] .notification-row { background-color: transparent; }
+html[data-theme="light"] .notification-row.is-unread { background-color: var(--light-surface); }
+html[data-theme="light"] .notification-dot { background-color: var(--light-accent); }
+html[data-theme="light"] .notification-read-button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .notification-read-button:hover:not(:disabled) { color: var(--light-accent); background-color: var(--light-surface); border-color: var(--light-accent); }
+html[data-theme="light"] .notification-read-button:focus-visible { outline-color: var(--light-accent); }
+
+/* H104: date and time pickers in light mode, every role. */
+html[data-theme="light"] input[type="date"],
+html[data-theme="light"] input[type="time"],
+html[data-theme="light"] input[type="datetime-local"],
+html[data-theme="light"] input[type="month"] { color-scheme: light; }
+html[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator,
+html[data-theme="light"] input[type="time"]::-webkit-calendar-picker-indicator,
+html[data-theme="light"] input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+html[data-theme="light"] input[type="month"]::-webkit-calendar-picker-indicator { background-color: var(--light-text-muted); }
+html[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator:hover,
+html[data-theme="light"] input[type="time"]::-webkit-calendar-picker-indicator:hover,
+html[data-theme="light"] input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover,
+html[data-theme="light"] input[type="month"]::-webkit-calendar-picker-indicator:hover,
+html[data-theme="light"] input[type="date"]:focus-visible::-webkit-calendar-picker-indicator,
+html[data-theme="light"] input[type="time"]:focus-visible::-webkit-calendar-picker-indicator,
+html[data-theme="light"] input[type="datetime-local"]:focus-visible::-webkit-calendar-picker-indicator,
+html[data-theme="light"] input[type="month"]:focus-visible::-webkit-calendar-picker-indicator { background-color: var(--light-accent); }

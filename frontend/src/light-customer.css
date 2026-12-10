@@ -248,27 +248,9 @@ html[data-theme="light"] .combined-wizard:not(.staff-combined-wizard) .combined-
 html[data-theme="light"] .mock-payment-step { color: var(--light-text); }
 html[data-theme="light"] .mock-payment-step h2 { color: var(--light-text); }
 html[data-theme="light"] .mock-payment-step > p { color: var(--light-text-muted); }
-html[data-theme="light"] .customer-app:not(.manager-app) .booking-modal .combined-secondary-button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
 html[data-theme="light"] .customer-filter-note { color: var(--light-text-muted); }
 html[data-theme="light"] .customer-card-visual { color: var(--light-accent); background: linear-gradient(135deg, var(--light-surface-2), var(--light-bg)); }
 
-html[data-theme="light"] .customer-notifications-heading .eyebrow { color: var(--light-accent); }
-html[data-theme="light"] .customer-notifications-heading h1,
-html[data-theme="light"] .customer-notifications-empty h2 { color: var(--light-text); }
-html[data-theme="light"] .customer-notifications-heading > p:last-child { color: var(--light-text-muted); }
-html[data-theme="light"] .customer-notification-card,
-html[data-theme="light"] .customer-notifications-empty,
-html[data-theme="light"] .customer-notifications-page > .customer-notifications-state { color: var(--light-text-muted); background-color: var(--light-surface); border-color: var(--light-border); }
-html[data-theme="light"] .customer-notification-card.is-unread { color: var(--light-text); background-color: var(--light-surface-2); border-left-color: var(--light-accent); }
-html[data-theme="light"] .customer-notification-card.is-read { color: var(--light-text-muted); }
-html[data-theme="light"] .customer-notification-title-row h2 { color: var(--light-text); }
-html[data-theme="light"] .customer-notification-title-row span { color: var(--light-text-muted); border-color: var(--light-border); }
-html[data-theme="light"] .customer-notification-card.is-unread .customer-notification-title-row span { color: var(--light-accent); border-color: var(--light-accent); }
-html[data-theme="light"] .customer-notification-copy > p,
-html[data-theme="light"] .customer-notification-copy time { color: var(--light-text-muted); }
-html[data-theme="light"] .customer-notification-read-button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
-html[data-theme="light"] .customer-notification-read-button:hover { background-color: var(--light-surface-2); }
-html[data-theme="light"] .customer-notification-read-button:focus-visible { outline-color: var(--light-accent); }
 html[data-theme="light"] .customer-app .notification-link.active,
 html[data-theme="light"] .customer-app .notification-link:hover { color: var(--light-accent); }
 
@@ -450,3 +432,29 @@ html[data-theme="light"] .profile-summary,
 html[data-theme="light"] .profile-information-grid dt,
 html[data-theme="light"] .profile-information-grid dd.profile-muted-value { color: var(--light-text-muted); }
 html[data-theme="light"] .profile-information-grid dd { color: var(--light-text); }
+
+/* H104: booking modal header, preview, fields, buttons and payment step in light mode. */
+html[data-theme="light"] .booking-modal .booking-modal-subtitle { color: var(--light-text); }
+html[data-theme="light"] .booking-modal-floor { color: var(--light-text-muted); }
+html[data-theme="light"] .booking-modal-close:hover { color: var(--light-accent); background-color: var(--light-surface-2); border-color: var(--light-border); }
+html[data-theme="light"] .booking-modal-close:focus-visible,
+html[data-theme="light"] .booking-preview-photo:focus-visible,
+html[data-theme="light"] .booking-submit-button:focus-visible,
+html[data-theme="light"] .booking-secondary-button:focus-visible { outline-color: var(--light-accent); }
+html[data-theme="light"] .booking-preview-photo,
+html[data-theme="light"] .booking-preview-photo:hover { background-color: transparent; }
+html[data-theme="light"] .booking-preview-count { color: var(--light-surface); background-color: var(--light-scrim); }
+html[data-theme="light"] .booking-room-preview .booking-preview-amount { color: var(--light-text-muted); }
+html[data-theme="light"] .booking-field-error,
+html[data-theme="light"] .booking-field > .booking-error { color: var(--light-danger-text); }
+html[data-theme="light"] .booking-form [aria-invalid="true"] { border-color: var(--light-danger-text); }
+html[data-theme="light"] .booking-modal .booking-submit-button { color: var(--light-surface); background-color: var(--light-accent); border-color: var(--light-accent); }
+html[data-theme="light"] .booking-modal .booking-submit-button:hover:not(:disabled) { color: var(--light-surface); background-color: var(--light-text); border-color: var(--light-text); }
+html[data-theme="light"] .booking-modal .booking-submit-button:disabled { color: var(--light-text-muted); background-color: var(--light-surface-2); border-color: var(--light-border); }
+html[data-theme="light"] .booking-secondary-button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .booking-secondary-button:hover { color: var(--light-accent); background-color: var(--light-surface); border-color: var(--light-accent); }
+html[data-theme="light"] .mock-payment-step .mock-payment-title { color: var(--light-text); }
+html[data-theme="light"] .mock-payment-amount { border-color: var(--light-border); }
+html[data-theme="light"] .mock-payment-amount span,
+html[data-theme="light"] .mock-payment-note { color: var(--light-text-muted); }
+html[data-theme="light"] .mock-payment-amount strong { color: var(--light-accent); }

@@ -130,24 +130,6 @@ html[data-theme="light"] .admin-app .hotel-detail-tags span { color: var(--light
 html[data-theme="light"] .admin-app .restaurant-detail-page a:focus-visible,
 html[data-theme="light"] .admin-app .restaurant-detail-page button:focus-visible { outline-color: var(--light-accent); }
 
-html[data-theme="light"] .admin-app .booking-overlay { background-color: var(--light-overlay); }
-html[data-theme="light"] .admin-app .booking-modal { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); box-shadow: 0 24px 80px var(--light-overlay); }
-html[data-theme="light"] .admin-app .booking-modal h2,
-html[data-theme="light"] .admin-app .booking-room-preview h3 { color: var(--light-text); }
-html[data-theme="light"] .admin-app .booking-modal-subtitle,
-html[data-theme="light"] .admin-app .booking-modal-close,
-html[data-theme="light"] .admin-app .booking-room-preview p { color: var(--light-text-muted); }
-html[data-theme="light"] .admin-app .booking-modal-close:hover { color: var(--light-accent); }
-html[data-theme="light"] .admin-app .booking-form label { color: var(--light-text); }
-html[data-theme="light"] .admin-app .booking-form input,
-html[data-theme="light"] .admin-app .booking-form select,
-html[data-theme="light"] .admin-app .booking-form textarea { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
-html[data-theme="light"] .admin-app .booking-form input:focus,
-html[data-theme="light"] .admin-app .booking-form select:focus,
-html[data-theme="light"] .admin-app .booking-form textarea:focus { border-color: var(--light-accent); box-shadow: 0 0 0 2px var(--light-accent-bg); }
-html[data-theme="light"] .admin-app .booking-form textarea::placeholder { color: var(--light-text-muted); }
-html[data-theme="light"] .admin-app .booking-submit-button { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-accent); }
-html[data-theme="light"] .admin-app .booking-submit-button:hover { background-color: var(--light-accent-bg); }
 html[data-theme="light"] .admin-app .booking-success p { color: var(--light-text-muted); }
 
 html[data-theme="light"] .admin-app .combined-wizard { color: var(--light-text); background-color: var(--light-bg); }
@@ -217,7 +199,6 @@ html[data-theme="light"] .admin-app .hotel-room-features span { color: var(--lig
 html[data-theme="light"] .admin-app .hotel-room-status.is-available { color: var(--light-success-text); background-color: var(--light-success-bg); }
 html[data-theme="light"] .admin-app .hotel-room-status.is-booked { color: var(--light-danger-text); background-color: var(--light-danger-bg); }
 html[data-theme="light"] .admin-app .hotel-room-booking > strong { color: var(--light-accent); }
-html[data-theme="light"] .admin-app .booking-error { color: var(--light-danger-text); }
 html[data-theme="light"] .admin-app .alert.error { color: var(--light-danger-text); background-color: var(--light-danger-bg); border-color: var(--light-danger-text); }
 
 /* C5d-2: Admin profile and Staff-style pages through the Admin-only boundary. */
@@ -502,3 +483,9 @@ html[data-theme="light"] .admin-app .profile-overview-card { background-color: t
 html[data-theme="light"] .admin-app .profile-avatar { color: var(--light-accent-bg); background-color: var(--light-text); border-color: var(--light-accent); }
 html[data-theme="light"] .admin-app .profile-overview-info h1,
 html[data-theme="light"] .admin-app .profile-information-grid dd { color: var(--light-text); }
+
+/* H104: admin form inputs force a dark color-scheme; date and time inputs follow the light theme instead. */
+html[data-theme="light"] .admin-app input[type="date"],
+html[data-theme="light"] .admin-app input[type="time"],
+html[data-theme="light"] .admin-app input[type="datetime-local"],
+html[data-theme="light"] .admin-app input[type="month"] { color-scheme: light; }
