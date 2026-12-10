@@ -15,5 +15,5 @@ test("combined booking rows set readable text against their navy background", as
 test("combined booking reservation status uses the existing status pill styles", async () => {
     const component = await source("../src/components/CustomerCombinedBookings.tsx");
 
-    assert.match(component, /className=\{`reservation-status \$\{reservation\.status\.toLowerCase\(\)\}`\}>\{reservation\.status\}/);
+    assert.match(component, /className=\{`reservation-status \$\{item\.status\.toLowerCase\(\)\}`\}>\{item\.status\}/);
 });

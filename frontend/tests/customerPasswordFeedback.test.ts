@@ -10,20 +10,19 @@ test("Customer password changes keep wrong-current-password feedback on the pass
         source("../src/api.ts"),
         source("../src/auth.tsx"),
     ]);
-    const managerStart = app.indexOf("if (manager) return <main className=\"customer-profile-page\">");
-    const customerStart = app.indexOf("return <main className=\"customer-profile-page\">", app.indexOf("</main>;", managerStart));
-    const customerProfile = app.slice(customerStart);
-    const passwordTabStart = customerProfile.indexOf('{activeTab === "password" &&');
-    const passwordTab = customerProfile.slice(passwordTabStart, customerProfile.indexOf("</section>}", passwordTabStart));
+    const passwordTabStart = app.indexOf('{activeTab === "password" &&');
+    const passwordTab = app.slice(passwordTabStart, app.indexOf("</section>}", passwordTabStart));
+    const notices = app.match(/const notices = (.*);/)?.[1] ?? "";
 
     assert.match(api, /if \(response\.status === 401\)[\s\S]*notify\("hrms:session-expired"\)/);
     assert.match(auth, /const onExpired = \(\) => expireLocalSession\(\)/);
-    assert.match(customerProfile, /onSubmit=\{changeCustomerPassword\}/);
-    assert.match(passwordTab, /role="alert"/);
-    assert.match(passwordTab, /role="status"/);
+    assert.match(passwordTab, /onSubmit=\{manager \? changePassword : changeCustomerPassword\}/);
+    assert.match(passwordTab, /\{!manager && notices\}/, "customer feedback stays on the password tab");
+    assert.match(notices, /role="alert"/);
+    assert.match(notices, /role="status"/);
     assert.match(app, /"\/auth\/change-password"/);
     assert.match(app, /current_password: passwordForm\.current, new_password: passwordForm\.next/);
     assert.match(app, /credentials: "include"[\s\S]*"X-CSRF-Token": csrfToken/);
     assert.match(app, /response\.status === 401 && responseMessage !== "Current password is incorrect"/);
-    assert.match(app, /if \(manager\) return <main className="customer-profile-page">[\s\S]*onSubmit=\{changePassword\}/);
+    assert.match(app, /if \(manager\) return;[\s\S]*onSubmit=\{manager \? changePassword/);
 });

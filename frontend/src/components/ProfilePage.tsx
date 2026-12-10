@@ -101,102 +101,55 @@ export function Profile() {
     const submit = async (event: FormEvent) => { event.preventDefault(); setError(""); if (!isValidPhone(form.phone)) { setError(PHONE_ERROR_MESSAGE); return; } try { await updateProfile(form); setMessage("Profile updated"); setEditingProfile(false); profileDirty.reset(false); } catch (e) { setError(e instanceof Error ? e.message : "Update failed"); } };
     const changePassword = async (event: FormEvent) => { event.preventDefault(); setError(""); setMessage(""); if (passwordErrors(passwordForm.next).length) { setError(`Password does not meet the requirements: ${passwordErrors(passwordForm.next).join(", ")}`); return; } if (passwordForm.next !== passwordForm.confirm) { setError("Password confirmation does not match"); return; } try { const result = await apiPost<{ message: string }>("/auth/change-password", { current_password: passwordForm.current, new_password: passwordForm.next }); setMessage(result.message); clearPasswordForm(); } catch (e) { setError(e instanceof Error ? e.message : "Password change failed"); } };
     const changeCustomerPassword = async (event: FormEvent) => { event.preventDefault(); setError(""); setMessage(""); if (passwordErrors(passwordForm.next).length) { setError(`Password does not meet the requirements: ${passwordErrors(passwordForm.next).join(", ")}`); return; } if (passwordForm.next !== passwordForm.confirm) { setError("Password confirmation does not match"); return; } try { const result = await customerPasswordRequest(); setMessage(result.message); clearPasswordForm(); } catch (e) { setError(e instanceof Error ? e.message : "Password change failed"); } };
-    if (manager) return <main className="customer-profile-page">
-        <div className="customer-profile-container">
-            <section className="profile-overview-card">
-                <div className="profile-avatar">{user?.first_name?.trim().charAt(0).toUpperCase() || "—"}</div>
-                <div className="profile-overview-info">
-                    <div className="profile-name-line"><h1>{`${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim()}</h1><span className="profile-role-badge">{role(user)}</span></div>
-                    <p className="profile-email">{user?.email}</p>
-                </div>
-            </section>
-            {error && <p className="profile-notice" role="alert">{error}</p>}{message && <p className="profile-notice" role="status">{message}</p>}
-            <nav className="profile-tabs" aria-label="Profile sections">
-                <button type="button" className={activeTab === "info" ? "active" : ""} onClick={() => changeProfileTab("info")}>Profile Info</button>
-                <button type="button" className={activeTab === "password" ? "active" : ""} onClick={() => changeProfileTab("password")}>Change Password</button>
-            </nav>
-            {activeTab === "info" && <section className="profile-content-card">
-                <div className="profile-section-heading"><h2>Profile Information</h2><button type="button" className="profile-outline-button" onClick={toggleProfileEditing}>{editingProfile ? "Cancel" : "Edit Profile"}</button></div>
-                {editingProfile ? <form className="profile-edit-form" onSubmit={submit}>
-                    <label>First Name<input value={form.first_name} onChange={event => setForm({ ...form, first_name: event.target.value })} required /></label>
-                    <label>Last Name<input value={form.last_name} onChange={event => setForm({ ...form, last_name: event.target.value })} required /></label>
-                    <label>Email Address<input type="email" value={user?.email ?? ""} disabled /></label>
-                    <label>Phone Number<input type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value })} /></label>
-                    <button type="submit" className="profile-primary-button">Save Changes</button>
-                </form> : <div className="profile-information-grid">
-                    <div><span>Full Name</span><p>{`${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim()}</p></div>
-                    <div><span>Email Address</span><p>{user?.email}</p></div>
-                    <div><span>Phone Number</span><p>{user?.phone || "Not provided"}</p></div>
-                    <div><span>Account Type</span><p className="profile-muted-value">{role(user)}</p></div>
-                    <div><span>Account ID</span><p className="profile-muted-value">{user?.user_id}</p></div>
-                </div>}
-            </section>}
-            {activeTab === "password" && <section className="profile-content-card">
-                <div className="profile-section-heading"><h2>Change Password</h2></div>
-                <form className="profile-edit-form profile-password-form" onSubmit={changePassword}>
-                    <label>Current Password<input type="password" autoComplete="current-password" value={passwordForm.current} onChange={event => setPasswordForm({ ...passwordForm, current: event.target.value })} required /></label>
-                    <label>New Password<input type="password" autoComplete="new-password" value={passwordForm.next} onChange={event => setPasswordForm({ ...passwordForm, next: event.target.value })} required /></label>
-                    <PasswordRequirements password={passwordForm.next} />
-                    <label>Confirm New Password<input type="password" autoComplete="new-password" value={passwordForm.confirm} onChange={event => setPasswordForm({ ...passwordForm, confirm: event.target.value })} required /></label>
-                    <button type="submit" className="profile-primary-button">Update Password</button>
-                </form>
-            </section>}
-        </div>
-    </main>;
+    const fullName = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
+    const initials = [user?.first_name, user?.last_name].map((part) => part?.trim().charAt(0).toUpperCase() ?? "").join("") || "—";
+    const bookingSummary = customerReservationsLoading ? "Counting your bookings…"
+        : profileStats === null ? "Booking counts are unavailable right now."
+            : `${profileStats.upcomingBookings} upcoming, ${profileStats.completedBookings} completed, ${profileStats.totalBookings} in total`;
+    const notices = <>{error && <p className="profile-notice" role="alert">{error}</p>}{message && <p className="profile-notice" role="status">{message}</p>}</>;
     return <main className="customer-profile-page">
         <div className="customer-profile-container">
             <section className="profile-overview-card">
-                <div className="profile-avatar">{user?.first_name?.trim().charAt(0).toUpperCase() || "—"}</div>
+                <div className="profile-avatar" aria-hidden="true">{initials}</div>
                 <div className="profile-overview-info">
-                    <div className="profile-name-line"><h1>{`${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim()}</h1><span className="profile-role-badge">{role(user)}</span></div>
+                    <h1>{fullName}</h1>
                     <p className="profile-email">{user?.email}</p>
+                    {manager ? <p className="profile-role-line">{role(user)} account</p> : <p className="profile-summary">{bookingSummary}</p>}
                 </div>
             </section>
-            <section className="profile-stats-grid" aria-label="Booking statistics">
-                {([
-                    ["Total Bookings", profileStats?.totalBookings],
-                    ["Hotel Bookings", profileStats?.hotelBookings],
-                    ["Dining Reservations", profileStats?.diningBookings],
-                    ["Upcoming", profileStats?.upcomingBookings],
-                    ["Completed", profileStats?.completedBookings],
-                ] as const).map(([label, value]) => <article className="profile-stat-card" key={label}>
-                    <p>{label}</p><strong>{customerReservationsLoading ? "…" : value ?? "—"}</strong>
-                </article>)}
-            </section>
-            {!customerReservationsLoading && profileStats === null && <p className="profile-notice" role="status">Unable to load booking statistics. Please try again later.</p>}
+            {manager && notices}
             <nav className="profile-tabs" aria-label="Profile sections">
-                <button type="button" className={activeTab === "info" ? "active" : ""} onClick={() => changeProfileTab("info")}>Profile Info</button>
-                <button type="button" className={activeTab === "password" ? "active" : ""} onClick={() => changeProfileTab("password")}>Change Password</button>
+                <button type="button" className={activeTab === "info" ? "active" : ""} aria-pressed={activeTab === "info"} onClick={() => changeProfileTab("info")}>Profile info</button>
+                <button type="button" className={activeTab === "password" ? "active" : ""} aria-pressed={activeTab === "password"} onClick={() => changeProfileTab("password")}>Change password</button>
             </nav>
             {activeTab === "info" && <section className="profile-content-card">
-                {error && <p className="profile-notice" role="alert">{error}</p>}{message && <p className="profile-notice" role="status">{message}</p>}
-                <div className="profile-section-heading"><h2>Profile Information</h2><button type="button" className="profile-outline-button" onClick={toggleProfileEditing}>{editingProfile ? "Cancel" : "Edit Profile"}</button></div>
+                {!manager && notices}
+                <div className="profile-section-heading"><h2>Profile information</h2><button type="button" className="profile-outline-button" onClick={toggleProfileEditing}>{editingProfile ? "Cancel" : "Edit profile"}</button></div>
                 {editingProfile ? <form className="profile-edit-form" onSubmit={submit}>
-                    <label>First Name<input value={form.first_name} onChange={event => setForm({ ...form, first_name: event.target.value })} required /></label>
-                    <label>Last Name<input value={form.last_name} onChange={event => setForm({ ...form, last_name: event.target.value })} required /></label>
-                    <label>Email Address<input type="email" value={user?.email ?? ""} disabled /></label>
-                    <label>Phone Number<input type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value })} /></label>
-                    <button type="submit" className="profile-primary-button">Save Changes</button>
-                </form> : <div className="profile-information-grid">
-                    <div><span>Full Name</span><p>{`${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim()}</p></div>
-                    <div><span>Email Address</span><p>{user?.email}</p></div>
-                    <div><span>Phone Number</span><p>{user?.phone || "Not provided"}</p></div>
-                    <div><span>Account Type</span><p className="profile-muted-value">{role(user)}</p></div>
-                    <div><span>Account ID</span><p className="profile-muted-value">{user?.user_id}</p></div>
-                </div>}
+                    <label>First name<input value={form.first_name} onChange={event => setForm({ ...form, first_name: event.target.value })} required /></label>
+                    <label>Last name<input value={form.last_name} onChange={event => setForm({ ...form, last_name: event.target.value })} required /></label>
+                    <label>Email address<input type="email" value={user?.email ?? ""} disabled /></label>
+                    <label>Phone number<input type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={event => setForm({ ...form, phone: event.target.value })} /></label>
+                    <button type="submit" className="profile-primary-button">Save changes</button>
+                </form> : <dl className="profile-information-grid">
+                    <div><dt>Full name</dt><dd>{fullName}</dd></div>
+                    <div><dt>Email address</dt><dd>{user?.email}</dd></div>
+                    <div><dt>Phone number</dt><dd>{user?.phone || "Not provided"}</dd></div>
+                    <div><dt>Account type</dt><dd className="profile-muted-value">{role(user)}</dd></div>
+                    <div><dt>Account ID</dt><dd className="profile-muted-value">{user?.user_id}</dd></div>
+                </dl>}
             </section>}
             {activeTab === "password" && <section className="profile-content-card">
-                {error && <p className="profile-notice" role="alert">{error}</p>}{message && <p className="profile-notice" role="status">{message}</p>}
-                <div className="profile-section-heading"><h2>Change Password</h2></div>
-                <form className="profile-edit-form profile-password-form" onSubmit={changeCustomerPassword}>
-                    <label>Current Password<input type="password" autoComplete="current-password" value={passwordForm.current} onChange={event => setPasswordForm({ ...passwordForm, current: event.target.value })} required /></label>
-                    <label>New Password<input type="password" autoComplete="new-password" value={passwordForm.next} onChange={event => setPasswordForm({ ...passwordForm, next: event.target.value })} required /></label>
+                {!manager && notices}
+                <div className="profile-section-heading"><h2>Change password</h2></div>
+                <form className="profile-edit-form profile-password-form" onSubmit={manager ? changePassword : changeCustomerPassword}>
+                    <label>Current password<input type="password" autoComplete="current-password" value={passwordForm.current} onChange={event => setPasswordForm({ ...passwordForm, current: event.target.value })} required /></label>
+                    <label>New password<input type="password" autoComplete="new-password" value={passwordForm.next} onChange={event => setPasswordForm({ ...passwordForm, next: event.target.value })} required /></label>
                     <PasswordRequirements password={passwordForm.next} />
-                    <label>Confirm New Password<input type="password" autoComplete="new-password" value={passwordForm.confirm} onChange={event => setPasswordForm({ ...passwordForm, confirm: event.target.value })} required /></label>
-                    <button type="submit" className="profile-primary-button">Update Password</button>
+                    <label>Confirm new password<input type="password" autoComplete="new-password" value={passwordForm.confirm} onChange={event => setPasswordForm({ ...passwordForm, confirm: event.target.value })} required /></label>
+                    <button type="submit" className="profile-primary-button">Update password</button>
                 </form>
             </section>}
         </div>
     </main>;
 }
-

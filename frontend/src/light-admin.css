@@ -80,7 +80,7 @@ html[data-theme="light"] .admin-app .stat-card .upcoming-number { color: var(--l
 html[data-theme="light"] .admin-app .reservation-tabs button { color: var(--light-text-muted); background-color: transparent; }
 html[data-theme="light"] .admin-app .reservation-tabs button.active { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-accent); }
 html[data-theme="light"] .admin-app .reservation-toolbar > select { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
-html[data-theme="light"] .admin-app .reservation-image-placeholder { color: var(--light-text-muted); background-color: var(--light-surface-2); }
+
 html[data-theme="light"] .admin-app .reservation-status.confirmed,
 html[data-theme="light"] .admin-app .reservation-status.completed,
 html[data-theme="light"] .admin-app .reservation-status.payment-pill.paid { color: var(--light-success-text); background-color: var(--light-success-bg); }
@@ -109,56 +109,24 @@ html[data-theme="light"] .admin-app .back-link { color: var(--light-accent); }
 html[data-theme="light"] .admin-app .combined-form input,
 html[data-theme="light"] .admin-app .combined-form select { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
 
-html[data-theme="light"] .admin-app .hotel-detail-page,
 html[data-theme="light"] .admin-app .restaurant-detail-page { color: var(--light-text); background-color: var(--light-bg); }
 html[data-theme="light"] .admin-app .hotel-back-link,
 html[data-theme="light"] .admin-app .restaurant-back-link { color: var(--light-accent); }
 html[data-theme="light"] .admin-app .hotel-back-link:hover,
 html[data-theme="light"] .admin-app .restaurant-back-link:hover { color: var(--light-accent); }
-html[data-theme="light"] .admin-app .hotel-detail-heading h1,
-html[data-theme="light"] .admin-app .restaurant-detail-heading h1,
-html[data-theme="light"] .admin-app .hotel-detail-rating,
-html[data-theme="light"] .admin-app .restaurant-detail-rating { color: var(--light-text); }
-html[data-theme="light"] .admin-app .hotel-detail-heading p:not(.eyebrow),
+html[data-theme="light"] .admin-app .restaurant-detail-heading h1 { color: var(--light-text); }
 html[data-theme="light"] .admin-app .restaurant-detail-heading p:not(.eyebrow),
-html[data-theme="light"] .admin-app .hotel-detail-description,
 html[data-theme="light"] .admin-app .restaurant-detail-description { color: var(--light-text-muted); }
-html[data-theme="light"] .admin-app .hotel-detail-page .eyebrow,
-html[data-theme="light"] .admin-app .restaurant-detail-page .eyebrow,
-html[data-theme="light"] .admin-app .hotel-detail-rating span,
-html[data-theme="light"] .admin-app .restaurant-detail-rating span { color: var(--light-accent); }
-html[data-theme="light"] .admin-app .hotel-detail-tags span,
-html[data-theme="light"] .admin-app .restaurant-detail-tags span { color: var(--light-text); background-color: var(--light-surface-2); }
-html[data-theme="light"] .admin-app .hotel-detail-panel,
-html[data-theme="light"] .admin-app .hotel-detail-booking-card,
-html[data-theme="light"] .admin-app .restaurant-detail-panel,
-html[data-theme="light"] .admin-app .restaurant-detail-booking-card { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); box-shadow: 0 6px 20px var(--light-overlay); }
-html[data-theme="light"] .admin-app .hotel-detail-panel h2,
-html[data-theme="light"] .admin-app .hotel-detail-panel h3,
-html[data-theme="light"] .admin-app .hotel-detail-booking-card h2,
-html[data-theme="light"] .admin-app .restaurant-detail-panel h2,
-html[data-theme="light"] .admin-app .restaurant-detail-panel h3,
-html[data-theme="light"] .admin-app .restaurant-detail-booking-card h2 { color: var(--light-text); }
-html[data-theme="light"] .admin-app .hotel-detail-panel p,
-html[data-theme="light"] .admin-app .hotel-detail-panel li,
-html[data-theme="light"] .admin-app .hotel-detail-booking-card > p:not(.eyebrow),
-html[data-theme="light"] .admin-app .restaurant-detail-panel p,
-html[data-theme="light"] .admin-app .restaurant-detail-booking-card > p:not(.eyebrow),
-html[data-theme="light"] .admin-app .hotel-detail-booking-card h2 span { color: var(--light-text-muted); }
-html[data-theme="light"] .admin-app .hotel-detail-book-button,
-html[data-theme="light"] .admin-app .restaurant-detail-book-button { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-accent); }
-html[data-theme="light"] .admin-app .hotel-detail-book-button:hover,
-html[data-theme="light"] .admin-app .restaurant-detail-book-button:hover { background-color: var(--light-accent-bg); }
-html[data-theme="light"] .admin-app .hotel-detail-rating small,
-html[data-theme="light"] .admin-app .restaurant-detail-rating small { color: var(--light-text-muted); }
-html[data-theme="light"] .admin-app .hotel-detail-panel .option-row,
-html[data-theme="light"] .admin-app .restaurant-detail-panel .option-row { border-color: var(--light-border); }
-html[data-theme="light"] .admin-app .hotel-detail-panel .option-row p,
-html[data-theme="light"] .admin-app .hotel-detail-panel .option-row strong small,
-html[data-theme="light"] .admin-app .restaurant-detail-panel .option-row p,
-html[data-theme="light"] .admin-app .restaurant-detail-panel .option-row strong small { color: var(--light-text-muted); }
-html[data-theme="light"] .admin-app .hotel-detail-page a:focus-visible,
-html[data-theme="light"] .admin-app .hotel-detail-page button:focus-visible,
+html[data-theme="light"] .admin-app .restaurant-detail-page .eyebrow { color: var(--light-accent); }
+html[data-theme="light"] .admin-app .hotel-detail-tags span { color: var(--light-text); background-color: var(--light-surface-2); }
+
+
+
+
+
+
+
+
 html[data-theme="light"] .admin-app .restaurant-detail-page a:focus-visible,
 html[data-theme="light"] .admin-app .restaurant-detail-page button:focus-visible { outline-color: var(--light-accent); }
 
@@ -255,28 +223,21 @@ html[data-theme="light"] .admin-app .alert.error { color: var(--light-danger-tex
 /* C5d-2: Admin profile and Staff-style pages through the Admin-only boundary. */
 html[data-theme="light"] .admin-app .customer-profile-page { color: var(--light-text); background-color: var(--light-bg); }
 html[data-theme="light"] .admin-app .profile-overview-card,
-html[data-theme="light"] .admin-app .profile-stat-card,
 html[data-theme="light"] .admin-app .profile-content-card { background-color: var(--light-surface); border-color: var(--light-border); }
 html[data-theme="light"] .admin-app .profile-avatar,
 html[data-theme="light"] .admin-app .profile-activity-icon { color: var(--light-accent); background-color: var(--light-surface-2); border-color: var(--light-border); }
-html[data-theme="light"] .admin-app .profile-name-line h1,
 html[data-theme="light"] .admin-app .profile-section-heading h2,
 html[data-theme="light"] .admin-app .profile-information-grid > div > p,
 html[data-theme="light"] .admin-app .profile-activity-list h3 { color: var(--light-text); }
-html[data-theme="light"] .admin-app .profile-role-badge { color: var(--light-info-text); background-color: var(--light-info-bg); border-color: var(--light-border); }
+
 html[data-theme="light"] .admin-app .profile-email,
 html[data-theme="light"] .admin-app .profile-bio,
 html[data-theme="light"] .admin-app .profile-member-since,
-html[data-theme="light"] .admin-app .profile-quick-stats span,
-html[data-theme="light"] .admin-app .profile-stat-card p,
-html[data-theme="light"] .admin-app .stat-muted,
 html[data-theme="light"] .admin-app .profile-information-grid > div > span,
 html[data-theme="light"] .admin-app .profile-information-grid > div > p.profile-muted-value,
 html[data-theme="light"] .admin-app .profile-activity-list p { color: var(--light-text-muted); }
-html[data-theme="light"] .admin-app .profile-quick-stats strong,
-html[data-theme="light"] .admin-app .stat-gold,
 html[data-theme="light"] .admin-app .profile-activity-status { color: var(--light-accent); }
-html[data-theme="light"] .admin-app .stat-green { color: var(--light-success-text); }
+
 html[data-theme="light"] .admin-app .profile-tabs { background-color: var(--light-surface-2); }
 html[data-theme="light"] .admin-app .profile-tabs button { color: var(--light-text-muted); background-color: transparent; }
 html[data-theme="light"] .admin-app .profile-tabs button.active { color: var(--light-text); background-color: var(--light-accent-bg); }
@@ -531,3 +492,13 @@ html[data-theme="light"] .admin-app .admin-nav-dropdown-menu a { color: var(--li
 html[data-theme="light"] .admin-app .admin-nav-dropdown-menu a:hover,
 html[data-theme="light"] .admin-app .admin-nav-dropdown-menu a:focus-visible { color: var(--light-accent); background-color: var(--light-surface-2); }
 html[data-theme="light"] .admin-app .admin-nav-dropdown-menu a.active { color: var(--light-accent); }
+/* H103: shared components in the Admin layout, light mode. */
+html[data-theme="light"] .admin-app .reservations-heading .reservations-description,
+html[data-theme="light"] .admin-app .profile-role-line,
+html[data-theme="light"] .admin-app .profile-information-grid dt,
+html[data-theme="light"] .admin-app .profile-information-grid dd.profile-muted-value { color: var(--light-text-muted); }
+html[data-theme="light"] .admin-app .booking-date { border-color: var(--light-border); }
+html[data-theme="light"] .admin-app .profile-overview-card { background-color: transparent; border-color: transparent; }
+html[data-theme="light"] .admin-app .profile-avatar { color: var(--light-accent-bg); background-color: var(--light-text); border-color: var(--light-accent); }
+html[data-theme="light"] .admin-app .profile-overview-info h1,
+html[data-theme="light"] .admin-app .profile-information-grid dd { color: var(--light-text); }

@@ -4,7 +4,7 @@ import { apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
 import { loginRequiredTarget } from "../appAccess";
 import { useDirtyForm } from "../dirtyForm";
-import { buildRestaurantReservationPayload, getAddressCity, isVenueBookable, refreshMediaOnce } from "../customerData";
+import { buildRestaurantReservationPayload, isVenueBookable, refreshMediaOnce } from "../customerData";
 import { mediaImageOrFallback } from "../mediaDisplay";
 import { getBookingDateTimeBounds, getEndTimeMin, getStartTimeMin, validateDiningBooking } from "../reservationStats";
 import { createAvailabilityChecker, emptyAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
@@ -15,9 +15,13 @@ import type { Media, Restaurant, RestaurantTable } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { SuccessMessage } from "./SuccessMessage";
 import { useLightbox } from "./ImageLightbox";
+import { SectionHeading } from "./SectionHeading";
+import { BackLink, PhotoHero } from "./PhotoHero";
+import { tableCountLabel } from "./HotelRestaurantCard";
 
 type Amenity = { amenity_id: number; name: string };
 const primaryMedia = (items: Media[]) => items.find((item) => item.is_primary) ?? items[0];
+const sortTablesByNumber = (tables: RestaurantTable[]) => [...tables].sort((a, b) => String(a.table_number).localeCompare(String(b.table_number), undefined, { numeric: true }));
 
 export function RestaurantDetails() {
     const { restaurantId } = useParams();
@@ -98,7 +102,7 @@ export function RestaurantDetails() {
 
     const visibleMedia = media.filter(item => !failedMediaIds.has(item.media_id));
     const mainImage = primaryMedia(visibleMedia);
-    const gallery = useMemo(() => mainImage ? [mainImage, ...visibleMedia.filter((item) => item.media_id !== mainImage.media_id)].slice(0, 3) : visibleMedia.slice(0, 3), [visibleMedia, mainImage]);
+    const gallery = useMemo(() => mainImage ? [mainImage, ...visibleMedia.filter((item) => item.media_id !== mainImage.media_id)] : visibleMedia, [visibleMedia, mainImage]);
     const restaurantLightbox = useLightbox(gallery.map((item, index) => ({ src: item.url, alt: index === 0 && mainImage ? restaurant?.name ?? "Restaurant" : `${restaurant?.name ?? "Restaurant"} gallery` })));
     const refreshExpiredMedia = async (mediaId: number) => {
         const refreshed = await refreshMediaOnce(id, attemptedMediaRefreshes.current, () => apiGet<Media[]>(`/media/restaurant/${id}`));
@@ -109,16 +113,16 @@ export function RestaurantDetails() {
     const availableTables = venueBookable ? tables.filter((table) => table.status.toLowerCase() === "available") : [];
     const bookingBounds = getBookingDateTimeBounds();
 
-    const openBooking = () => {
+    const openBooking = (table?: RestaurantTable) => {
         if (!user) {
             const target = loginRequiredTarget(location);
             navigate(target.pathname, { state: target.state });
             return;
         }
-        setForm({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
+        setForm({ tableId: table ? String(table.table_id) : "", date: "", startTime: "", endTime: "", specialRequest: "" });
         setAvailability(emptyAvailability);
         setSelectionMessage("");
-        bookingDirty.reset({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "", paymentStarted: false });
+        bookingDirty.reset({ tableId: table ? String(table.table_id) : "", date: "", startTime: "", endTime: "", specialRequest: "", paymentStarted: false });
         setPaymentStep(false);
         setPaymentValue(emptyMockPayment);
         setPaymentError("");
@@ -167,24 +171,27 @@ export function RestaurantDetails() {
     if (error && !restaurant) return <div className="customer-state"><div className="alert error" role="alert">{error}</div><Link to="/restaurants" className="restaurant-back-link">Back to restaurants</Link></div>;
     if (!restaurant) return <div className="customer-state">Restaurant not found. <Link to="/restaurants">Return to restaurants</Link></div>;
 
-    const sideImages = gallery.filter((item) => item.media_id !== mainImage?.media_id).slice(0, 2);
-    const restaurantCity = getAddressCity(restaurant.address);
-    return <div className="restaurant-detail-page">
-        <Link to="/home" className="restaurant-back-link">← Back to Home</Link>
-        <div className="restaurant-detail-gallery">
-            {restaurantLightbox.lightbox}
-            {mediaImageOrFallback(mainImage?.url, url => <img className="restaurant-detail-main-image" src={url} alt={restaurant.name} onError={() => mainImage && void refreshExpiredMedia(mainImage.media_id)} {...restaurantLightbox.triggerProps(0)} />, <div className="customer-detail-placeholder restaurant-visual" role="img" aria-label="Restaurant image not available"><span>R</span></div>)}
-            <div className="restaurant-detail-side-images">{sideImages.map((item) => <img key={item.media_id} src={item.url} alt={`${restaurant.name} gallery`} onError={() => void refreshExpiredMedia(item.media_id)} {...restaurantLightbox.triggerProps(gallery.indexOf(item))} />)}{Array.from({ length: 2 - sideImages.length }, (_, index) => <div className="customer-detail-placeholder restaurant-visual" aria-hidden="true" key={`empty-${index}`} />)}</div>
-        </div>
-        <div className="restaurant-detail-heading"><div><p className="eyebrow">RESTAURANT{restaurantCity ? ` · ${restaurantCity}` : ""}</p><h1>{restaurant.name}</h1><p>📍 {restaurant.address}</p>{restaurant.contact_number && <p>{restaurant.contact_number}{restaurant.email ? ` · ${restaurant.email}` : ""}</p>}</div></div>
+    return <div className="venue-page">
+        {restaurantLightbox.lightbox}
+        <BackLink to="/restaurants">All restaurants</BackLink>
+        <PhotoHero title={restaurant.name} photo={mainImage?.url} onPhotoError={() => mainImage && void refreshExpiredMedia(mainImage.media_id)}
+            description={restaurant.description} address={restaurant.address} phone={restaurant.contact_number} email={restaurant.email}
+            onViewPhotos={gallery.length > 1 ? (event) => restaurantLightbox.triggerProps(0).onClick(event) : undefined}
+            actions={<button type="button" className="home-hero-primary" disabled={!venueBookable || !availableTables.length} onClick={() => openBooking()}>Reserve a table</button>} />
         {paymentSuccess && <SuccessMessage className="customer-alert">Payment successful (mock). Booking pending approval.</SuccessMessage>}
-        {restaurant.description && <p className="restaurant-detail-description">{restaurant.description}</p>}
-        {amenitiesError ? <div className="customer-form-note" role="status">Restaurant amenities are unavailable.</div> : amenities.length > 0 && <div className="restaurant-detail-tags" aria-label="Restaurant amenities">{amenities.map((amenity) => <span key={amenity.amenity_id}>{amenity.name}</span>)}</div>}
-        {!venueBookable && <div className="customer-form-note">This restaurant is not active and cannot accept reservation requests.</div>}
-        <div className="restaurant-detail-content-grid">
-            <section className="restaurant-detail-panel"><p className="eyebrow">DINING OPTIONS</p><h2>Plan your visit</h2>{tables.length > 0 ? <div className="option-row"><div><h3>Table reservations</h3><p>{availableTables.length} available of {tables.length} listed</p></div><strong>Choose a table</strong></div> : <p>No tables are listed for this restaurant.</p>}</section>
-            <aside className="restaurant-detail-booking-card"><p className="eyebrow">MAKE A RESERVATION</p><h2>Enjoy a table at {restaurant.name}</h2><p>Choose your preferred table, date, and time.</p><button type="button" className="restaurant-detail-book-button" disabled={!venueBookable || !availableTables.length} onClick={openBooking}>Reserve a Table</button>{!availableTables.length && venueBookable && <p>No tables are currently listed as available.</p>}</aside>
-        </div>
+        {amenitiesError ? <div className="customer-form-note" role="status">Restaurant amenities are unavailable.</div> : amenities.length > 0 && <ul className="venue-amenities" aria-label="Restaurant amenities">{amenities.map((amenity) => <li key={amenity.amenity_id}>{amenity.name}</li>)}</ul>}
+        <section className="venue-tables-section" aria-labelledby="restaurant-tables-title">
+            <SectionHeading id="restaurant-tables-title" title="Tables" count={tableCountLabel(tables.length)} />
+            {!venueBookable && <p className="customer-form-note">This restaurant is not active and cannot accept reservation requests.</p>}
+            {tables.length ? <div className="venue-table-grid">{sortTablesByNumber(tables).map((table) => {
+                const available = table.status.toLowerCase() === "available";
+                const unavailableReason = !venueBookable ? `restaurant ${restaurant.status.toLowerCase()}` : available ? "" : table.status.toLowerCase();
+                return <button type="button" key={table.table_id} className="venue-table-button" disabled={Boolean(unavailableReason)}
+                    aria-label={`Table ${table.table_number}, seats ${table.capacity}${unavailableReason ? `, ${unavailableReason}` : ""}`} onClick={() => openBooking(table)}>
+                    <span>Table {table.table_number}</span><small>Seats {table.capacity}</small>
+                </button>;
+            })}</div> : <div className="customer-empty-state">No tables are listed for this restaurant.</div>}
+        </section>
         {bookingOpen && <div className="booking-overlay" role="presentation" onClick={closeBooking}>
             <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="restaurant-booking-title" onClick={(event) => event.stopPropagation()}>
                 <button type="button" className="booking-modal-close" aria-label="Close reservation form" onClick={closeBooking}>×</button>
@@ -200,8 +207,8 @@ export function RestaurantDetails() {
                     {availability.error && <p className="customer-form-note" role="status">Availability could not be checked. You can still submit; availability is checked again when booking.</p>}
                     <form className="booking-form" onSubmit={reserve}>
                         <label>Table<BookingResourceOptions kind="table" items={availableTables} unavailableIds={availability.unavailableTableIds} value={form.tableId} onChange={(tableId) => { setForm({ ...form, tableId }); setSelectionMessage(""); }} /></label>
-                        <div className="booking-form-row"><label>Reservation date<input type="date" min={bookingBounds.today} required value={form.date} onChange={(event) => { setForm({ ...form, date: event.target.value, tableId: "" }); setSelectionMessage(""); }} /></label><label>Reservation time<input type="time" min={getStartTimeMin(form.date, bookingBounds.today, bookingBounds.currentTime)} required value={form.startTime} onChange={(event) => { setForm({ ...form, startTime: event.target.value, tableId: "" }); setSelectionMessage(""); }} /></label></div>
-                        <label>End time<input type="time" min={getEndTimeMin(form.startTime)} required value={form.endTime} onChange={(event) => { setForm({ ...form, endTime: event.target.value, tableId: "" }); setSelectionMessage(""); }} /></label>
+                        <div className="booking-form-row"><label>Reservation date<input type="date" min={bookingBounds.today} required value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></label><label>Reservation time<input type="time" min={getStartTimeMin(form.date, bookingBounds.today, bookingBounds.currentTime)} required value={form.startTime} onChange={(event) => setForm({ ...form, startTime: event.target.value })} /></label></div>
+                        <label>End time<input type="time" min={getEndTimeMin(form.startTime)} required value={form.endTime} onChange={(event) => setForm({ ...form, endTime: event.target.value })} /></label>
                         <label>Special Requests (optional)<textarea rows={3} value={form.specialRequest} onChange={(event) => setForm({ ...form, specialRequest: event.target.value })} placeholder="Seating preferences or special occasions" /></label>
                         <button type="submit" className="booking-submit-button" disabled={!availableTables.length || availability.loading || !form.tableId}>Confirm Reservation</button>
                     </form>

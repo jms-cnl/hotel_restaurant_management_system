@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 export const RESERVATION_CATEGORIES = ["Hotel", "Dining", "Combined"] as const;
 export type ReservationCategory = typeof RESERVATION_CATEGORIES[number];
 
-/** Shared Reservations page header: one eyebrow, title, description and actions for every view. */
-export function ReservationsHeader({ eyebrow, description, actions }: { eyebrow: string; description: string; actions?: ReactNode }) {
+/** Shared Reservations page header for Staff and Admin: sentence-case title, description and actions. */
+export function ReservationsHeader({ title = "Reservations", description, actions }: { title?: string; description: string; actions?: ReactNode }) {
     return <div className="reservations-heading">
-        <div><p className="eyebrow">{eyebrow}</p><h1>Reservations</h1><p className="reservations-description">{description}</p></div>
+        <div><h1>{title}</h1><p className="reservations-description">{description}</p></div>
         {actions && <div className="reservations-heading-actions">{actions}</div>}
     </div>;
 }

@@ -68,16 +68,14 @@ test("unavailable reservation data is distinct from an empty history", () => {
     assert.equal(deriveCustomerProfileStats([], countCustomerBookingStats([], []), null), null);
 });
 
-test("customer profile has tabs, booking statistics, and preserves profile APIs and manager tabs", async () => {
+test("customer profile has tabs, a booking summary, and preserves profile APIs and the manager password route", async () => {
     const app = (await Promise.all(["../src/App.tsx", "../src/components/ProfilePage.tsx"].map(path => readFile(new URL(path, import.meta.url), "utf8")))).join("\n");
 
-    assert.match(app, /Profile Info/);
-    assert.match(app, /Change Password/);
-    assert.match(app, /Total Bookings/);
-    assert.match(app, /Hotel Bookings/);
-    assert.match(app, /Dining Reservations/);
-    assert.match(app, /Unable to load booking statistics/);
+    assert.match(app, /Profile info/);
+    assert.match(app, /Change password/);
+    assert.match(app, /upcoming, \$\{profileStats.completedBookings\} completed, \$\{profileStats.totalBookings\} in total/);
+    assert.match(app, /Booking counts are unavailable right now\./);
     assert.match(app, /updateProfile\(form\)/);
     assert.match(app, /"\/auth\/change-password"/);
-    assert.match(app, /if \(manager\) return <main className="customer-profile-page">/);
+    assert.match(app, /manager \? changePassword : changeCustomerPassword/);
 });

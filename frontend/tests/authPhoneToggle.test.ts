@@ -70,8 +70,8 @@ for (const phone of ["+63 (917) 555-0100", ""]) {
 const customer = { user_id: "c-1", email: "ada@example.test", first_name: "Ada", last_name: "Lovelace", phone: "", role: { role_name: "Customer" } };
 const renderProfile = (updates: unknown[]) => {
     render(createElement(MemoryRouter, null, createElement(auth.AuthContext.Provider, { value: authValue({ user: customer, updateProfile: async (form: unknown) => { updates.push(form); } }) }, createElement(Profile))));
-    fireEvent.click(screen.getByRole("button", { name: "Edit Profile" }));
-    return screen.getByLabelText("Phone Number");
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
+    return screen.getByLabelText("Phone number");
 };
 
 test("H100: Profile phone is a tel input and an invalid phone blocks saving", async () => {
@@ -81,7 +81,7 @@ test("H100: Profile phone is a tel input and an invalid phone blocks saving", as
     assert.equal(phone.getAttribute("inputmode"), "tel");
     assert.equal(phone.getAttribute("autocomplete"), "tel");
     fireEvent.change(phone, { target: { value: "12-ab" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     assert.equal((await screen.findByRole("alert")).textContent, PHONE_MESSAGE);
     assert.equal(updates.length, 0);
 });
@@ -89,7 +89,7 @@ test("H100: Profile phone is a tel input and an invalid phone blocks saving", as
 test("H100: Profile saves a valid phone", async () => {
     const updates: unknown[] = [];
     fireEvent.change(renderProfile(updates), { target: { value: " 0917 555 0100 " } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => assert.equal(updates.length, 1));
     assert.equal(screen.queryByText(PHONE_MESSAGE), null);
 });

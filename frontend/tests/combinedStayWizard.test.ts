@@ -69,7 +69,7 @@ test("review displays the selected room and table", () => {
 
     assert.match(markup, /Harbor Hotel/);
     assert.match(markup, /ada@example\.test/);
-    assert.match(markup, /Deluxe · Room 12/);
+    assert.match(markup, /Deluxe, room 12/);
     assert.match(markup, /2 nights/);
     assert.match(markup, /₱5,000/);
     assert.match(markup, /₱10,000/);

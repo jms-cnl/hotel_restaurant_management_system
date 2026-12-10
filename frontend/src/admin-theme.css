@@ -645,16 +645,7 @@
   background: #1e2e3e;
 }
 
-.admin-app .reservation-image-placeholder {
-  display: grid;
-  width: 125px;
-  min-height: 160px;
-  flex-shrink: 0;
-  place-items: center;
-  background: #293b4e;
-  color: #c3a66c;
-  font-size: 0.8rem;
-}
+
 
 .admin-app .reservation-details {
   display: flex;
@@ -882,7 +873,7 @@
    HOTEL AND RESTAURANT DETAILS
 ========================================= */
 
-.admin-app .hotel-detail-page, .admin-app .restaurant-detail-page {
+.admin-app .restaurant-detail-page {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
@@ -892,7 +883,7 @@
   background: #0b1220;
 }
 
-.admin-app .hotel-detail-page *, .admin-app .restaurant-detail-page * { box-sizing: border-box; }
+.admin-app .restaurant-detail-page * { box-sizing: border-box; }
 
 .admin-app .hotel-back-link, .admin-app .restaurant-back-link {
   display: inline-block;
@@ -903,72 +894,52 @@
 
 .admin-app .hotel-back-link:hover, .admin-app .restaurant-back-link:hover { color: #f0d194; }
 
-.admin-app .hotel-detail-gallery, .admin-app .restaurant-detail-gallery {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  gap: 12px;
-  height: 380px;
-  margin: 12px 0 28px;
-}
 
-.admin-app .hotel-detail-gallery img, .admin-app .restaurant-detail-gallery img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  object-fit: cover;
-  border-radius: 12px;
-}
 
-.admin-app .hotel-detail-main-image, .admin-app .restaurant-detail-main-image { grid-row: 1 / 3; }
 
-.admin-app .hotel-detail-side-images, .admin-app .restaurant-detail-side-images {
-  display: grid;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  min-height: 0;
-}
 
-.admin-app .hotel-detail-heading, .admin-app .restaurant-detail-heading {
+
+
+
+
+.admin-app .restaurant-detail-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
 }
 
-.admin-app .hotel-detail-heading h1, .admin-app .restaurant-detail-heading h1 {
+.admin-app .restaurant-detail-heading h1 {
   margin: 8px 0;
   color: #f8f7f4;
   font-family: var(--font-family-display);
   font-size: clamp(2rem, 4vw, 2.8rem);
 }
 
-.admin-app .hotel-detail-heading p:not(.eyebrow),
 .admin-app .restaurant-detail-heading p:not(.eyebrow) { color: #c1c8d4; }
 
-.admin-app .hotel-detail-page .eyebrow, .admin-app .restaurant-detail-page .eyebrow {
+.admin-app .restaurant-detail-page .eyebrow {
   color: #e4bd70;
   font-weight: var(--font-weight-bold);
   letter-spacing: 2px;
   font-size: 0.78rem;
 }
 
-.admin-app .hotel-detail-description, .admin-app .restaurant-detail-description {
+.admin-app .restaurant-detail-description {
   max-width: 850px;
   margin: 20px 0;
   color: #c1c8d4;
   line-height: 1.8;
 }
 
-.admin-app .hotel-detail-tags, .admin-app .restaurant-detail-tags {
+.admin-app .hotel-detail-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin: 20px 0 32px;
 }
 
-.admin-app .hotel-detail-tags span, .admin-app .restaurant-detail-tags span {
+.admin-app .hotel-detail-tags span {
   padding: 8px 12px;
   border-radius: 8px;
   background: #1e2e3e;
@@ -976,98 +947,39 @@
   font-size: 0.85rem;
 }
 
-.admin-app .hotel-detail-content-grid, .admin-app .restaurant-detail-content-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
-  align-items: start;
-  gap: 24px;
-}
 
-.admin-app .hotel-detail-panel, .admin-app .hotel-detail-booking-card, .admin-app .restaurant-detail-panel, .admin-app .restaurant-detail-booking-card {
-  min-width: 0;
-  padding: 24px;
-  border: 1px solid #2b3b50;
-  border-radius: 14px;
-  background: #1e2e3e;
-  color: #f8f7f4;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
-}
 
-.admin-app .hotel-detail-panel h2, .admin-app .hotel-detail-panel h3, .admin-app .hotel-detail-booking-card h2, .admin-app .restaurant-detail-panel h2, .admin-app .restaurant-detail-panel h3, .admin-app .restaurant-detail-booking-card h2 { color: #f5eee4; }
 
-.admin-app .hotel-detail-panel p, .admin-app .hotel-detail-panel li, .admin-app .hotel-detail-booking-card > p:not(.eyebrow), .admin-app .restaurant-detail-panel p, .admin-app .restaurant-detail-booking-card > p:not(.eyebrow) {
-  color: #c1c8d4;
-  line-height: var(--line-height-relaxed);
-}
 
-.admin-app .hotel-detail-booking-card h2, .admin-app .restaurant-detail-booking-card h2 { margin: 10px 0; }
 
-.admin-app .hotel-detail-booking-card h2 span {
-  color: #aab4c4;
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-regular);
-}
 
-.admin-app .hotel-detail-book-button, .admin-app .restaurant-detail-book-button {
-  display: block;
-  width: 100%;
-  margin-top: 18px;
-  padding: 9px 13px;
-  border: 0;
-  border-radius: 9px;
-  background: #e4bd70;
-  color: #172033;
-  font: inherit;
-  font-weight: var(--font-weight-bold);
-  text-align: center;
-  cursor: pointer;
-}
 
-.admin-app .hotel-detail-book-button:hover, .admin-app .restaurant-detail-book-button:hover { background: #f0d194; }
 
-.admin-app .hotel-detail-rating, .admin-app .restaurant-detail-rating {
-  flex: 0 0 auto;
-  color: #f8f7f4;
-  font-size: 1.2rem;
-  font-weight: var(--font-weight-bold);
-  white-space: nowrap;
-}
 
-.admin-app .hotel-detail-rating span, .admin-app .restaurant-detail-rating span { color: #e4bd70; }
 
-.admin-app .hotel-detail-rating small, .admin-app .restaurant-detail-rating small {
-  display: block;
-  margin-top: 4px;
-  color: #aab4c4;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-regular);
-}
 
-.admin-app .hotel-detail-panel .option-row, .admin-app .restaurant-detail-panel .option-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 0;
-  border-bottom: 1px solid #34435d;
-}
 
-.admin-app .hotel-detail-panel .option-row:last-child,
-.admin-app .restaurant-detail-panel .option-row:last-child { border-bottom: 0; }
 
-.admin-app .hotel-detail-panel .option-row h3, .admin-app .restaurant-detail-panel .option-row h3 { margin: 0 0 6px; }
 
-.admin-app .hotel-detail-panel .option-row p, .admin-app .hotel-detail-panel .option-row strong small, .admin-app .restaurant-detail-panel .option-row p, .admin-app .restaurant-detail-panel .option-row strong small {
-  color: #aab4c4;
-  font-size: 0.85rem;
-}
 
-.admin-app .hotel-detail-note, .admin-app .restaurant-detail-note {
-  margin-bottom: 0;
-  font-size: 0.8rem;
-}
 
-.admin-app .hotel-detail-page a:focus-visible, .admin-app .hotel-detail-page button:focus-visible, .admin-app .restaurant-detail-page a:focus-visible, .admin-app .restaurant-detail-page button:focus-visible {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.admin-app .restaurant-detail-page a:focus-visible, .admin-app .restaurant-detail-page button:focus-visible {
   outline: 2px solid #e4bd70;
   outline-offset: 3px;
 }
@@ -1813,16 +1725,13 @@
 }
 
 @media (max-width: 700px) {
-  .admin-app .hotel-detail-page, .admin-app .restaurant-detail-page { padding: 20px 16px 40px; }
+  .admin-app .restaurant-detail-page { padding: 20px 16px 40px; }
 
-  .admin-app .hotel-detail-gallery, .admin-app .restaurant-detail-gallery {
-    grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr);
-    height: 280px;
-  }
 
-  .admin-app .hotel-detail-content-grid, .admin-app .restaurant-detail-content-grid { grid-template-columns: 1fr; }
 
-  .admin-app .hotel-detail-heading, .admin-app .restaurant-detail-heading { flex-direction: column; }
+
+
+  .admin-app .restaurant-detail-heading { flex-direction: column; }
 }
 
 @media (max-width: 650px) {
@@ -2007,10 +1916,7 @@
 
   .admin-app .reservation-card { flex-direction: column; }
 
-  .admin-app .reservation-image-placeholder {
-    width: 100%;
-    min-height: 85px;
-  }
+
 
   .admin-app .reservation-details { padding: 15px; }
 
@@ -2084,28 +1990,11 @@
   min-width: 0;
 }
 
-.admin-app .profile-name-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
 
-.admin-app .profile-name-line h1 {
-  margin: 0;
-  color: #f5f0e8;
-  font-family: var(--font-family-display);
-  font-size: clamp(1.4rem, 3vw, 2rem);
-}
 
-.admin-app .profile-role-badge {
-  padding: 4px 8px;
-  border: 1px solid #35465a;
-  border-radius: 12px;
-  background: #29394b;
-  color: #9aafc4;
-  font-size: 0.65rem;
-}
+
+
+
 
 .admin-app .profile-email {
   margin: 8px 0;
@@ -2128,70 +2017,27 @@
   font-size: 0.72rem;
 }
 
-.admin-app .profile-quick-stats {
-  display: flex;
-  gap: 20px;
-  padding-top: 4px;
-}
 
-.admin-app .profile-quick-stats div {
-  display: flex;
-  min-width: 48px;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-}
 
-.admin-app .profile-quick-stats strong {
-  color: #d9ad48;
-  font-size: var(--font-size-base);
-}
 
-.admin-app .profile-quick-stats span {
-  color: #8fa2b7;
-  font-size: 0.65rem;
-  text-align: center;
-}
 
-.admin-app .profile-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 20px 0;
-}
 
-.admin-app .profile-stat-card {
-  min-height: 95px;
-  padding: 17px;
-  border: 1px solid #2b3b4d;
-  border-radius: 9px;
-  background: #202e40;
-}
 
-.admin-app .profile-stat-card p {
-  margin: 0 0 12px;
-  color: #91a4b9;
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 
-.admin-app .profile-stat-card strong {
-  font-family: var(--font-family-display);
-  font-size: 1.7rem;
-}
 
-.admin-app .stat-green {
-  color: #65b995;
-}
 
-.admin-app .stat-gold {
-  color: #d9ad48;
-}
 
-.admin-app .stat-muted {
-  color: #91a4b9;
-}
+
+
+
+
+
+
+
+
+
+
+
 
 .admin-app .profile-tabs {
   display: flex;
@@ -2415,20 +2261,11 @@
     height: 44px;
   }
 
-  .admin-app .profile-quick-stats {
-    grid-column: 1 / -1;
-    justify-content: space-around;
-    padding-top: 14px;
-    border-top: 1px solid #354354;
-  }
 
-  .admin-app .profile-stats-grid {
-    grid-template-columns: 1fr;
-  }
 
-  .admin-app .profile-stat-card {
-    min-height: auto;
-  }
+
+
+
 
   .admin-app .profile-information-grid,
   .admin-app .profile-edit-form {
@@ -4478,4 +4315,56 @@
 }
 @media (max-width: 520px) {
   .admin-app .admin-nav-dropdown-toggle { font-size: 0.68rem; }
+}
+
+/* =========================================
+   H103: shared components in the Admin layout (reservations header,
+   booking rows, profile, support inbox heading) match Customer and Staff.
+========================================= */
+.admin-app .reservations-heading h1 { font-weight: 600; font-size: clamp(2rem, 4.5vw, 2.8rem); }
+.admin-app .reservations-heading .reservations-description { margin: 0; color: #aab9c9; font-size: 0.98rem; }
+.admin-app .booking-date { border-color: #2b3b50; }
+.admin-app .admin-crud-page .admin-page-heading h1 { font-weight: 600; }
+
+.admin-app .profile-overview-card {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding: 8px 0 4px;
+  border: 0;
+  background: transparent;
+}
+
+.admin-app .profile-avatar {
+  width: 76px;
+  height: 76px;
+  border: 1px solid #e4bd70;
+  color: #e4bd70;
+  background: #0b1428;
+  font-family: var(--font-family-display);
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.admin-app .profile-overview-info h1 {
+  margin: 0;
+  color: #f5f0e8;
+  font-family: var(--font-family-display);
+  font-size: clamp(1.9rem, 4.5vw, 2.8rem);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.admin-app .profile-overview-info .profile-email { margin: 6px 0 0; font-size: 0.92rem; }
+.admin-app .profile-role-line { margin: 4px 0 0; color: #aab9c9; font-size: 0.92rem; }
+.admin-app .profile-information-grid { margin: 0; }
+.admin-app .profile-information-grid dt { color: #91a4b9; font-size: 0.78rem; }
+.admin-app .profile-information-grid dd { margin: 6px 0 0; overflow-wrap: anywhere; color: #f1f1ed; font-size: 0.92rem; }
+.admin-app .profile-information-grid dd.profile-muted-value { color: #9aafc4; }
+.admin-app .profile-tabs button { font-size: 0.85rem; }
+
+@media (max-width: 520px) {
+  .admin-app .profile-avatar { width: 60px; height: 60px; font-size: 1.35rem; }
 }

@@ -11,7 +11,7 @@ export function AdminSupportInbox({ model }: { model?: InboxModel }) {
     useSyncExternalStore(inbox.subscribe, inbox.getSnapshot, inbox.getSnapshot);
     useEffect(() => { if (!model) void inbox.load(); }, [inbox, model]);
     return <section className="admin-crud-page support-inbox-page">
-        <div className="admin-page-heading"><div><p className="eyebrow">CUSTOMER CARE</p><h1>Support Inbox</h1><p className="staff-manage-description">Review and resolve customer messages.</p></div></div>
+        <div className="admin-page-heading"><div><h1>Support inbox</h1><p className="staff-manage-description">Review and resolve customer messages.</p></div></div>
         {inbox.errorMessage && <div className="admin-crud-form-error" role="alert">{inbox.errorMessage}</div>}
         <div className="support-inbox-layout">
             <section className="support-inbox-list" aria-label="Support messages">
