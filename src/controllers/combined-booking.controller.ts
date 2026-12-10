@@ -23,11 +23,16 @@ export const getCombinedBookingsController = async (req: Request, res: Response)
 
         if (req.auth?.roleName.toLowerCase() === "staff") {
             const assignedRestaurantIds = new Set(await getAssignedRestaurantIds(req));
-            res.json((combinedBookings ?? []).filter((booking) => booking.reservation?.some((reservation: { reservation_type: string; restaurant_table?: { restaurant_id?: number } | Array<{ restaurant_id?: number }> | null }) => {
-                if (String(reservation.reservation_type).toUpperCase() !== "RESTAURANT") return false;
+            const staffBookings = (combinedBookings ?? []).flatMap((booking) => {
+                const reservations = booking.reservation ?? [];
+                if (!reservations.some((reservation: { reservation_type: string }) => String(reservation.reservation_type).toUpperCase() === "HOTEL")) return [];
+                const dining = reservations.find((reservation: { reservation_type: string }) => String(reservation.reservation_type).toUpperCase() === "RESTAURANT");
+                if (!dining) return [{ ...booking, can_manage: false }];
+                const reservation = dining as { restaurant_table?: { restaurant_id?: number } | Array<{ restaurant_id?: number }> | null };
                 const table = Array.isArray(reservation.restaurant_table) ? reservation.restaurant_table[0] : reservation.restaurant_table;
-                return table?.restaurant_id !== undefined && assignedRestaurantIds.has(Number(table.restaurant_id));
-            })));
+                return [{ ...booking, can_manage: table?.restaurant_id !== undefined && assignedRestaurantIds.has(Number(table.restaurant_id)) }];
+            });
+            res.json(staffBookings);
             return;
         }
 
