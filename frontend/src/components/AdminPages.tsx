@@ -3,6 +3,7 @@ import { apiGet, apiPatch } from "../api";
 import { dashboardReservationReportPath, formatOccupancyRate } from "../adminBookings";
 import { useAuth } from "../auth";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { NotificationsView, type NotificationItem } from "./NotificationsPage";
 
 type RoomOccupancyReport = {
     totalRooms: number;
@@ -20,14 +21,6 @@ type RevenueReport = {
 
 type AdminUser = {
     user_id: string;
-};
-
-type NotificationItem = {
-    notification_id: number;
-    title: string;
-    message: string;
-    created_at: string;
-    is_read: boolean;
 };
 
 const dashboardDescription = "Operational overview for Maison Valment and its in-house restaurant.";
@@ -125,7 +118,6 @@ export function AdminDashboard() {
 }
 
 export function AdminNotifications() {
-    const { user } = useAuth();
     const [items, setItems] = useState<NotificationItem[]>([]);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(true);
@@ -160,37 +152,13 @@ export function AdminNotifications() {
         }
     };
 
-    return <section className="listing-section admin-page">
-        <div className="admin-page-heading">
-            <div>
-                <p className="eyebrow">MAISON VALMENT &amp; RESTAURANT</p>
-                <h1>Notifications</h1>
-                <p className="staff-manage-description">System events and updates for this account.</p>
-            </div>
-            <span className="staff-dashboard-badge">{user?.role?.role_name ?? "Admin"}</span>
-        </div>
-        {error && <div className="alert error" role="alert">{error}</div>}
-        <div className="admin-panel">
-            <div className="admin-toolbar">
-                <p>{items.some(item => !item.is_read) ? "You have unread notifications." : "All displayed notifications are read."}</p>
-                <button type="button" className="admin-secondary-button" disabled={saving || loading || !items.some(item => !item.is_read)} onClick={() => void markDisplayedAsRead()}>
-                    {saving ? "Marking as read…" : "Mark displayed as read"}
-                </button>
-            </div>
-            {loading ? <div className="admin-empty"><LoadingIndicator label="Loading notifications…" /></div> : items.length ? <div className="profile-activity-list">
-                {items.map(item => <article key={item.notification_id}>
-                    <span className="profile-activity-icon">N</span>
-                    <div>
-                        <h3>{item.title}</h3>
-                        <p>{item.message} · {item.created_at ? new Date(item.created_at).toLocaleString() : "—"}</p>
-                    </div>
-                    <span className="profile-activity-status">{item.is_read ? "Read" : "New"}</span>
-                </article>)}
-            </div> : <div className="admin-empty">
-                <span aria-hidden="true">—</span>
-                <strong>No notifications available.</strong>
-                <p>Notifications for this account will appear here.</p>
-            </div>}
-        </div>
-    </section>;
+    const hasUnread = items.some(item => !item.is_read);
+    return <NotificationsView description="System events and updates for this account." error={error} loading={loading} items={items}
+        empty="No notifications yet. System events and updates will show here."
+        toolbar={items.length > 0 && <div className="notifications-toolbar">
+            <p>{hasUnread ? "You have unread notifications." : "All displayed notifications are read."}</p>
+            <button type="button" className="notification-read-button" disabled={saving || loading || !hasUnread} onClick={() => void markDisplayedAsRead()}>
+                {saving ? "Marking as read…" : "Mark displayed as read"}
+            </button>
+        </div>} />;
 }

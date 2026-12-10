@@ -5,7 +5,6 @@ import { useAuth } from "../auth";
 import { loginRequiredTarget } from "../appAccess";
 import { useDirtyForm } from "../dirtyForm";
 import { buildRestaurantReservationPayload, isVenueBookable, refreshMediaOnce } from "../customerData";
-import { mediaImageOrFallback } from "../mediaDisplay";
 import { getBookingDateTimeBounds, getEndTimeMin, getStartTimeMin, validateDiningBooking } from "../reservationStats";
 import { createAvailabilityChecker, emptyAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { MockPaymentStep } from "./MockPaymentStep";
@@ -15,6 +14,8 @@ import type { Media, Restaurant, RestaurantTable } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { SuccessMessage } from "./SuccessMessage";
 import { useLightbox } from "./ImageLightbox";
+import { BookingField, BookingModalHeader, BookingPreview } from "./BookingModalParts";
+import { diningErrorField, type DiningField } from "../bookingFieldErrors";
 import { SectionHeading } from "./SectionHeading";
 import { BackLink, PhotoHero } from "./PhotoHero";
 import { tableCountLabel } from "./HotelRestaurantCard";
@@ -112,6 +113,10 @@ export function RestaurantDetails() {
     const venueBookable = isVenueBookable(restaurant?.status);
     const availableTables = venueBookable ? tables.filter((table) => table.status.toLowerCase() === "available") : [];
     const bookingBounds = getBookingDateTimeBounds();
+    const selectedTable = availableTables.find((table) => String(table.table_id) === form.tableId);
+    const errorField = diningErrorField(error);
+    const fieldError = (field: DiningField) => errorField === field ? error : undefined;
+    const generalError = errorField ? "" : error;
 
     const openBooking = (table?: RestaurantTable) => {
         if (!user) {
@@ -194,23 +199,27 @@ export function RestaurantDetails() {
         </section>
         {bookingOpen && <div className="booking-overlay" role="presentation" onClick={closeBooking}>
             <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="restaurant-booking-title" onClick={(event) => event.stopPropagation()}>
-                <button type="button" className="booking-modal-close" aria-label="Close reservation form" onClick={closeBooking}>×</button>
-                {paymentStep ? <><button type="button" className="combined-secondary-button" onClick={() => setPaymentStep(false)}>Back</button><MockPaymentStep amount={tableBookingAmount()} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} /></> : <>
-                    <h2 id="restaurant-booking-title">Reserve a Table</h2>
-                    <p className="booking-modal-subtitle">{restaurant.name} · {restaurant.address}</p>
-                    <div className="booking-room-preview">
-                        {mediaImageOrFallback(mainImage?.url, url => <img src={url} alt={restaurant.name} onError={() => mainImage && void refreshExpiredMedia(mainImage.media_id)} />, <div className="customer-detail-placeholder restaurant-visual booking-room-preview-fallback" aria-hidden="true">R</div>)}
-                        <div><h3>{form.tableId ? `Table ${availableTables.find((table) => String(table.table_id) === form.tableId)?.table_number ?? ""}` : "Table reservation"}</h3><p>{form.tableId ? restaurant.name : "Choose a table for your visit."}</p></div>
-                    </div>
-                    {error && <p className="booking-error" role="alert">{error}</p>}
-                    {selectionMessage && <p className="booking-error" role="status">{selectionMessage}</p>}
+                <BookingModalHeader titleId="restaurant-booking-title" title="Reserve a table" venue={restaurant.name} address={restaurant.address} onClose={closeBooking} closeLabel="Close reservation form" />
+                {paymentStep ? <MockPaymentStep amount={tableBookingAmount()} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} onBack={() => setPaymentStep(false)} headingLevel={3} /> : <>
+                    <BookingPreview photo={mainImage?.url} alt={restaurant.name} photoCount={gallery.length} viewLabel={`View photos of ${restaurant.name}`}
+                        onView={(event) => restaurantLightbox.triggerProps(0).onClick(event)} onPhotoError={() => mainImage && void refreshExpiredMedia(mainImage.media_id)}
+                        fallback={<div className="customer-detail-placeholder restaurant-visual booking-room-preview-fallback" aria-hidden="true">R</div>}
+                        title={selectedTable ? `Table ${selectedTable.table_number}` : "Table reservation"}
+                        lines={[selectedTable ? `Seats ${selectedTable.capacity}` : "Choose a table for your visit."]}
+                        amount={`Deposit ₱${tableBookingAmount().toLocaleString("en-PH")}`} />
+                    {generalError && <p className="booking-error" role="alert">{generalError}</p>}
                     {availability.error && <p className="customer-form-note" role="status">Availability could not be checked. You can still submit; availability is checked again when booking.</p>}
                     <form className="booking-form" onSubmit={reserve}>
-                        <label>Table<BookingResourceOptions kind="table" items={availableTables} unavailableIds={availability.unavailableTableIds} value={form.tableId} onChange={(tableId) => { setForm({ ...form, tableId }); setSelectionMessage(""); }} /></label>
-                        <div className="booking-form-row"><label>Reservation date<input type="date" min={bookingBounds.today} required value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></label><label>Reservation time<input type="time" min={getStartTimeMin(form.date, bookingBounds.today, bookingBounds.currentTime)} required value={form.startTime} onChange={(event) => setForm({ ...form, startTime: event.target.value })} /></label></div>
-                        <label>End time<input type="time" min={getEndTimeMin(form.startTime)} required value={form.endTime} onChange={(event) => setForm({ ...form, endTime: event.target.value })} /></label>
-                        <label>Special Requests (optional)<textarea rows={3} value={form.specialRequest} onChange={(event) => setForm({ ...form, specialRequest: event.target.value })} placeholder="Seating preferences or special occasions" /></label>
-                        <button type="submit" className="booking-submit-button" disabled={!availableTables.length || availability.loading || !form.tableId}>Confirm Reservation</button>
+                        <BookingField label="Table" error={fieldError("table")} note={selectionMessage && <p className="booking-error" role="status">{selectionMessage}</p>}>
+                            {(props) => <BookingResourceOptions {...props} kind="table" items={availableTables} unavailableIds={availability.unavailableTableIds} value={form.tableId} onChange={(tableId) => { setForm({ ...form, tableId }); setSelectionMessage(""); }} />}
+                        </BookingField>
+                        <div className="booking-form-row booking-form-row-3">
+                            <BookingField label="Date" error={fieldError("date")}>{(props) => <input {...props} type="date" min={bookingBounds.today} required value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} />}</BookingField>
+                            <BookingField label="Start time" error={fieldError("startTime")}>{(props) => <input {...props} type="time" min={getStartTimeMin(form.date, bookingBounds.today, bookingBounds.currentTime)} required value={form.startTime} onChange={(event) => setForm({ ...form, startTime: event.target.value })} />}</BookingField>
+                            <BookingField label="End time" error={fieldError("endTime")}>{(props) => <input {...props} type="time" min={getEndTimeMin(form.startTime)} required value={form.endTime} onChange={(event) => setForm({ ...form, endTime: event.target.value })} />}</BookingField>
+                        </div>
+                        <BookingField label="Special requests (optional)">{(props) => <textarea {...props} rows={3} value={form.specialRequest} onChange={(event) => setForm({ ...form, specialRequest: event.target.value })} placeholder="Seating preference or an occasion we should know about" />}</BookingField>
+                        <button type="submit" className="booking-submit-button" disabled={!availableTables.length || availability.loading || !form.tableId}>Continue to payment</button>
                     </form>
                 </>}
             </section>

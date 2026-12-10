@@ -190,8 +190,8 @@ test("H103a: availability toggles are disabled with a note when table data is un
 });
 
 const pickDateAndTimes = (dialog: HTMLElement) => {
-    fireEvent.change(within(dialog).getByLabelText("Reservation date"), { target: { value: "2030-03-14" } });
-    fireEvent.change(within(dialog).getByLabelText("Reservation time"), { target: { value: "18:00" } });
+    fireEvent.change(within(dialog).getByLabelText("Date"), { target: { value: "2030-03-14" } });
+    fireEvent.change(within(dialog).getByLabelText("Start time"), { target: { value: "18:00" } });
     fireEvent.change(within(dialog).getByLabelText("End time"), { target: { value: "20:00" } });
 };
 
@@ -200,7 +200,7 @@ test("H103 fix: a table chosen from the Tables section stays selected after pick
     fireEvent.click(screen.getByRole("button", { name: "Table 3, seats 4" }));
     const dialog = await screen.findByRole("dialog");
     pickDateAndTimes(dialog);
-    await waitFor(() => assert.equal((within(dialog).getByRole("button", { name: "Confirm Reservation" }) as HTMLButtonElement).disabled, false));
+    await waitFor(() => assert.equal((within(dialog).getByRole("button", { name: "Continue to payment" }) as HTMLButtonElement).disabled, false));
     assert.equal((within(dialog).getByRole("combobox") as HTMLSelectElement).value, "22");
     assert.equal(within(dialog).queryByText(/no longer available/), null);
 });

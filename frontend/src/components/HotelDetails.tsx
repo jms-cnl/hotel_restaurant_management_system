@@ -19,6 +19,8 @@ import type { Hotel, Media, Restaurant, Room } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { SuccessMessage } from "./SuccessMessage";
 import { useLightbox } from "./ImageLightbox";
+import { BookingField, BookingModalHeader, BookingPreview } from "./BookingModalParts";
+import { stayErrorField, type StayField } from "../bookingFieldErrors";
 import { BackLink, PhotoHero, scrollToSection } from "./PhotoHero";
 
 type Amenity = RoomAmenity;
@@ -133,7 +135,9 @@ export function HotelDetails() {
     const hotelLightbox = useLightbox(gallery.map((item, index) => ({ src: item.url, alt: index === 0 && mainImage ? hotel?.name ?? "Hotel" : `${hotel?.name ?? "Hotel"} gallery` })));
     const selectedRoomMedia = selectedRoom ? roomMedia[selectedRoom.room_id] ?? [] : [];
     const selectedRoomPrimary = primaryMedia(selectedRoomMedia);
-    const roomLightbox = useLightbox((selectedRoomPrimary ? [selectedRoomPrimary, ...selectedRoomMedia.filter((item) => item.media_id !== selectedRoomPrimary.media_id)] : selectedRoomMedia).map((item) => ({ src: item.url, alt: selectedRoom?.room_type ?? "Room" })));
+    const selectedRoomName = selectedRoom ? `${selectedRoom.room_type}, room ${selectedRoom.room_number}` : "Room";
+    const selectedRoomGallery = selectedRoomPrimary ? [selectedRoomPrimary, ...selectedRoomMedia.filter((item) => item.media_id !== selectedRoomPrimary.media_id)] : selectedRoomMedia;
+    const roomLightbox = useLightbox(selectedRoomGallery.map((item) => ({ src: item.url, alt: selectedRoomName })));
     const refreshExpiredMedia = async () => {
         if (refreshedMedia.current || refreshingMedia.current) return;
         refreshedMedia.current = true;
@@ -218,6 +222,9 @@ export function HotelDetails() {
 
     const venueBookable = isVenueBookable(hotel.status);
     const bookingBounds = getBookingDateTimeBounds();
+    const errorField = stayErrorField(error);
+    const fieldError = (field: StayField) => errorField === field ? error : undefined;
+    const generalError = errorField ? "" : error;
     return <div className="venue-page">
         {hotelLightbox.lightbox}{roomLightbox.lightbox}
         <BackLink to="/home">Home</BackLink>
@@ -243,23 +250,26 @@ export function HotelDetails() {
         {!venueBookable && <div className="customer-form-note">This hotel is not active and cannot accept reservation requests.</div>}
         {bookingOpen && <div className="booking-overlay" role="presentation" onClick={closeBooking}>
             <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="hotel-booking-title" onClick={(event) => event.stopPropagation()}>
-                <button type="button" className="booking-modal-close" aria-label="Close booking form" onClick={closeBooking}>×</button>
-                {paymentStep && selectedRoom ? <><button type="button" className="combined-secondary-button" onClick={() => setPaymentStep(false)}>Back</button><MockPaymentStep amount={roomBookingAmount(dates.checkIn, dates.checkOut, selectedRoom.price_per_night)} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} /></> : <>
-                    <h2 id="hotel-booking-title">Book a Room</h2>
-                    <p className="booking-modal-subtitle">{hotel.name} · {hotel.address}</p>
-                    {selectedRoom && <div className="booking-room-preview">
-                        {selectedRoomPrimary ? <img src={selectedRoomPrimary.url} alt={selectedRoom.room_type} onError={() => void refreshExpiredRoomMedia(selectedRoom.room_id)} {...roomLightbox.triggerProps(0)} /> : <div className="customer-room-placeholder booking-room-preview-fallback" aria-hidden="true">{selectedRoom.room_type.slice(0, 1)}</div>}
-                        <div><h3>{selectedRoom.room_type}</h3><p>Room {selectedRoom.room_number}</p><strong>₱{Number(selectedRoom.price_per_night).toLocaleString("en-PH")} / night</strong></div>
-                    </div>}
+                <BookingModalHeader titleId="hotel-booking-title" title="Book a room" venue={hotel.name} address={hotel.address} onClose={closeBooking} closeLabel="Close booking form" />
+                {paymentStep && selectedRoom ? <MockPaymentStep amount={roomBookingAmount(dates.checkIn, dates.checkOut, selectedRoom.price_per_night)} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} onBack={() => setPaymentStep(false)} headingLevel={3} /> : <>
+                    {selectedRoom && <BookingPreview key={selectedRoom.room_id} photo={selectedRoomPrimary?.url} alt={selectedRoomName} photoCount={selectedRoomGallery.length} viewLabel={`View photos of ${selectedRoomName}`}
+                        onView={(event) => roomLightbox.triggerProps(0).onClick(event)} onPhotoError={() => void refreshExpiredRoomMedia(selectedRoom.room_id)}
+                        fallback={<div className="customer-room-placeholder booking-room-preview-fallback" aria-hidden="true">{selectedRoom.room_type.slice(0, 1)}</div>}
+                        title={selectedRoomName} lines={[`Up to ${selectedRoom.capacity} ${selectedRoom.capacity === 1 ? "guest" : "guests"}`]}
+                        amount={`₱${Number(selectedRoom.price_per_night).toLocaleString("en-PH")} a night`} />}
                     {selectedRoom && <RoomAmenityChips amenities={roomAmenities[selectedRoom.room_id] ?? []} />}
                     <form className="booking-form" onSubmit={book}>
-                        {error && <p className="booking-error" role="alert">{error}</p>}
-                        {selectionMessage && <p className="booking-error" role="status">{selectionMessage}</p>}
+                        {generalError && <p className="booking-error" role="alert">{generalError}</p>}
                         {availability.error && <p className="customer-form-note" role="status">Availability could not be checked. You can still submit; availability is checked again when booking.</p>}
-                        <label>Room<BookingResourceOptions kind="room" items={rooms.filter((room) => room.status.toLowerCase() === "available")} unavailableIds={availability.unavailableRoomIds} value={selectedRoom ? String(selectedRoom.room_id) : ""} onChange={(roomId) => { setSelectedRoom(rooms.find((room) => String(room.room_id) === roomId) ?? null); setSelectionMessage(""); }} /></label>
-                        <div className="booking-form-row"><label>Check-in<input type="date" min={bookingBounds.today} required value={dates.checkIn} onChange={(event) => { setDates({ ...dates, checkIn: event.target.value }); setSelectedRoom(null); setSelectionMessage(""); }} /></label><label>Check-out<input type="date" min={getCheckOutMin(dates.checkIn, bookingBounds.today)} required value={dates.checkOut} onChange={(event) => { setDates({ ...dates, checkOut: event.target.value }); setSelectedRoom(null); setSelectionMessage(""); }} /></label></div>
-                        <label>Special Requests (optional)<textarea rows={3} value={specialRequest} onChange={(event) => setSpecialRequest(event.target.value)} placeholder="Anything we should know before your stay?" /></label>
-                        <button type="submit" className="booking-submit-button" disabled={saving || availability.loading || !selectedRoom}>Confirm Reservation</button>
+                        <BookingField label="Room" note={selectionMessage && <p className="booking-error" role="status">{selectionMessage}</p>}>
+                            {(props) => <BookingResourceOptions {...props} kind="room" items={rooms.filter((room) => room.status.toLowerCase() === "available")} unavailableIds={availability.unavailableRoomIds} value={selectedRoom ? String(selectedRoom.room_id) : ""} onChange={(roomId) => { setSelectedRoom(rooms.find((room) => String(room.room_id) === roomId) ?? null); setSelectionMessage(""); }} />}
+                        </BookingField>
+                        <div className="booking-form-row">
+                            <BookingField label="Check-in" error={fieldError("checkIn")}>{(props) => <input {...props} type="date" min={bookingBounds.today} required value={dates.checkIn} onChange={(event) => { setDates({ ...dates, checkIn: event.target.value }); setSelectedRoom(null); setSelectionMessage(""); }} />}</BookingField>
+                            <BookingField label="Check-out" error={fieldError("checkOut")}>{(props) => <input {...props} type="date" min={getCheckOutMin(dates.checkIn, bookingBounds.today)} required value={dates.checkOut} onChange={(event) => { setDates({ ...dates, checkOut: event.target.value }); setSelectedRoom(null); setSelectionMessage(""); }} />}</BookingField>
+                        </div>
+                        <BookingField label="Special requests (optional)">{(props) => <textarea {...props} rows={3} value={specialRequest} onChange={(event) => setSpecialRequest(event.target.value)} placeholder="Anything we should know before your stay" />}</BookingField>
+                        <button type="submit" className="booking-submit-button" disabled={saving || availability.loading || !selectedRoom}>Continue to payment</button>
                     </form>
                 </>}
             </section>

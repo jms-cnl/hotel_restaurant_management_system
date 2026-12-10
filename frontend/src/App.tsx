@@ -21,6 +21,7 @@ import { AdminAmenitiesPage } from "./components/AdminAmenitiesPage";
 import { AdminUsersPage } from "./components/AdminUsersPage";
 import { MediaManager } from "./components/MediaManager";
 import { AdminNotifications } from "./components/AdminPages";
+import { CustomerNotifications, ManagerNotifications } from "./components/NotificationsPage";
 import { AdminManage } from "./components/AdminManage";
 import { AdminSupportInbox } from "./components/AdminSupportInbox";
 import { CombinedBookings, Reports } from "./components/BookingDisplayPages";
@@ -197,56 +198,6 @@ function Notifications() {
     const { user } = useAuth();
     if (isAdmin(user)) return <AdminNotifications />;
     return isManager(user) ? <ManagerNotifications /> : <CustomerNotifications />;
-}
-
-function ManagerNotifications() {
-    const [items, setItems] = useState<Record<string, unknown>[]>([]); const [error, setError] = useState(""); const [loading, setLoading] = useState(true);
-    const load = () => { setLoading(true); return apiGet<Record<string, unknown>[]>("/notifications").then(setItems).catch(e => setError(e.message)).finally(() => setLoading(false)); };
-    useEffect(() => { void load(); }, []);
-    const markRead = async (id: number) => { try { await apiPatch(`/notifications/${id}/read`, {}); load(); } catch (e) { setError(e instanceof Error ? e.message : "Unable to update notification"); } };
-    return <section className="listing-section">
-        <h1>Notifications</h1>
-        {error && <div className="alert error">{error}</div>}
-        {loading ? <LoadingIndicator /> : items.length ? <div className="reservation-list">{items.map(item => <article className="reservation-card" key={String(item.notification_id)}>
-            <div className="reservation-details">
-                <div className="reservation-card-heading"><div><h2>{String(item.title)}</h2><p>{String(item.message)}</p></div><span className={`reservation-status ${Boolean(item.is_read) ? "confirmed" : ""}`}>{Boolean(item.is_read) ? "Read" : "Unread"}</span></div>
-                <div className="reservation-meta"><div><span>DATE</span><strong>{item.created_at ? new Date(String(item.created_at)).toLocaleString() : "—"}</strong></div></div>
-                {!Boolean(item.is_read) && <div className="reservation-card-footer"><span /><button type="button" className="combined-stay-button" onClick={() => markRead(Number(item.notification_id))}>Mark Read</button></div>}
-            </div>
-        </article>)}</div> : <p>Your notifications will appear here.</p>}
-    </section>;
-}
-
-function CustomerNotifications() {
-    const [items, setItems] = useState<Record<string, unknown>[]>([]); const [error, setError] = useState(""); const [loading, setLoading] = useState(true);
-    const load = () => { setLoading(true); return apiGet<Record<string, unknown>[]>("/notifications").then(setItems).catch(e => setError(e.message)).finally(() => setLoading(false)); };
-    useEffect(() => { void load(); }, []);
-    const markRead = async (id: number) => { try { await apiPatch(`/notifications/${id}/read`, {}); load(); } catch (e) { setError(e instanceof Error ? e.message : "Unable to update notification"); } };
-    return <section className="listing-section customer-notifications-page">
-        <header className="customer-notifications-heading">
-            <p className="eyebrow">YOUR ACCOUNT</p>
-            <h1>Notifications</h1>
-            <p>Updates about your reservations and account.</p>
-        </header>
-        {error && <div className="alert error" role="alert">{error}</div>}
-        {loading ? <LoadingIndicator className="customer-notifications-state" label="Loading notifications…" /> : items.length ? <div className="customer-notification-list">
-            {items.map(item => {
-                const isRead = Boolean(item.is_read);
-                const createdAt = typeof item.created_at === "string" ? item.created_at : "";
-                return <article className={`customer-notification-card ${isRead ? "is-read" : "is-unread"}`} key={String(item.notification_id)}>
-                    <div className="customer-notification-copy">
-                        <div className="customer-notification-title-row">
-                            <h2>{String(item.title)}</h2>
-                            <span className="customer-notification-state" aria-label={isRead ? "Read" : "Unread"}>{isRead ? "Read" : "Unread"}</span>
-                        </div>
-                        <p>{String(item.message)}</p>
-                        <time dateTime={createdAt || undefined}>{createdAt ? new Date(createdAt).toLocaleString() : "Date unavailable"}</time>
-                    </div>
-                    {!isRead && <button type="button" className="customer-notification-read-button" onClick={() => markRead(Number(item.notification_id))}>Mark as read</button>}
-                </article>;
-            })}
-        </div> : <div className="customer-notifications-empty"><h2>No notifications yet</h2><p>Reservation and account updates will appear here.</p></div>}
-    </section>;
 }
 
 function Users() {

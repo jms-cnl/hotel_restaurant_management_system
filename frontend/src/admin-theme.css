@@ -984,155 +984,6 @@
   outline-offset: 3px;
 }
 
-/* =========================================
-   BOOKING MODAL
-========================================= */
-
-.admin-app .booking-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow-y: auto;
-  padding: 24px;
-  background: rgba(5, 10, 18, 0.72);
-  backdrop-filter: blur(3px);
-}
-
-.admin-app .booking-modal {
-  position: relative;
-  width: 100%;
-  max-width: 560px;
-  max-height: calc(100vh - 48px);
-  overflow-y: auto;
-  padding: 28px;
-  border: 1px solid #34475a;
-  border-radius: 15px;
-  background: #1e2d3d;
-  color: #f8f7f4;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
-}
-
-.admin-app .booking-modal h2 {
-  margin: 0 30px 6px 0;
-  color: #f8f7f4;
-  font-family: var(--font-family-display);
-  font-size: 1.55rem;
-}
-
-.admin-app .booking-modal-subtitle {
-  margin: 0 0 20px;
-  color: #9aafc4;
-  font-size: 0.85rem;
-}
-
-.admin-app .booking-modal-close {
-  position: absolute;
-  top: 13px;
-  right: 15px;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  background: transparent;
-  color: #9aafc4;
-  font-size: var(--font-size-2xl);
-  line-height: 1;
-}
-
-.admin-app .booking-modal-close:hover { color: #ffffff; }
-
-.admin-app .booking-room-preview {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 0 0 18px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid #39495a;
-}
-
-.admin-app .booking-room-preview img {
-  width: 100px;
-  height: 76px;
-  flex-shrink: 0;
-  object-fit: cover;
-  border-radius: 8px;
-}
-
-.admin-app .booking-room-preview h3 {
-  margin: 0 0 5px;
-  color: #f8f7f4;
-  font-size: var(--font-size-base);
-}
-
-.admin-app .booking-room-preview p {
-  margin: 0 0 6px;
-  color: #9aafc4;
-  font-size: 0.78rem;
-  line-height: var(--line-height-normal);
-}
-
-.admin-app .booking-room-preview strong {
-  color: #e4bd70;
-  font-size: var(--font-size-xs);
-}
-
-.admin-app .booking-form {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-}
-
-.admin-app .booking-form label {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 7px;
-  color: #9aafc4;
-  font-size: var(--font-size-xs);
-}
-
-.admin-app .booking-form-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.admin-app .booking-form input, .admin-app .booking-form select, .admin-app .booking-form textarea {
-  width: 100%;
-  min-width: 0;
-  padding: 11px 12px;
-  border: 1px solid #34475a;
-  border-radius: 6px;
-  outline: none;
-  background: #111d2a;
-  color: #f8f7f4;
-  font: inherit;
-  font-size: 0.8rem;
-}
-
-.admin-app .booking-form input:focus, .admin-app .booking-form select:focus, .admin-app .booking-form textarea:focus {
-  border-color: #d9ad48;
-  box-shadow: 0 0 0 2px #d9ad4825;
-}
-
-.admin-app .booking-form textarea { resize: vertical; }
-.admin-app .booking-form textarea::placeholder { color: #74869a; }
-
-.admin-app .booking-submit-button {
-  width: 100%;
-  padding: 9px 13px;
-  border: 0;
-  border-radius: 7px;
-  background: #d9ad48;
-  color: #111827;
-  font-weight: var(--font-weight-bold);
-  transition: background 0.2s ease;
-}
-
-.admin-app .booking-submit-button:hover { background: #efca76; }
-
 .admin-app .booking-success p {
   margin: 15px 0 22px;
   color: #b8c4d2;
@@ -1680,11 +1531,6 @@
   font-size: 0.8rem;
 }
 
-.admin-app .booking-error {
-  color: #f1a2ad;
-  font-size: 0.85rem;
-}
-
 /* =========================================
    RESPONSIVE LAYOUTS
 ========================================= */
@@ -1922,22 +1768,6 @@
 
   .admin-app .reservation-card-heading h2 { font-size: var(--font-size-base); }
 
-  .admin-app .booking-overlay {
-    align-items: flex-start;
-    padding: 14px;
-  }
-
-  .admin-app .booking-modal {
-    max-height: calc(100vh - 28px);
-    padding: 23px 18px;
-  }
-
-  .admin-app .booking-form-row { grid-template-columns: 1fr; }
-
-  .admin-app .booking-room-preview img {
-    width: 82px;
-    height: 72px;
-  }
 }
 
 @media (max-width: 480px) {
