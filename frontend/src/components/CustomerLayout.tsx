@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import { customerSupportNavigationLink } from "../customerSupportForm";
+import { ThemeToggle } from "./ThemeToggle";
 
 const customerLinks = [
     ["Hotel & Restaurant", "/home"],
@@ -26,6 +27,7 @@ export function CustomerLayout({ children }: { children: ReactNode }) {
                 {supportLink && <NavLink key={supportLink.path} to={supportLink.path}>{supportLink.label}</NavLink>}
             </nav>
             <div className="customer-nav-actions">
+                <ThemeToggle />
                 {user ? <>
                     <NavLink className={({ isActive }) => `notification-link${isActive ? " active" : ""}`} to="/notifications" aria-label="Notifications" title="Notifications">🔔</NavLink>
                     <NavLink className="customer-profile-link" to="/profile">My Profile</NavLink>

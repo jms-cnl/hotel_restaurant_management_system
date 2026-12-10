@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import { staffAccountLinks, staffNavigationItems } from "../staffNavigation";
+import { ThemeToggle } from "./ThemeToggle";
 
 const role = (user: ReturnType<typeof useAuth>["user"]) => user?.role?.role_name ?? "Staff";
 const userName = (user: ReturnType<typeof useAuth>["user"]) =>
@@ -26,6 +27,7 @@ export function StaffLayout({ children, warning }: { children: ReactNode; warnin
                 {staffNavigationItems.map((item) => <NavLink key={item.to} to={item.to}>{item.label}</NavLink>)}
             </nav>
             <div className="customer-nav-actions">
+                <ThemeToggle />
                 <NavLink to="/profile" className="customer-profile-link">
                     {userName(user)}<span className="staff-role-label">{role(user)}</span>
                 </NavLink>

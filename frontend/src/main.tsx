@@ -3,8 +3,11 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "./auth";
 import { App } from "./App";
+import { applyTheme, readStoredTheme } from "./theme";
 import "./styles.css";
 import "./customer-theme.css";
+
+applyTheme(readStoredTheme());
 
 createRoot(document.getElementById("root")!).render(
     <StrictMode><BrowserRouter><AuthProvider><App /></AuthProvider></BrowserRouter></StrictMode>

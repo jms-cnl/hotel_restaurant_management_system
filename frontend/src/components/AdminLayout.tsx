@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import { adminTabs } from "../adminTabs";
+import { ThemeToggle } from "./ThemeToggle";
 import "../admin-theme.css";
 
 const role = (user: ReturnType<typeof useAuth>["user"]) => user?.role?.role_name ?? "Staff";
@@ -31,6 +32,7 @@ export function AdminLayout({ children, warning }: { children: ReactNode; warnin
                 </nav>
 
                 <div className="customer-nav-actions">
+                    <ThemeToggle />
                     <NavLink to="/profile" className="customer-profile-link" aria-label={`Profile for ${userName(user)}`} title={userName(user)}>
                         {userName(user)}<span className="staff-role-label">{role(user)}</span>
                     </NavLink>
