@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
+import { useAuth } from "../auth";
+import { loginRequiredTarget } from "../appAccess";
 import { buildRestaurantReservationPayload, getAddressCity, isVenueBookable, refreshMediaOnce } from "../customerData";
 import { mediaImageOrFallback } from "../mediaDisplay";
 import { getBookingDateTimeBounds, getEndTimeMin, getStartTimeMin, validateDiningBooking } from "../reservationStats";
@@ -13,6 +15,9 @@ const primaryMedia = (items: Media[]) => items.find((item) => item.is_primary) ?
 
 export function RestaurantDetails() {
     const { restaurantId } = useParams();
+    const location = useLocation();
+    const navigate = useNavigate();
+    const { user } = useAuth();
     const id = Number(restaurantId);
     const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
     const [tables, setTables] = useState<RestaurantTable[]>([]);
@@ -79,6 +84,11 @@ export function RestaurantDetails() {
     const bookingBounds = getBookingDateTimeBounds();
 
     const openBooking = () => {
+        if (!user) {
+            const target = loginRequiredTarget(location);
+            navigate(target.pathname, { state: target.state });
+            return;
+        }
         setForm({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
         setPaymentStep(false);
         setPaymentValue(emptyMockPayment);
