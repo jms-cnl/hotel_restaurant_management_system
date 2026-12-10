@@ -168,6 +168,17 @@ export const refreshRoomMediaOnce = async <T>(
     catch { return []; }
 };
 
+export const refreshMediaOnce = async <Entity, T>(
+    entityId: Entity,
+    attemptedEntities: Set<Entity>,
+    fetchMedia: (entityId: Entity) => Promise<T[]>,
+): Promise<T[] | null> => {
+    if (attemptedEntities.has(entityId)) return null;
+    attemptedEntities.add(entityId);
+    try { return await fetchMedia(entityId); }
+    catch { return null; }
+};
+
 export const mergeRoomMedia = <T>(current: Record<number, T[]>, roomId: number, media: T[]) => ({
     ...current,
     [roomId]: media,

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiDelete, apiGet, apiPatch, apiUpload } from "../api";
+import { refreshMediaOnce } from "../customerData";
+import { mediaImageOrFallback } from "../mediaDisplay";
 import type { Media } from "../types";
 
 type MediaEntityType = "hotel" | "restaurant" | "room" | "table";
@@ -9,8 +11,8 @@ export function MediaManager({ entityType, entityId, manager }: { entityType: Me
     const [file, setFile] = useState<File | null>(null);
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
-    const refreshedMediaIds = useRef(new Set<number>());
-    const refreshing = useRef(false);
+    const [failedMediaIds, setFailedMediaIds] = useState<Set<number>>(new Set());
+    const attemptedMediaRefreshes = useRef(new Set<string>());
     const endpoint = `/media/${entityType}/${entityId}`;
 
     const load = async () => {
@@ -23,21 +25,17 @@ export function MediaManager({ entityType, entityId, manager }: { entityType: Me
     };
 
     useEffect(() => {
-        refreshedMediaIds.current.clear();
         setError("");
         setMessage("");
+        setFailedMediaIds(new Set());
+        attemptedMediaRefreshes.current.clear();
         void load();
     }, [entityType, entityId]);
 
     const refreshExpiredUrl = async (mediaId: number) => {
-        if (refreshedMediaIds.current.has(mediaId) || refreshing.current) return;
-        refreshedMediaIds.current.add(mediaId);
-        refreshing.current = true;
-        try {
-            await load();
-        } finally {
-            refreshing.current = false;
-        }
+        const refreshed = await refreshMediaOnce(`${entityType}:${entityId}`, attemptedMediaRefreshes.current, () => apiGet<Media[]>(endpoint));
+        if (refreshed) { setItems(refreshed); setFailedMediaIds(new Set()); setError(""); }
+        else setFailedMediaIds(current => new Set(current).add(mediaId));
     };
 
     const upload = async (event: FormEvent) => {
@@ -101,7 +99,7 @@ export function MediaManager({ entityType, entityId, manager }: { entityType: Me
         {error && <div className="alert error">{error}</div>}
         {message && <div className="alert success">{message}</div>}
         {items.length ? <div className="media-grid">{items.map((media) => <div className="media-item" key={media.media_id}>
-            <img src={media.url} alt={`${media.image_type} media`} onError={() => void refreshExpiredUrl(media.media_id)} />
+            {mediaImageOrFallback(failedMediaIds.has(media.media_id) ? "" : media.url, url => <img src={url} alt={`${media.image_type} media`} onError={() => void refreshExpiredUrl(media.media_id)} />, <span role="img" aria-label="Image unavailable">Image unavailable</span>)}
             <div><strong>{media.is_primary ? "Primary image" : "Image"}</strong><span>Order: {media.display_order}</span></div>
             {manager && <div className="media-actions">
                 <button type="button" onClick={() => void primary(media.media_id)} disabled={media.is_primary}>Set primary</button>

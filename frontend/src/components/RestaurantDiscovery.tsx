@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiGet } from "../api";
-import { filterRestaurants } from "../customerData";
+import { filterRestaurants, refreshMediaOnce } from "../customerData";
+import { mediaImageOrFallback } from "../mediaDisplay";
 import type { Hotel, Media, Restaurant, RestaurantTable } from "../types";
 
 const primaryImageUrl = (media: Media[]) => media.find((item) => item.is_primary)?.url ?? media[0]?.url;
@@ -16,6 +17,13 @@ export function RestaurantDiscovery() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [tableSummaryUnavailable, setTableSummaryUnavailable] = useState(false);
+    const attemptedMediaRefreshes = useRef(new Set<string>());
+
+    const refreshRestaurantImage = async (restaurantId: number) => {
+        const refreshed = await refreshMediaOnce(`restaurant:${restaurantId}`, attemptedMediaRefreshes.current,
+            () => apiGet<Media[]>(`/media/restaurant/${restaurantId}`));
+        setImages(current => ({ ...current, [restaurantId]: refreshed ? primaryImageUrl(refreshed) ?? "" : "" }));
+    };
 
     useEffect(() => {
         let active = true;
@@ -69,7 +77,7 @@ export function RestaurantDiscovery() {
                 {visibleRestaurants.map((restaurant) => {
                     const tableCount = tables.filter((table) => table.restaurant_id === restaurant.restaurant_id).length;
                     return <Link className="sample-card customer-resource-card" key={restaurant.restaurant_id} to={`/restaurants/${restaurant.restaurant_id}`}>
-                        <div className="customer-card-visual restaurant-visual">{images[restaurant.restaurant_id] ? <img src={images[restaurant.restaurant_id]} alt={restaurant.name} /> : <span aria-hidden="true">R</span>}</div>
+                        <div className="customer-card-visual restaurant-visual">{mediaImageOrFallback(images[restaurant.restaurant_id], url => <img src={url} alt={restaurant.name} onError={() => void refreshRestaurantImage(restaurant.restaurant_id)} />, <span aria-hidden="true">R</span>)}</div>
                         <div className="sample-card-body"><p className="eyebrow">RESTAURANT · {restaurant.status}</p><h3>{restaurant.name}</h3><p>{restaurant.address}</p><p className="customer-card-description">{restaurant.description || "Open the restaurant page to see its listed tables."}</p><p className="customer-resource-count">{tableCount} {tableCount === 1 ? "table" : "tables"} listed</p><span className="signup-button">View restaurant</span></div>
                     </Link>;
                 })}

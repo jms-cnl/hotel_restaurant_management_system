@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
-import { buildRestaurantReservationPayload, getAddressCity, isVenueBookable } from "../customerData";
+import { buildRestaurantReservationPayload, getAddressCity, isVenueBookable, refreshMediaOnce } from "../customerData";
+import { mediaImageOrFallback } from "../mediaDisplay";
 import { getBookingDateTimeBounds, getEndTimeMin, getStartTimeMin, validateDiningBooking } from "../reservationStats";
 import { MockPaymentStep } from "./MockPaymentStep";
 import { emptyMockPayment, mockPaymentPayload, tableBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
@@ -16,6 +17,7 @@ export function RestaurantDetails() {
     const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
     const [tables, setTables] = useState<RestaurantTable[]>([]);
     const [media, setMedia] = useState<Media[]>([]);
+    const [failedMediaIds, setFailedMediaIds] = useState<Set<number>>(new Set());
     const [amenities, setAmenities] = useState<Amenity[]>([]);
     const [amenitiesError, setAmenitiesError] = useState(false);
     const [form, setForm] = useState({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
@@ -27,8 +29,7 @@ export function RestaurantDetails() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
-    const refreshedMedia = useRef(false);
-    const refreshingMedia = useRef(false);
+    const attemptedMediaRefreshes = useRef(new Set<number>());
 
     useEffect(() => {
         let active = true;
@@ -37,10 +38,11 @@ export function RestaurantDetails() {
         setRestaurant(null);
         setTables([]);
         setMedia([]);
+        setFailedMediaIds(new Set());
         setAmenities([]);
         setAmenitiesError(false);
         setBookingOpen(false);
-        refreshedMedia.current = false;
+        attemptedMediaRefreshes.current.clear();
         if (!Number.isInteger(id) || id <= 0) {
             setError("Restaurant not found");
             setLoading(false);
@@ -64,15 +66,13 @@ export function RestaurantDetails() {
         return () => { active = false; };
     }, [id]);
 
-    const mainImage = primaryMedia(media);
-    const gallery = useMemo(() => mainImage ? [mainImage, ...media.filter((item) => item.media_id !== mainImage.media_id)].slice(0, 3) : media.slice(0, 3), [media, mainImage]);
-    const refreshExpiredMedia = async () => {
-        if (refreshedMedia.current || refreshingMedia.current) return;
-        refreshedMedia.current = true;
-        refreshingMedia.current = true;
-        try { setMedia(await apiGet<Media[]>(`/media/restaurant/${id}`)); }
-        catch { /* Keep the current images if refreshed signed URLs are unavailable. */ }
-        finally { refreshingMedia.current = false; }
+    const visibleMedia = media.filter(item => !failedMediaIds.has(item.media_id));
+    const mainImage = primaryMedia(visibleMedia);
+    const gallery = useMemo(() => mainImage ? [mainImage, ...visibleMedia.filter((item) => item.media_id !== mainImage.media_id)].slice(0, 3) : visibleMedia.slice(0, 3), [visibleMedia, mainImage]);
+    const refreshExpiredMedia = async (mediaId: number) => {
+        const refreshed = await refreshMediaOnce(id, attemptedMediaRefreshes.current, () => apiGet<Media[]>(`/media/restaurant/${id}`));
+        if (refreshed) { setMedia(refreshed); setFailedMediaIds(new Set()); }
+        else setFailedMediaIds(current => new Set(current).add(mediaId));
     };
     const venueBookable = isVenueBookable(restaurant?.status);
     const availableTables = venueBookable ? tables.filter((table) => table.status.toLowerCase() === "available") : [];
@@ -120,8 +120,8 @@ export function RestaurantDetails() {
     return <div className="restaurant-detail-page">
         <Link to="/home" className="restaurant-back-link">← Back to Home</Link>
         <div className="restaurant-detail-gallery">
-            {mainImage ? <img className="restaurant-detail-main-image" src={mainImage.url} alt={restaurant.name} onError={() => void refreshExpiredMedia()} /> : <div className="customer-detail-placeholder restaurant-visual" role="img" aria-label="Restaurant image not available"><span>R</span></div>}
-            <div className="restaurant-detail-side-images">{sideImages.map((item) => <img key={item.media_id} src={item.url} alt={`${restaurant.name} gallery`} onError={() => void refreshExpiredMedia()} />)}{Array.from({ length: 2 - sideImages.length }, (_, index) => <div className="customer-detail-placeholder restaurant-visual" aria-hidden="true" key={`empty-${index}`} />)}</div>
+            {mediaImageOrFallback(mainImage?.url, url => <img className="restaurant-detail-main-image" src={url} alt={restaurant.name} onError={() => mainImage && void refreshExpiredMedia(mainImage.media_id)} />, <div className="customer-detail-placeholder restaurant-visual" role="img" aria-label="Restaurant image not available"><span>R</span></div>)}
+            <div className="restaurant-detail-side-images">{sideImages.map((item) => <img key={item.media_id} src={item.url} alt={`${restaurant.name} gallery`} onError={() => void refreshExpiredMedia(item.media_id)} />)}{Array.from({ length: 2 - sideImages.length }, (_, index) => <div className="customer-detail-placeholder restaurant-visual" aria-hidden="true" key={`empty-${index}`} />)}</div>
         </div>
         <div className="restaurant-detail-heading"><div><p className="eyebrow">RESTAURANT{restaurantCity ? ` · ${restaurantCity}` : ""}</p><h1>{restaurant.name}</h1><p>📍 {restaurant.address}</p>{restaurant.contact_number && <p>{restaurant.contact_number}{restaurant.email ? ` · ${restaurant.email}` : ""}</p>}</div></div>
         {paymentSuccess && <div className="alert success customer-alert" role="status">Payment successful (mock). Booking pending approval.</div>}
@@ -139,7 +139,7 @@ export function RestaurantDetails() {
                     <h2 id="restaurant-booking-title">Reserve a Table</h2>
                     <p className="booking-modal-subtitle">{restaurant.name} · {restaurant.address}</p>
                     <div className="booking-room-preview">
-                        {mainImage ? <img src={mainImage.url} alt={restaurant.name} /> : <div className="customer-detail-placeholder restaurant-visual booking-room-preview-fallback" aria-hidden="true">R</div>}
+                        {mediaImageOrFallback(mainImage?.url, url => <img src={url} alt={restaurant.name} onError={() => mainImage && void refreshExpiredMedia(mainImage.media_id)} />, <div className="customer-detail-placeholder restaurant-visual booking-room-preview-fallback" aria-hidden="true">R</div>)}
                         <div><h3>{form.tableId ? `Table ${availableTables.find((table) => String(table.table_id) === form.tableId)?.table_number ?? ""}` : "Table reservation"}</h3><p>{form.tableId ? restaurant.name : "Choose a table for your visit."}</p></div>
                     </div>
                     {error && <p className="booking-error" role="alert">{error}</p>}
