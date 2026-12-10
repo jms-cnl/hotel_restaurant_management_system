@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { NextFunction, Request, Response } from "express";
 import multer from "multer";
-import { authenticate, requireRole } from "../middleware/auth.middleware.js";
+import { authenticate, optionalAuthenticate, requireRole } from "../middleware/auth.middleware.js";
 import {
     requireRestaurantAccess,
     restaurantIdFromMediaEntityParam,
@@ -29,12 +29,11 @@ const parseUpload = (req: Request, res: Response, next: NextFunction) => {
     });
 };
 
-router.use(authenticate);
-router.get("/:entityType/:entityId", getMediaController);
-router.post("/:entityType/:entityId", requireRole("Admin"), requireRestaurantAccess(restaurantIdFromMediaEntityParam), parseUpload, uploadMediaController);
-router.put("/:id/file", requireRole("Admin"), requireRestaurantAccess(restaurantIdsFromMediaRecord), parseUpload, replaceMediaController);
-router.patch("/:id/primary", requireRole("Admin"), requireRestaurantAccess(restaurantIdsFromMediaRecord), setPrimaryMediaController);
-router.patch("/:id/order", requireRole("Admin"), requireRestaurantAccess(restaurantIdsFromMediaRecord), updateMediaOrderController);
-router.delete("/:id", requireRole("Admin"), requireRestaurantAccess(restaurantIdsFromMediaRecord), deleteMediaController);
+router.get("/:entityType/:entityId", optionalAuthenticate, getMediaController);
+router.post("/:entityType/:entityId", authenticate, requireRole("Admin"), requireRestaurantAccess(restaurantIdFromMediaEntityParam), parseUpload, uploadMediaController);
+router.put("/:id/file", authenticate, requireRole("Admin"), requireRestaurantAccess(restaurantIdsFromMediaRecord), parseUpload, replaceMediaController);
+router.patch("/:id/primary", authenticate, requireRole("Admin"), requireRestaurantAccess(restaurantIdsFromMediaRecord), setPrimaryMediaController);
+router.patch("/:id/order", authenticate, requireRole("Admin"), requireRestaurantAccess(restaurantIdsFromMediaRecord), updateMediaOrderController);
+router.delete("/:id", authenticate, requireRole("Admin"), requireRestaurantAccess(restaurantIdsFromMediaRecord), deleteMediaController);
 
 export default router;
