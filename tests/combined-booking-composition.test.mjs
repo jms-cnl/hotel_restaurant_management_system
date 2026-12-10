@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { manilaDate } from "./helpers/dates.mjs";
 
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_KEY = "sb_publishable_test-business-data";
@@ -11,19 +12,23 @@ const [{ createCombinedBookingController, createHotelRestaurantCombinedBookingCo
     import("../dist/middleware/auth.middleware.js"),
 ]);
 
+// A two-night stay a month out; dining is on the check-in day, inside the stay.
+const CHECK_IN = manilaDate(30);
+const CHECK_OUT = manilaDate(32);
+
 const hotel = (roomId = 1) => ({
     reservation_type: "HOTEL",
     room_id: roomId,
     table_id: null,
-    check_in_date: "2026-12-10",
-    check_out_date: "2026-12-12",
+    check_in_date: CHECK_IN,
+    check_out_date: CHECK_OUT,
 });
 
 const restaurant = (tableId = 2) => ({
     reservation_type: "RESTAURANT",
     room_id: null,
     table_id: tableId,
-    reservation_date: "2026-12-10",
+    reservation_date: CHECK_IN,
     start_time: "18:00",
     end_time: "19:00",
 });
@@ -236,8 +241,8 @@ test("generic combined booking accepts exactly one HOTEL and one RESTAURANT rese
         const rpcCalls = calls.filter((call) => call.url.pathname.endsWith("/rpc/create_combined_booking"));
         assert.equal(rpcCalls.length, 1);
         assert.deepEqual(rpcCalls[0].body.p_reservations.map(({ payment_status, payment_reference, ...row }) => row), [
-            { reservation_type: "RESTAURANT", room_id: null, table_id: 2, check_in_date: null, check_out_date: null, reservation_date: "2026-12-10", start_time: "18:00", end_time: "19:00", special_request: null },
-            { reservation_type: "HOTEL", room_id: 1, table_id: null, check_in_date: "2026-12-10", check_out_date: "2026-12-12", reservation_date: null, start_time: null, end_time: null, special_request: null },
+            { reservation_type: "RESTAURANT", room_id: null, table_id: 2, check_in_date: null, check_out_date: null, reservation_date: CHECK_IN, start_time: "18:00", end_time: "19:00", special_request: null },
+            { reservation_type: "HOTEL", room_id: 1, table_id: null, check_in_date: CHECK_IN, check_out_date: CHECK_OUT, reservation_date: null, start_time: null, end_time: null, special_request: null },
         ]);
         assert.ok(rpcCalls[0].body.p_reservations.every((row) => row.payment_status === "paid" && /^MOCK-[A-Z0-9]{8}$/.test(row.payment_reference)));
         const directWritesToRpcTables = calls.filter((call) => ["combined_booking", "reservation", "reservation_status_history"].includes(call.table)
@@ -453,8 +458,8 @@ test("PUT /reservations rejects changing combined_booking_id", async () => {
             reservation_type: "HOTEL",
             room_id: 1,
             table_id: null,
-            check_in_date: "2026-12-10",
-            check_out_date: "2026-12-12",
+            check_in_date: CHECK_IN,
+            check_out_date: CHECK_OUT,
             status: "Pending",
             combined_booking_id: null,
         });
@@ -480,8 +485,8 @@ test("PUT /reservations cannot change a combined child's HOTEL/RESTAURANT type",
             reservation_type: "HOTEL",
             room_id: 1,
             table_id: null,
-            check_in_date: "2026-12-10",
-            check_out_date: "2026-12-12",
+            check_in_date: CHECK_IN,
+            check_out_date: CHECK_OUT,
             status: "Pending",
             combined_booking_id: 77,
         });
@@ -491,7 +496,7 @@ test("PUT /reservations cannot change a combined child's HOTEL/RESTAURANT type",
             reservation_type: "RESTAURANT",
             room_id: null,
             table_id: 9,
-            reservation_date: "2026-12-10",
+            reservation_date: CHECK_IN,
             start_time: "18:00",
             end_time: "19:00",
         }, { id: "12" });
