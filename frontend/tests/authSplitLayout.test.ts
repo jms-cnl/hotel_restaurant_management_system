@@ -54,3 +54,40 @@ test("H95: the Sign up and Log in links switch between the two pages", () => {
     fireEvent.click(within(form).getByRole("link", { name: "Log in" }));
     assert.ok(screen.getByRole("heading", { level: 1, name: "Log in" }));
 });
+
+const follows = (later: Element, earlier: Element) => Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+test("H97: on Log in the Sign up switch comes after the submit button and goes to /register", () => {
+    renderAt("/login");
+    const button = screen.getByRole("button", { name: "Log in" });
+    const signUp = within(button.closest("form")!).getByRole("link", { name: "Sign up" });
+    assert.equal(signUp.getAttribute("href"), "/register");
+    assert.ok(follows(signUp, button), "switch link follows the Log in button");
+    assert.match(signUp.parentElement!.textContent ?? "", /^Don't have an account\? Sign up$/);
+});
+
+test("H97: on Sign up the Log in switch comes after the submit button and goes to /login", () => {
+    renderAt("/register");
+    const button = screen.getByRole("button", { name: "Create account" });
+    const logIn = within(button.closest("form")!).getByRole("link", { name: "Log in" });
+    assert.equal(logIn.getAttribute("href"), "/login");
+    assert.ok(follows(logIn, button), "switch link follows the Create account button");
+    assert.match(logIn.parentElement!.textContent ?? "", /^Already have an account\? Log in$/);
+});
+
+for (const route of ["/login", "/register", "/forgot-password", "/reset-password"]) {
+    test(`H97: ${route} puts the blurred hotel photo behind the auth page`, () => {
+        renderAt(route);
+        const main = document.querySelector("main.customer-auth-page") as HTMLElement | null;
+        assert.ok(main);
+        assert.match(main.style.getPropertyValue("--auth-bg"), /^url\(.*hotel-1\.webp.*\)$/);
+    });
+}
+
+for (const route of ["/forgot-password", "/reset-password"]) {
+    test(`H97: ${route} still renders a single card without the split layout`, () => {
+        renderAt(route);
+        assert.equal(document.querySelectorAll(".auth-card").length, 1);
+        assert.equal(document.querySelector(".auth-split"), null);
+    });
+}

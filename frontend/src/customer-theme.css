@@ -3010,13 +3010,25 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
   background: transparent;
   box-shadow: none;
 }
-.customer-auth-page .auth-split .auth-switch-top { align-self: flex-end; margin: 0 0 auto; padding-bottom: 24px; font-size: var(--font-size-sm); }
 .customer-auth-page .auth-split .auth-brand { align-self: center; }
 .customer-auth-page .auth-split .auth-eyebrow,
 .customer-auth-page .auth-split .auth-card h1,
 .customer-auth-page .auth-split .auth-description { text-align: center; }
 .customer-auth-page .auth-split .auth-form { margin-bottom: auto; }
 .customer-auth-page .auth-split .auth-home-link { justify-self: end; align-self: flex-end; }
+.customer-auth-page .auth-form > .auth-switch { margin: 10px 0 0; font-size: var(--font-size-sm); }
+
+/* H97: blurred hotel photo behind every customer auth page (image URL comes from --auth-bg) */
+.customer-auth-page { position: relative; isolation: isolate; }
+.customer-auth-page::before {
+  content: "";
+  position: fixed;
+  inset: -48px;
+  z-index: -1;
+  background: linear-gradient(rgb(13 22 40 / 72%), rgb(13 22 40 / 72%)), var(--auth-bg, none) center / cover no-repeat #0d1628;
+  filter: blur(20px);
+  pointer-events: none;
+}
 
 .auth-collage {
   display: grid;
@@ -3047,7 +3059,6 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
   .auth-collage-stat { padding: 10px; }
   .auth-collage-stat strong { font-size: 1.6rem; }
   .auth-collage-stat span { font-size: var(--font-size-xs); }
-  .customer-auth-page .auth-split .auth-switch-top { margin-bottom: 0; }
 }
 @media (max-width: 520px) {
   .customer-auth-page .auth-split { padding: 8px; }
