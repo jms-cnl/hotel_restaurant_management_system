@@ -6,7 +6,8 @@ import { loginRequiredTarget } from "../appAccess";
 import { refreshMediaOnce } from "../customerData";
 import { mediaImageOrFallback } from "../mediaDisplay";
 import { getHomeRoomBookingNavigation } from "../customerReservationNavigation";
-import { loadRoomAmenities, RoomAmenityChips, type RoomAmenity } from "./RoomAmenityChips";
+import { loadRoomAmenities, type RoomAmenity } from "./RoomAmenityChips";
+import { HotelRoomList } from "./HotelRoomList";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 
 const primaryImageUrl = (media: Media[]) => media.find((item) => item.is_primary)?.url ?? media[0]?.url;
@@ -103,15 +104,9 @@ export function CustomerHome() {
         {hotelError && hotel && <div className="alert error customer-alert" role="alert">Hotel details could not be loaded: {hotelError}</div>}
         {hotel && <section className="hotel-rooms-section">
             <div className="hotel-rooms-heading"><div><p className="eyebrow">FIND YOUR PERFECT STAY</p><h2>Available Rooms</h2></div><span>{hotelRooms.filter((room) => room.status.toLowerCase() === "available").length} available</span></div>
-            {roomError ? <div className="customer-form-note" role="status">Hotel room information is unavailable.</div> : hotelRooms.length ? <div className="hotel-room-list">{hotelRooms.map((room) => {
-                const available = room.status.toLowerCase() === "available";
-                return <article className="hotel-room-card" key={room.room_id}>
-                    {mediaImageOrFallback(roomImages[room.room_id], url => <img className="hotel-room-image" src={url} alt={room.room_type} onError={() => void refreshImage("room", room.room_id, (freshUrl) => setRoomImages(current => ({ ...current, [room.room_id]: freshUrl })))} />, <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>)}
-                    <div className="hotel-room-info"><h3>{room.room_type}</h3><p>Room {room.room_number}</p></div>
-                    <RoomAmenityChips amenities={roomAmenities[room.room_id] ?? []} limit={4} />
-                    <div className="hotel-room-booking"><span className={`hotel-room-status ${available ? "is-available" : "is-booked"}`}>{room.status}</span><strong>₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong><button type="button" className="restaurant-detail-book-button" disabled={!available} onClick={() => { if (!user) { const target = loginRequiredTarget(location); navigate(target.pathname, { state: target.state }); return; } const target = getHomeRoomBookingNavigation(hotel.hotel_id, room.room_id); navigate(target.pathname, { state: target.state }); }}>Book a Room</button></div>
-                </article>;
-            })}</div> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
+            {roomError ? <div className="customer-form-note" role="status">Hotel room information is unavailable.</div> : hotelRooms.length ? <HotelRoomList rooms={hotelRooms} amenities={roomAmenities} bookLabel="Book a Room"
+                renderImage={(room) => mediaImageOrFallback(roomImages[room.room_id], url => <img className="hotel-room-image" src={url} alt={room.room_type} onError={() => void refreshImage("room", room.room_id, (freshUrl) => setRoomImages(current => ({ ...current, [room.room_id]: freshUrl })))} />, <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>)}
+                onBook={(room) => { if (!user) { const target = loginRequiredTarget(location); navigate(target.pathname, { state: target.state }); return; } const target = getHomeRoomBookingNavigation(hotel.hotel_id, room.room_id); navigate(target.pathname, { state: target.state }); }} /> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
         </section>}
 
         <section className="hotel-restaurants-section" aria-labelledby="hotel-restaurants-title">

@@ -1755,15 +1755,21 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin-bottom: 8px;
+  min-width: 0;
 }
 
 .hotel-room-features span {
-  padding: 4px 6px;
+  max-width: 100%;
+  padding: 3px 9px;
+  overflow: hidden;
   border: 1px solid #39495a;
-  border-radius: 3px;
+  border-radius: 999px;
+  background: #2a3a4e;
   color: #b6c3d1;
-  font-size: 0.63rem;
+  font-size: 0.66rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hotel-room-info > small {
@@ -1919,6 +1925,16 @@
   background-image: linear-gradient(90deg, #0b1428ef, #0b14288c), url('./assets/stayease-hero.png');
   background-position: center;
   background-size: cover;
+}
+
+/* Home hero has a single image slot: give the gallery a definite width so the no-photo placeholder fills it like a photo would. */
+.customer-hero.hotel-detail-heading > .hotel-detail-gallery {
+  flex: 0 0 min(55%, 560px);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 700px) {
+  .customer-hero.hotel-detail-heading > .hotel-detail-gallery { flex: none; width: 100%; }
 }
 
 .compact-hero { padding-top: 66px; padding-bottom: 58px; }

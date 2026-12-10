@@ -11,6 +11,7 @@ import { createAvailabilityChecker, emptyAvailability, type AvailabilityResult, 
 import { MockPaymentStep } from "./MockPaymentStep";
 import { BookingResourceOptions } from "./BookingResourceOptions";
 import { loadRoomAmenities, RoomAmenityChips, type RoomAmenity } from "./RoomAmenityChips";
+import { HotelRoomList } from "./HotelRoomList";
 import { emptyMockPayment, mockPaymentPayload, roomBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 
@@ -226,16 +227,8 @@ export function HotelDetails() {
         {amenitiesError ? <div className="customer-form-note" role="status">Hotel amenities are unavailable.</div> : amenities.length > 0 && <div className="hotel-detail-tags" aria-label="Hotel amenities">{amenities.map((amenity) => <span key={amenity.amenity_id}>{amenity.name}</span>)}</div>}
         <section className="hotel-rooms-section">
             <div className="hotel-rooms-heading"><div><p className="eyebrow">FIND YOUR PERFECT STAY</p><h2>Available Rooms</h2></div><AvailableRoomsLabel rooms={rooms} /></div>
-            {rooms.length ? <div className="hotel-room-list">{rooms.map((room) => {
-                const roomImage = primaryMedia(roomMedia[room.room_id] ?? []);
-                const available = room.status.toLowerCase() === "available";
-                return <article className="hotel-room-card" key={room.room_id}>
-                    {roomImage ? <img className="hotel-room-image" src={roomImage.url} alt={room.room_type} onError={() => void refreshExpiredRoomMedia(room.room_id)} /> : <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>}
-                    <div className="hotel-room-info"><h3>{room.room_type}</h3><p>Room {room.room_number}</p></div>
-                    <RoomAmenityChips amenities={roomAmenities[room.room_id] ?? []} limit={4} />
-                    <div className="hotel-room-booking"><span className={`hotel-room-status ${available ? "is-available" : "is-booked"}`}>{room.status}</span><strong>₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong><button type="button" className="restaurant-detail-book-button" disabled={!venueBookable || !available} onClick={() => openBooking(room)}>Book Room</button></div>
-                </article>;
-            })}</div> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
+            {rooms.length ? <HotelRoomList rooms={rooms} amenities={roomAmenities} bookLabel="Book Room" bookingOpen={venueBookable} onBook={openBooking}
+                renderImage={(room) => { const roomImage = primaryMedia(roomMedia[room.room_id] ?? []); return roomImage ? <img className="hotel-room-image" src={roomImage.url} alt={room.room_type} onError={() => void refreshExpiredRoomMedia(room.room_id)} /> : <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>; }} /> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
         </section>
         <section className="hotel-restaurants-section" aria-labelledby="hotel-restaurants-title">
             <div className="hotel-rooms-heading"><div><p className="eyebrow">DINING AT MAISON VALMENT</p><h2 id="hotel-restaurants-title">Restaurants</h2></div><span>{restaurants.length} {restaurants.length === 1 ? "restaurant" : "restaurants"}</span></div>
