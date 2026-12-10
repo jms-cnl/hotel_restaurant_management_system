@@ -31,6 +31,9 @@ button:hover { background: #e5e7eb; }
 .nav { display: flex; flex-wrap: wrap; gap: .8rem; padding: .7rem 1.2rem; background: #fff; border-bottom: 1px solid #d1d5db; }
 .nav a { color: #1d4ed8; text-decoration: none; }
 .content { max-width: 1200px; margin: 0 auto; padding: 1.2rem; }
+.manager-app { font-family: var(--font-family-body); }
+.manager-app h1, .manager-app h2, .manager-app h3 { font-weight: var(--font-weight-bold); }
+
 .manager-app .staff-dashboard-page {
   color: #f8f7f4;
 }
@@ -136,7 +139,7 @@ button:hover { background: #e5e7eb; }
 .manager-app .staff-dashboard-stat strong {
   display: block;
   color: #65c69a;
-  font-size: 1.5rem;
+  font-size: var(--font-size-2xl);
 }
 
 .manager-app .staff-dashboard-stat strong.orange-stat {
@@ -308,7 +311,7 @@ button:hover { background: #e5e7eb; }
 .manager-app .staff-manage-tab.active { color: #e7c99a; border-bottom-color: #e7c99a; }
 .manager-app .staff-manage-tab span {
   padding: 2px 8px; border-radius: 12px; background: #2a374a;
-  color: #f8f7f4; font-size: 0.75rem;
+  color: #f8f7f4; font-size: var(--font-size-xs);
 }
 .manager-app .staff-manage-toolbar {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
@@ -338,7 +341,7 @@ button:hover { background: #e5e7eb; }
 .manager-app .staff-reservations-table td strong,
 .manager-app .staff-reservations-table td small { display: block; }
 .manager-app .staff-reservations-table td small {
-  margin-top: 5px; color: #9cabbc; font-size: 0.75rem;
+  margin-top: 5px; color: #9cabbc; font-size: var(--font-size-xs);
 }
 .manager-app .staff-reservations-table td:last-child { min-width: 220px; overflow-wrap: normal; }
 .manager-app .staff-status-select {
@@ -413,7 +416,7 @@ button:hover { background: #e5e7eb; }
   .manager-app .staff-reservations-table th,
   .manager-app .staff-reservations-table td { padding: 9px 6px; }
   .manager-app .staff-table-actions { gap: 4px; }
-  .manager-app .staff-table-actions button { padding: 7px 8px; font-size: 0.75rem; }
+  .manager-app .staff-table-actions button { padding: 7px 8px; font-size: var(--font-size-xs); }
 }
 @media (max-width: 650px) {
   .manager-app .staff-manage-toolbar { align-items: stretch; flex-direction: column; }
