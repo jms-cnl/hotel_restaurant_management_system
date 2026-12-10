@@ -468,6 +468,7 @@ th { background: #e5e7eb; }
 .media-upload-summary ul { margin: .3rem 0 0; padding-left: 1.2rem; }
 .requirement-missing { color: #991b1b; }
 .requirement-met { color: #166534; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .topbar { flex-wrap: wrap; } .topbar .brand { width: 100%; } .content { padding: .8rem; } }
 
