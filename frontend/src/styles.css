@@ -459,8 +459,13 @@ th { background: #e5e7eb; }
 .media-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #f3f4f6; }
 .media-item span { display: block; color: #4b5563; font-size: .85rem; }
 .media-actions { display: flex; flex-direction: column; gap: .4rem; }
-.media-upload { display: flex; gap: .7rem; align-items: end; margin-top: 1rem; }
-.media-upload label { flex: 1; }
+.media-dropzone { margin-top: 1rem; border: 2px dashed #9ca3af; border-radius: 8px; background: #f9fafb; }
+.media-dropzone.is-dragging { border-color: #b7791f; background: #fdf6e3; }
+.media-dropzone-button { display: flex; flex-direction: column; gap: .3rem; width: 100%; padding: 1.4rem 1rem; border: 0; background: transparent; color: #1f2937; text-align: center; cursor: pointer; }
+.media-dropzone-button span { color: #4b5563; font-size: .85rem; }
+.media-dropzone-button:focus-visible { outline: 2px solid #b7791f; outline-offset: 2px; }
+.media-dropzone-button:disabled { cursor: progress; opacity: .7; }
+.media-upload-summary ul { margin: .3rem 0 0; padding-left: 1.2rem; }
 .requirement-missing { color: #991b1b; }
 .requirement-met { color: #166534; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }

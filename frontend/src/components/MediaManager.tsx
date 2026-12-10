@@ -1,19 +1,27 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiDelete, apiGet, apiPatch, apiUpload } from "../api";
 import { refreshMediaOnce } from "../customerData";
 import { mediaImageOrFallback } from "../mediaDisplay";
+import { MEDIA_ACCEPT, prepareMediaUploads, uploadMediaSequentially, type MediaUploadResult, type SkippedMedia } from "../mediaUploads";
 import type { Media } from "../types";
 
 type MediaEntityType = "hotel" | "restaurant" | "room" | "table";
+type UploadSummary = MediaUploadResult & { skipped: SkippedMedia[] };
 
 export function MediaManager({ entityType, entityId, manager }: { entityType: MediaEntityType; entityId: number; manager: boolean }) {
     const [items, setItems] = useState<Media[]>([]);
-    const [file, setFile] = useState<File | null>(null);
+    const [progress, setProgress] = useState("");
+    const [dragging, setDragging] = useState(false);
+    const [summary, setSummary] = useState<UploadSummary | null>(null);
+    const uploadingRef = useRef(false);
+    const fileInput = useRef<HTMLInputElement>(null);
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
     const [failedMediaIds, setFailedMediaIds] = useState<Set<number>>(new Set());
     const attemptedMediaRefreshes = useRef(new Set<string>());
     const endpoint = `/media/${entityType}/${entityId}`;
+    const endpointRef = useRef(endpoint);
+    endpointRef.current = endpoint;
 
     const load = async () => {
         try {
@@ -27,6 +35,7 @@ export function MediaManager({ entityType, entityId, manager }: { entityType: Me
     useEffect(() => {
         setError("");
         setMessage("");
+        setSummary(null);
         setFailedMediaIds(new Set());
         attemptedMediaRefreshes.current.clear();
         void load();
@@ -38,18 +47,21 @@ export function MediaManager({ entityType, entityId, manager }: { entityType: Me
         else setFailedMediaIds(current => new Set(current).add(mediaId));
     };
 
-    const upload = async (event: FormEvent) => {
-        event.preventDefault();
-        if (!file) return;
+    const uploadFiles = async (files: File[]) => {
+        if (uploadingRef.current || !files.length) return;
+        const { valid, skipped } = prepareMediaUploads(files);
         setError("");
-        try {
-            await apiUpload(endpoint, file);
-            setFile(null);
-            setMessage("Image uploaded");
-            await load();
-        } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "Upload failed");
-        }
+        setMessage("");
+        if (!valid.length) { setSummary({ uploaded: 0, failed: [], skipped }); return; }
+        uploadingRef.current = true;
+        setSummary(null);
+        const target = endpoint;
+        const result = await uploadMediaSequentially(valid, (file) => apiUpload(target, file), (current, total) => setProgress(`Uploading ${current} of ${total}…`));
+        uploadingRef.current = false;
+        setProgress("");
+        if (endpointRef.current !== target) return;
+        setSummary({ ...result, skipped });
+        await load();
     };
 
     const replace = async (mediaId: number, replacement: File | undefined) => {
@@ -108,9 +120,20 @@ export function MediaManager({ entityType, entityId, manager }: { entityType: Me
                 <button type="button" onClick={() => void remove(media.media_id)}>Delete</button>
             </div>}
         </div>)}</div> : <p className="empty">No images available.</p>}
-        {manager && <form className="media-upload" onSubmit={(event) => void upload(event)}>
-            <label>Upload image<input type="file" accept="image/jpeg,image/png,image/webp" required onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></label>
-            <button type="submit">Upload</button>
-        </form>}
+        {manager && <div className={`media-dropzone${dragging ? " is-dragging" : ""}`}
+            onDragOver={(event) => { event.preventDefault(); if (!progress) setDragging(true); }}
+            onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
+            onDrop={(event) => { event.preventDefault(); setDragging(false); void uploadFiles(Array.from(event.dataTransfer.files)); }}>
+            <button type="button" className="media-dropzone-button" aria-label="Upload images: drop files here or choose files" disabled={Boolean(progress)} onClick={() => fileInput.current?.click()}>
+                <strong>{progress || "Drop images here or click to choose"}</strong>
+                <span>JPG, PNG or WebP, up to 5 MB each. Files upload in name order; the first becomes primary if there is none.</span>
+            </button>
+            <input ref={fileInput} type="file" accept={MEDIA_ACCEPT} multiple hidden tabIndex={-1} onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; void uploadFiles(files); }} />
+        </div>}
+        {summary && <div className="media-upload-summary" role="status">
+            {summary.uploaded > 0 && <div className="alert success">{summary.uploaded} {summary.uploaded === 1 ? "image" : "images"} uploaded</div>}
+            {summary.failed.length > 0 && <div className="alert error">Not uploaded:<ul>{summary.failed.map((item) => <li key={item.name}>{item.name}: {item.message}</li>)}</ul></div>}
+            {summary.skipped.length > 0 && <div className="alert error">Skipped:<ul>{summary.skipped.map((item) => <li key={item.name}>{item.name}: {item.reason}</li>)}</ul></div>}
+        </div>}
     </div>;
 }
