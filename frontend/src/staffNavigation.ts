@@ -7,7 +7,6 @@ export const staffNavigationItems = [
 
 export const staffAccountLinks = [
     { label: "Notifications", to: "/notifications" },
-    { label: "My Profile", to: "/profile" },
 ] as const;
 
 const staffPropertyListPaths = new Set(["/properties", "/hotels", "/restaurants"]);

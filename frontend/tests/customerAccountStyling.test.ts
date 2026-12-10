@@ -29,7 +29,7 @@ test("Customer notifications expose read state, date, active navigation, and exi
     assert.match(customerNotifications, /created_at/);
     assert.match(customerNotifications, /Mark as read/);
     assert.match(customerNotifications, /`\/notifications\/\$\{id\}\/read`/);
-    assert.match(layout, /className=\{\(\{ isActive \}\) => `notification-link\$\{isActive \? " active" : ""\}`\}/);
+    assert.match(layout, /className=\{\(\{ isActive \}\) => `customer-profile-link notification-link\$\{isActive \? " active" : ""\}`\}/);
     assert.match(css, /\.customer-notification-card\.is-read/);
     assert.match(css, /\.customer-notification-card\.is-unread/);
     assert.match(css, /\.customer-auth-page/);

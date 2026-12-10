@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import { customerSupportNavigationLink } from "../customerSupportForm";
+import { NotificationsIcon, ProfileIcon } from "./NavIcons";
 import { ThemeToggle } from "./ThemeToggle";
 
 const customerLinks = [
@@ -29,8 +30,8 @@ export function CustomerLayout({ children }: { children: ReactNode }) {
             <div className="customer-nav-actions">
                 <ThemeToggle />
                 {user ? <>
-                    <NavLink className={({ isActive }) => `notification-link${isActive ? " active" : ""}`} to="/notifications" aria-label="Notifications" title="Notifications">🔔</NavLink>
-                    <NavLink className="customer-profile-link" to="/profile">My Profile</NavLink>
+                    <NavLink className={({ isActive }) => `customer-profile-link notification-link${isActive ? " active" : ""}`} to="/notifications" aria-label="Notifications" title="Notifications"><NotificationsIcon /></NavLink>
+                    <NavLink className={({ isActive }) => `customer-profile-link${isActive ? " active" : ""}`} to="/profile" aria-label="My Profile" title="My Profile"><ProfileIcon /></NavLink>
                     <button className="customer-signout-button" type="button" onClick={() => void signOut()}>Sign out</button>
                 </> : <><Link to="/login">Login</Link><Link to="/register">Register</Link></>}
             </div>

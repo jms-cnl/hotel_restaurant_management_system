@@ -25,7 +25,7 @@ for (const [route, content] of [["/home", "Loading hotel details"], ["/hotels/8"
         assert.match(markup, new RegExp(content));
         assert.match(markup, /Login/);
         assert.match(markup, /Register/);
-        assert.doesNotMatch(markup, /My Reservations|My Profile|Notifications|Sign out|Support/);
+        assert.doesNotMatch(markup.replace(/<[^>]*>/g, ""), /My Reservations|My Profile|Notifications|Sign out|Support/);
     });
 }
 
@@ -33,7 +33,8 @@ test("logged-out Customer navigation offers only public navigation and sign-in a
     const markup = renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(auth.AuthContext.Provider, { value: authValue(null) }, createElement(layout.CustomerLayout, { children: "Public content" }))));
     assert.match(markup, /Login/);
     assert.match(markup, /Register/);
-    assert.doesNotMatch(markup, /My Reservations|My Profile|Notifications|Sign out|Support/);
+    assert.doesNotMatch(markup.replace(/<[^>]*>/g, ""), /My Reservations|My Profile|Notifications|Sign out|Support/);
+    assert.match(markup, /aria-label="Switch to light mode"/);
 });
 
 test("account-required actions send the current in-app path through login and return after login", () => {

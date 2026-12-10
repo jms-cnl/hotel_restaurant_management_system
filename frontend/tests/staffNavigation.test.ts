@@ -11,7 +11,7 @@ test("Staff navigation exposes room and table inventory without property pages",
     assert.deepEqual(paths, ["/dashboard", "/rooms", "/tables", "/reservations"]);
     assert.equal(paths.includes("/hotels"), false);
     assert.equal(paths.includes("/restaurants"), false);
-    assert.deepEqual(navigation.staffAccountLinks.map((item) => item.to), ["/notifications", "/profile"]);
+    assert.deepEqual(navigation.staffAccountLinks.map((item) => item.to), ["/notifications"]);
 });
 
 test("Staff property routes redirect to Dashboard while unrelated routes remain unchanged", async () => {
