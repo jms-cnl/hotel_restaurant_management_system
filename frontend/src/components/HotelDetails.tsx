@@ -5,10 +5,11 @@ import { buildHotelReservationPayload, getAddressCity, isVenueBookable, mergeRoo
 import { getBookingDateTimeBounds, getCheckOutMin, validateHotelBookingDates } from "../reservationStats";
 import { getRoomRequestedForBooking } from "../customerReservationNavigation";
 import { MockPaymentStep } from "./MockPaymentStep";
+import { loadRoomAmenities, RoomAmenityChips, type RoomAmenity } from "./RoomAmenityChips";
 import { emptyMockPayment, mockPaymentPayload, roomBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 
-type Amenity = { amenity_id: number; name: string };
+type Amenity = RoomAmenity;
 const primaryMedia = (items: Media[]) => items.find((item) => item.is_primary) ?? items[0];
 
 export function AvailableRoomsLabel({ rooms }: { rooms: Room[] }) {
@@ -26,6 +27,7 @@ export function HotelDetails() {
     const [restaurantsError, setRestaurantsError] = useState(false);
     const [media, setMedia] = useState<Media[]>([]);
     const [roomMedia, setRoomMedia] = useState<Record<number, Media[]>>({});
+    const [roomAmenities, setRoomAmenities] = useState<Record<number, RoomAmenity[]>>({});
     const [amenities, setAmenities] = useState<Amenity[]>([]);
     const [amenitiesError, setAmenitiesError] = useState(false);
     const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
@@ -52,6 +54,7 @@ export function HotelDetails() {
         setRestaurantsError(false);
         setMedia([]);
         setRoomMedia({});
+        setRoomAmenities({});
         attemptedRoomMediaRefreshes.current.clear();
         setAmenities([]);
         setAmenitiesError(false);
@@ -71,8 +74,11 @@ export function HotelDetails() {
         ]).then(async ([hotelData, roomRows, restaurantResult, mediaRows, amenityResult]) => {
             const hotelRooms = roomRows.filter((room) => room.hotel_id === id);
             const entries = await Promise.all(hotelRooms.map(async (room) => {
-                try { return [room.room_id, await apiGet<Media[]>(`/media/room/${room.room_id}`)] as const; }
-                catch { return [room.room_id, [] as Media[]] as const; }
+                const [roomMediaRows, amenityRows] = await Promise.all([
+                    apiGet<Media[]>(`/media/room/${room.room_id}`).catch(() => [] as Media[]),
+                    loadRoomAmenities(room.room_id, (roomId) => apiGet<RoomAmenity[]>(`/rooms/${roomId}/amenities`)),
+                ]);
+                return [room.room_id, roomMediaRows, amenityRows] as const;
             }));
             if (!active) return;
             setHotel(hotelData);
@@ -83,6 +89,7 @@ export function HotelDetails() {
             setRestaurantsError(restaurantResult.failed);
             setMedia(mediaRows);
             setRoomMedia(Object.fromEntries(entries));
+            setRoomAmenities(Object.fromEntries(entries.map(([roomId, , amenityRows]) => [roomId, amenityRows])));
             setAmenities(amenityResult.rows);
             setAmenitiesError(amenityResult.failed);
         }).catch((caught: unknown) => {
@@ -171,6 +178,7 @@ export function HotelDetails() {
                 return <article className="hotel-room-card" key={room.room_id}>
                     {roomImage ? <img className="hotel-room-image" src={roomImage.url} alt={room.room_type} onError={() => void refreshExpiredRoomMedia(room.room_id)} /> : <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>}
                     <div className="hotel-room-info"><h3>{room.room_type}</h3><p>Room {room.room_number}</p></div>
+                    <RoomAmenityChips amenities={roomAmenities[room.room_id] ?? []} limit={4} />
                     <div className="hotel-room-booking"><span className={`hotel-room-status ${available ? "is-available" : "is-booked"}`}>{room.status}</span><strong>₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong><button type="button" className="restaurant-detail-book-button" disabled={!venueBookable || !available} onClick={() => openBooking(room)}>Book Room</button></div>
                 </article>;
             })}</div> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
@@ -192,6 +200,7 @@ export function HotelDetails() {
                         {primaryMedia(roomMedia[selectedRoom.room_id] ?? []) ? <img src={primaryMedia(roomMedia[selectedRoom.room_id] ?? [])!.url} alt={selectedRoom.room_type} onError={() => void refreshExpiredRoomMedia(selectedRoom.room_id)} /> : <div className="customer-room-placeholder booking-room-preview-fallback" aria-hidden="true">{selectedRoom.room_type.slice(0, 1)}</div>}
                         <div><h3>{selectedRoom.room_type}</h3><p>Room {selectedRoom.room_number}</p><strong>₱{Number(selectedRoom.price_per_night).toLocaleString("en-PH")} / night</strong></div>
                     </div>
+                    <RoomAmenityChips amenities={roomAmenities[selectedRoom.room_id] ?? []} />
                     <form className="booking-form" onSubmit={book}>
                         {error && <p className="booking-error" role="alert">{error}</p>}
                         <div className="booking-form-row"><label>Check-in<input type="date" min={bookingBounds.today} required value={dates.checkIn} onChange={(event) => setDates({ ...dates, checkIn: event.target.value })} /></label><label>Check-out<input type="date" min={getCheckOutMin(dates.checkIn, bookingBounds.today)} required value={dates.checkOut} onChange={(event) => setDates({ ...dates, checkOut: event.target.value })} /></label></div>
