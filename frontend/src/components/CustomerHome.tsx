@@ -4,6 +4,7 @@ import { apiGet } from "../api";
 import { refreshMediaOnce } from "../customerData";
 import { mediaImageOrFallback } from "../mediaDisplay";
 import { getHomeRoomBookingNavigation } from "../customerReservationNavigation";
+import { loadRoomAmenities, RoomAmenityChips, type RoomAmenity } from "./RoomAmenityChips";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 
 const primaryImageUrl = (media: Media[]) => media.find((item) => item.is_primary)?.url ?? media[0]?.url;
@@ -15,6 +16,7 @@ export function CustomerHome() {
     const [rooms, setRooms] = useState<Room[]>([]);
     const [hotelImage, setHotelImage] = useState("");
     const [roomImages, setRoomImages] = useState<Record<number, string>>({});
+    const [roomAmenities, setRoomAmenities] = useState<Record<number, RoomAmenity[]>>({});
     const [restaurantImages, setRestaurantImages] = useState<Record<number, string>>({});
     const [loading, setLoading] = useState(true);
     const [hotelError, setHotelError] = useState("");
@@ -68,6 +70,13 @@ export function CustomerHome() {
 
     useEffect(() => {
         let active = true;
+        Promise.all(rooms.map(async (room) => [room.room_id, await loadRoomAmenities(room.room_id, (roomId) => apiGet<RoomAmenity[]>(`/rooms/${roomId}/amenities`))] as const))
+            .then((entries) => { if (active) setRoomAmenities(Object.fromEntries(entries)); });
+        return () => { active = false; };
+    }, [rooms]);
+
+    useEffect(() => {
+        let active = true;
         Promise.all(restaurants.map(async (restaurant) => {
             try { return [restaurant.restaurant_id, primaryImageUrl(await apiGet<Media[]>(`/media/restaurant/${restaurant.restaurant_id}`))] as const; }
             catch { return [restaurant.restaurant_id, undefined] as const; }
@@ -95,6 +104,7 @@ export function CustomerHome() {
                 return <article className="hotel-room-card" key={room.room_id}>
                     {mediaImageOrFallback(roomImages[room.room_id], url => <img className="hotel-room-image" src={url} alt={room.room_type} onError={() => void refreshImage("room", room.room_id, (freshUrl) => setRoomImages(current => ({ ...current, [room.room_id]: freshUrl })))} />, <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>)}
                     <div className="hotel-room-info"><h3>{room.room_type}</h3><p>Room {room.room_number}</p></div>
+                    <RoomAmenityChips amenities={roomAmenities[room.room_id] ?? []} limit={4} />
                     <div className="hotel-room-booking"><span className={`hotel-room-status ${available ? "is-available" : "is-booked"}`}>{room.status}</span><strong>₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong><button type="button" className="restaurant-detail-book-button" disabled={!available} onClick={() => { const target = getHomeRoomBookingNavigation(hotel.hotel_id, room.room_id); navigate(target.pathname, { state: target.state }); }}>Book a Room</button></div>
                 </article>;
             })}</div> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
