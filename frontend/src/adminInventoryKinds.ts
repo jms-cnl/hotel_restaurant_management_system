@@ -1,3 +1,4 @@
+import { apiDelete, apiGet, apiPost, getTableAmenities, linkTableAmenity, unlinkTableAmenity } from "./api";
 import { defaultStatusFor, statusOptionsFor, type InventoryResourceKind as ResourceKindName } from "./types";
 
 export type FieldType = "text" | "number" | "email" | "select";
@@ -14,6 +15,14 @@ export type InventoryFieldDefinition = {
 };
 export type InventoryRecord = Record<string, unknown>;
 export type InventoryModalMode = "create" | "edit" | "view";
+export type InventoryAmenity = { amenity_id: number; name: string; description?: string | null };
+/** How a kind lists, links and unlinks its amenities, and finds the hotel whose amenities it may use. */
+export interface InventoryAmenityLinks {
+    resolveHotelId(parentId: string): Promise<string>;
+    list(record: InventoryRecord): Promise<InventoryAmenity[]>;
+    link(record: InventoryRecord, amenityId: number): Promise<unknown>;
+    unlink(record: InventoryRecord, amenityId: number): Promise<unknown>;
+}
 
 type AmenitySettings = {
     parentField: string;
@@ -45,6 +54,8 @@ export interface InventoryResourceKind {
     readonly amenitiesLabel?: string;
     readonly amenitySubject?: string;
     readonly initialAmenitiesLoaded: boolean;
+    /** Kind-specific amenity API; kinds without one use the generic `{endpoint}/{id}/amenities` routes. */
+    readonly amenityLinks?: InventoryAmenityLinks;
     getAmenityHotelId(mode: InventoryModalMode, formValues: Record<string, string>, record?: InventoryRecord): string;
     getAmenitiesPath(record: InventoryRecord): string;
     shouldShowAmenitiesForm(mode: InventoryModalMode): boolean;
@@ -162,6 +173,12 @@ export const roomInventoryKind = createInventoryResourceKind({
 export const tableInventoryKind = createInventoryResourceKind({
     kind: "tables", label: "Tables", singular: "Table", description: "Manage restaurant tables, seating capacity, and availability.",
     endpoint: "/tables", idField: "table_id", statusField: "status", summaryStatus: "Available", mediaEntityType: "table",
+    amenityLinks: {
+        resolveHotelId: async (restaurantId) => String((await apiGet<{ hotel_id: number }>(`/restaurants/${encodeURIComponent(restaurantId)}`)).hotel_id),
+        list: (record) => getTableAmenities<InventoryAmenity>(Number(record.table_id)),
+        link: (record, amenityId) => linkTableAmenity(Number(record.table_id), amenityId),
+        unlink: (record, amenityId) => unlinkTableAmenity(Number(record.table_id), amenityId),
+    },
     amenities: { parentField: "restaurant_id", label: "Table Amenities", subject: "table", showOnCreate: true, showOnEdit: true, requireLoadedOnCreate: true, requireLoadedOnEdit: true, initiallyLoaded: false },
     fields: [
         { key: "restaurant_id", label: "Restaurant ID", type: "number", required: true, min: 1 },
@@ -183,3 +200,12 @@ export const inventoryResourceKinds = createInventoryResourceRegistry([
 ]);
 
 export const getInventoryResourceKind = (kind: string) => inventoryResourceKinds.get(kind);
+
+const pathAmenityLinks = (definition: InventoryResourceKind): InventoryAmenityLinks => ({
+    resolveHotelId: async (parentId) => parentId,
+    list: (record) => apiGet<InventoryAmenity[]>(definition.getAmenitiesPath(record)),
+    link: (record, amenityId) => apiPost(definition.getAmenitiesPath(record), { amenity_id: amenityId }),
+    unlink: (record, amenityId) => apiDelete(`${definition.getAmenitiesPath(record)}/${amenityId}`),
+});
+
+export const getInventoryAmenityLinks = (definition: InventoryResourceKind) => definition.amenityLinks ?? pathAmenityLinks(definition);

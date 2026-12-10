@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { apiDelete, apiGet, apiPost, apiPut, getTableAmenities, linkTableAmenity, unlinkTableAmenity } from "../api";
-import { getInventoryResourceKind, initialInventoryFormValues, inventoryPayload, validateInventoryValues, type InventoryRecord } from "../adminInventoryKinds";
+import { apiDelete, apiGet, apiPost, apiPut } from "../api";
+import { getInventoryAmenityLinks, getInventoryResourceKind, initialInventoryFormValues, inventoryPayload, validateInventoryValues, type InventoryAmenity, type InventoryRecord } from "../adminInventoryKinds";
 import { normalizeResourceStatus, resourceStatusClass, type InventoryResourceKind as ResourceKind } from "../types";
 import { MediaManager } from "./MediaManager";
 import { LoadingIndicator } from "./LoadingIndicator";
 
 type RecordData = InventoryRecord;
-type AmenityRecord = { amenity_id: number; name: string; description?: string | null };
+type AmenityRecord = InventoryAmenity;
 type ModalState =
     | { mode: "create" }
     | { mode: "edit" | "view"; record: RecordData }
@@ -16,6 +16,7 @@ const asText = (value: unknown) => value === null || value === undefined ? "" : 
 
 export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
     const definition = getInventoryResourceKind(kind)!;
+    const amenityLinks = getInventoryAmenityLinks(definition);
     const [records, setRecords] = useState<RecordData[]>([]);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("All Statuses");
@@ -65,9 +66,7 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
         let active = true;
         setAvailableAmenitiesLoading(true);
         const loadAmenities = async () => {
-            const hotelId = kind === "tables"
-                ? String((await apiGet<{ hotel_id: number }>(`/restaurants/${encodeURIComponent(amenityParentId)}`)).hotel_id)
-                : amenityParentId;
+            const hotelId = await amenityLinks.resolveHotelId(amenityParentId);
             return apiGet<AmenityRecord[]>(`/amenities?hotel_id=${encodeURIComponent(hotelId)}`);
         };
         loadAmenities()
@@ -105,9 +104,7 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
         setLinkedAmenitiesLoading(true);
         setAmenitiesLoaded(false);
         try {
-            const amenities = kind === "tables"
-                ? await getTableAmenities<AmenityRecord>(Number(record.table_id))
-                : await apiGet<AmenityRecord[]>(definition.getAmenitiesPath(record));
+            const amenities = await amenityLinks.list(record);
             setLinkedAmenities(amenities);
             setSelectedAmenities(amenities.map((amenity) => amenity.amenity_id));
             setAmenitiesLoaded(true);
@@ -148,19 +145,15 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
             if (modal.mode === "edit") await apiPut(`${definition.endpoint}/${modal.record[definition.idField]}`, payload);
             if (supportsAmenities) {
                 const resourceId = Number(savedRecord[definition.idField]);
-                const resourcePath = definition.getAmenitiesPath({ ...savedRecord, [definition.idField]: resourceId });
-                const currentAmenities = modal.mode === "create" ? [] : kind === "tables"
-                    ? await getTableAmenities<AmenityRecord>(resourceId)
-                    : await apiGet<AmenityRecord[]>(resourcePath);
+                const resourceRecord = { ...savedRecord, [definition.idField]: resourceId };
+                const currentAmenities = modal.mode === "create" ? [] : await amenityLinks.list(resourceRecord);
                 const currentIds = new Set(currentAmenities.map((amenity) => amenity.amenity_id));
                 const selectedIds = new Set(selectedAmenities);
                 for (const amenityId of selectedIds) if (!currentIds.has(amenityId)) {
-                    if (kind === "tables") await linkTableAmenity(resourceId, amenityId);
-                    else await apiPost(resourcePath, { amenity_id: amenityId });
+                    await amenityLinks.link(resourceRecord, amenityId);
                 }
                 for (const amenityId of currentIds) if (!selectedIds.has(amenityId)) {
-                    if (kind === "tables") await unlinkTableAmenity(resourceId, amenityId);
-                    else await apiDelete(`${resourcePath}/${amenityId}`);
+                    await amenityLinks.unlink(resourceRecord, amenityId);
                 }
             }
             closeModal();
