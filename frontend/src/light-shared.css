@@ -201,8 +201,8 @@ html[data-theme="light"] .booking-modal-close:hover { color: var(--light-accent)
 
 /* Shared UI (H82–H90) */
 html[data-theme="light"] .customer-nav-actions .theme-icon-button,
-html[data-theme="light"] .customer-nav-actions .theme-icon-button:hover { border-color: transparent; background-color: transparent; box-shadow: none; }
-html[data-theme="light"] .customer-nav-actions .theme-icon-button:focus-visible { outline: 2px solid var(--light-accent); outline-offset: 2px; }
+html[data-theme="light"] .customer-nav-actions .theme-icon-button:hover { color: var(--light-accent); border-color: transparent; background-color: transparent; box-shadow: none; }
+html[data-theme="light"] .customer-nav-actions .theme-icon-button:hover { color: var(--light-text); }
 html[data-theme="light"] .auth-brand .brand-wordmark { color: var(--light-text); }
 html[data-theme="light"] .loading-indicator { color: var(--light-text-muted); }
 html[data-theme="light"] .loading-indicator-spinner { border-color: var(--light-border); border-top-color: var(--light-accent); }
@@ -221,3 +221,24 @@ html[data-theme="light"] .customer-app .data-table-wrap .data-table th { color: 
 html[data-theme="light"] .customer-app .data-table-wrap .data-table td { color: var(--light-text); border-color: var(--light-border); }
 html[data-theme="light"] .customer-app .data-table-wrap .data-table tbody tr:nth-child(even) { background-color: var(--light-bg); }
 html[data-theme="light"] .customer-app .data-table-wrap .data-table tbody tr:hover { background-color: var(--light-accent-bg); }
+
+/* H92: UI consistency */
+html[data-theme="light"] .customer-nav-links a:focus-visible,
+html[data-theme="light"] .customer-nav-actions a:focus-visible,
+html[data-theme="light"] .customer-nav-actions button:focus-visible,
+html[data-theme="light"] .admin-nav-dropdown-toggle:focus-visible { outline-color: var(--light-accent); }
+html[data-theme="light"] .customer-app .customer-nav-links a.active { color: var(--light-accent); }
+html[data-theme="light"] .manager-app .staff-stat-icon,
+html[data-theme="light"] .manager-app .staff-dashboard-stat strong,
+html[data-theme="light"] .manager-app .staff-dashboard-stat .staff-inventory-status-counts strong { color: var(--light-accent); }
+html[data-theme="light"] .customer-app .reservations-heading p.eyebrow { color: var(--light-accent); }
+html[data-theme="light"] .reservation-tab-count { color: var(--light-text); background-color: var(--light-surface-2); }
+html[data-theme="light"] .reservation-tabs button.active .reservation-tab-count { color: var(--light-accent); background-color: var(--light-surface); }
+html[data-theme="light"] .customer-app input:-webkit-autofill,
+html[data-theme="light"] .customer-app input:-webkit-autofill:hover,
+html[data-theme="light"] .customer-app input:-webkit-autofill:focus,
+html[data-theme="light"] .customer-app select:-webkit-autofill,
+html[data-theme="light"] .customer-app textarea:-webkit-autofill,
+html[data-theme="light"] .auth-page input:-webkit-autofill,
+html[data-theme="light"] .auth-page input:-webkit-autofill:hover,
+html[data-theme="light"] .auth-page input:-webkit-autofill:focus { -webkit-text-fill-color: var(--light-text); caret-color: var(--light-text); -webkit-box-shadow: 0 0 0 1000px var(--light-surface) inset; box-shadow: 0 0 0 1000px var(--light-surface) inset; }

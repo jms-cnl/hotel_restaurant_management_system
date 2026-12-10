@@ -4444,3 +4444,38 @@
 @media (max-width: 650px) {
   .admin-app .admin-nav-dropdown-menu { left: 50%; transform: translateX(-50%); }
 }
+
+/* H92: Admin Reports filter card (below the page heading) */
+.admin-app .admin-reports .admin-report-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  align-items: end;
+  gap: 14px;
+  margin: 0 0 24px;
+  padding: 18px;
+}
+.admin-app .admin-reports .admin-report-filters > label { min-width: 0; }
+.admin-app .admin-reports .admin-report-filters input,
+.admin-app .admin-reports .admin-report-filters select { width: 100%; min-width: 0; }
+.admin-app .admin-reports .admin-report-filters > label select { min-width: 0; }
+.admin-app .admin-reports .admin-report-filters .report-select-field { grid-column: span 2; }
+.admin-app .admin-report-filter-actions { display: flex; justify-content: flex-end; }
+.admin-app .admin-report-filter-actions .admin-crud-add { min-height: 42px; }
+@media (max-width: 600px) {
+  .admin-app .admin-reports .admin-report-filters { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .admin-app .admin-reports .admin-report-filters .report-select-field { grid-column: auto; }
+  .admin-app .admin-report-filter-actions .admin-crud-add { width: 100%; }
+}
+/* H92: one nav active style, keyboard-only focus ring */
+.admin-app .customer-nav-links a:focus, .admin-app .admin-nav-dropdown-toggle:focus { outline: none; }
+.admin-app .customer-nav-links a:focus-visible, .admin-app .admin-nav-dropdown-toggle:focus-visible { outline: 2px solid #e4bd70; outline-offset: 4px; border-radius: 4px; }
+.admin-app .admin-reports .admin-report-filters > label { font-weight: var(--font-weight-medium); }
+.admin-app .admin-reports .admin-report-filters input,
+.admin-app .admin-reports .admin-report-filters select { font-weight: var(--font-weight-regular); }
+.admin-app .admin-report-filter-actions { grid-column: -2 / -1; }
+@media (max-width: 600px) {
+  .admin-app .admin-report-filter-actions { grid-column: auto; }
+}
+@media (max-width: 520px) {
+  .admin-app .admin-nav-dropdown-toggle { font-size: 0.68rem; }
+}

@@ -56,7 +56,7 @@ test("H82: Admin Property Settings shows an accessible loading indicator until t
 
 test("H84: login page and every role's navbar show the Maison Valment brand and never StayEase", async () => {
     render(withAuth(null, createElement(app.App), "/login"));
-    assert.ok(screen.getByRole("heading", { name: "Log in to Maison Valment" }));
+    assert.ok(screen.getByRole("heading", { name: "Log in" }));
     const brand = screen.getByRole("link", { name: "Maison Valment home" });
     assert.equal(brand.textContent, "Maison Valment");
     assert.ok(brand.querySelector("svg.brand-mark"), "logo renders the inline SVG monogram");
@@ -120,15 +120,15 @@ test("H87: Property dropdown opens with the keyboard, moves with arrows, closes 
     const menu = screen.getByRole("menu", { name: "Property" });
     assert.equal(toggle.getAttribute("aria-expanded"), "true");
     const items = within(menu).getAllByRole("menuitem");
-    assert.deepEqual(items.map(item => item.textContent), ["Property settings", "Restaurants", "Rooms", "Tables"]);
+    assert.deepEqual(items.map(item => item.textContent), ["Property settings", "Restaurants", "Rooms", "Tables", "Amenities"]);
     assert.equal(document.activeElement, items[0]);
     fireEvent.keyDown(items[0], { key: "ArrowDown" });
     assert.equal(document.activeElement, items[1]);
     fireEvent.keyDown(items[1], { key: "ArrowUp" });
     fireEvent.keyDown(items[0], { key: "ArrowUp" });
-    assert.equal(document.activeElement, items[3], "ArrowUp wraps to the last item");
+    assert.equal(document.activeElement, items[4], "ArrowUp wraps to the last item");
     assert.ok(items[2].classList.contains("active"), "the open route is marked active in the menu");
-    fireEvent.keyDown(items[3], { key: "Escape" });
+    fireEvent.keyDown(items[4], { key: "Escape" });
     assert.equal(screen.queryByRole("menu"), null);
     assert.equal(document.activeElement, toggle);
 

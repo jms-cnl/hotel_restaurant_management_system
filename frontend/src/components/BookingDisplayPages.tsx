@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { apiGet, apiPatch } from "../api";
 import { useAuth } from "../auth";
 import { isAdmin, isManager } from "../appAccess";
 import { formatAdminCombinedBookingDateTime } from "../bookingTime";
 import { canCompleteReservation } from "../reservationStats";
-import type { CombinedBooking, RestaurantTable, Room } from "../types";
+import type { CombinedBooking, Hotel, Restaurant, RestaurantTable, Room } from "../types";
 import { PaymentPill } from "./PaymentPill";
 import { Page } from "./Page";
 import { LoadingIndicator } from "./LoadingIndicator";
@@ -51,7 +51,9 @@ function StaffReports() {
 }
 
 type AdminReportType = "reservations" | "revenue" | "occupancy" | "tables";
-type AdminReportViewProps = { report: AdminReportType; data?: Record<string, any> | null; loading?: boolean; error?: string };
+type AdminReportViewProps = { report: AdminReportType; data?: Record<string, any> | null; loading?: boolean; error?: string; filters?: ReactNode };
+
+const reportHeading = <div className="admin-page-heading"><div><p className="eyebrow">MAISON VALMENT &amp; RESTAURANT</p><h1>Reports</h1></div></div>;
 
 const reportTitle: Record<AdminReportType, string> = {
     reservations: "Reservation summary",
@@ -71,10 +73,11 @@ const reportResource = (reservation: Record<string, any>) => {
     return room?.room_number ? `Room ${room.room_number}` : table?.table_number ? `Table ${table.table_number}${table.restaurant?.name ? ` · ${table.restaurant.name}` : ""}` : "—";
 };
 
-export function AdminReportsView({ report, data = null, loading = false, error = "" }: AdminReportViewProps) {
-    if (loading) return <section className="listing-section admin-page"><h1>Reports</h1><LoadingIndicator label="Loading report…" /></section>;
-    if (error) return <section className="listing-section admin-page"><h1>Reports</h1><div className="alert error" role="alert">{error}</div></section>;
-    if (!data) return <section className="listing-section admin-page"><h1>Reports</h1><p className="admin-empty">Choose report filters and load a report.</p></section>;
+export function AdminReportsView({ report, data = null, loading = false, error = "", filters }: AdminReportViewProps) {
+    const page = (content: ReactNode) => <section className="listing-section admin-page admin-reports">{reportHeading}{filters}{content}</section>;
+    if (loading) return page(<LoadingIndicator label="Loading report…" />);
+    if (error) return page(<div className="alert error" role="alert">{error}</div>);
+    if (!data) return page(<p className="admin-empty">Choose report filters and load a report.</p>);
 
     const rows: Record<string, any>[] = report === "occupancy" ? (data.roomUtilization ?? []) : (data.reservations ?? []);
     const empty = report === "occupancy" ? rows.length === 0 : (report === "revenue" ? (data.reservations ?? []).length === 0 : rows.length === 0);
@@ -99,13 +102,23 @@ export function AdminReportsView({ report, data = null, loading = false, error =
     ];
 
     return <section className="listing-section admin-page admin-reports">
-        <div className="admin-page-heading"><div><p className="eyebrow">MAISON VALMENT &amp; RESTAURANT</p><h1>Reports</h1></div></div>
+        {reportHeading}
+        {filters}
         <div className="admin-stat-grid">{cards.map(card => <article className="admin-stat-card" key={card.label}><p>{card.label}</p><strong>{card.value}</strong></article>)}</div>
         <section className="admin-panel"><h2>{reportTitle[report]}</h2>{empty ? <div className="admin-empty" role="status"><strong>No matching records.</strong></div> : <div className="admin-crud-table-wrap data-table-wrap"><table className="admin-crud-table data-table"><thead>{report === "occupancy" ? <tr><th>Room</th><th>Room type</th><th>Occupancy</th><th>Reservations</th></tr> : <tr><th>Date</th><th>Type</th><th>Booking</th><th>Status</th><th>Combined</th></tr>}</thead><tbody>{report === "occupancy" ? rows.map((entry, index) => {
             const room = Array.isArray(entry.room) ? entry.room[0] : entry.room;
             return <tr key={`${room?.room_number ?? "room"}-${index}`}><td>{room?.room_number ? `Room ${room.room_number}` : "—"}</td><td>{room?.room_type ?? "—"}</td><td>{entry.occupied ? "Occupied" : "Available"}</td><td>{Array.isArray(entry.reservations) ? entry.reservations.length : 0}</td></tr>;
         }) : rows.map((reservation, index) => <tr key={`${reservation.reservation_type ?? "reservation"}-${reportDate(reservation)}-${index}`}><td>{reportDate(reservation)}{reservation.start_time && <> <small>{String(reservation.start_time).slice(0, 5)}{reservation.end_time ? `–${String(reservation.end_time).slice(0, 5)}` : ""}</small></>}</td><td>{reservation.reservation_type === "HOTEL" ? "Hotel" : "Table"}</td><td>{reportResource(reservation)}</td><td>{reservation.status ?? "—"}</td><td>{reservation.combined_booking_id ? "Yes" : "No"}</td></tr>)}</tbody></table></div>}</section>
     </section>;
+}
+
+type ReportFilterOption = { value: string; label: string };
+type ReportFilterOptions = Record<"hotels" | "restaurants" | "rooms" | "tables", ReportFilterOption[] | null>;
+
+function ReportResourceField({ label, allLabel, value, options, onChange }: { label: string; allLabel: string; value: string; options: ReportFilterOption[] | null; onChange: (value: string) => void }) {
+    return <label>{label}{options
+        ? <select value={value} onChange={event => onChange(event.target.value)}><option value="">{allLabel}</option>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+        : <input inputMode="numeric" placeholder={`${label} ID`} value={value} onChange={event => onChange(event.target.value)} />}</label>;
 }
 
 function AdminReports() {
@@ -122,16 +135,32 @@ function AdminReports() {
         finally { setLoading(false); }
     };
     useEffect(() => { void load(); }, []);
+    const [options, setOptions] = useState<ReportFilterOptions>({ hotels: null, restaurants: null, rooms: null, tables: null });
+    useEffect(() => {
+        let active = true;
+        Promise.allSettled([apiGet<Hotel[]>("/hotels"), apiGet<Restaurant[]>("/restaurants"), apiGet<Room[]>("/rooms"), apiGet<RestaurantTable[]>("/tables")]).then(([hotels, restaurants, rooms, tables]) => {
+            if (!active) return;
+            const value = <T,>(result: PromiseSettledResult<T[]>) => result.status === "fulfilled" && Array.isArray(result.value) ? result.value : null;
+            setOptions({
+                hotels: value(hotels)?.map(hotel => ({ value: String(hotel.hotel_id), label: hotel.name })) ?? null,
+                restaurants: value(restaurants)?.map(restaurant => ({ value: String(restaurant.restaurant_id), label: restaurant.name })) ?? null,
+                rooms: value(rooms)?.map(room => ({ value: String(room.room_id), label: `Room ${room.room_number}${room.room_type ? ` · ${room.room_type}` : ""}` })) ?? null,
+                tables: value(tables)?.map(table => ({ value: String(table.table_id), label: `Table ${table.table_number}${table.restaurant?.name ? ` · ${table.restaurant.name}` : ""}` })) ?? null,
+            });
+        });
+        return () => { active = false; };
+    }, []);
     const update = (key: keyof typeof filters, value: string) => setFilters(current => ({ ...current, [key]: value }));
-    return <>
-        <form className="toolbar" onSubmit={event => { event.preventDefault(); void load(); }}>
+    const filterCard = <form className="admin-crud-panel admin-crud-toolbar admin-report-filters" aria-label="Report filters" onSubmit={event => { event.preventDefault(); void load(); }}>
             <label className="report-select-field">Report<select value={report} onChange={event => setReport(event.target.value as AdminReportType)}><option value="reservations">Reservation summary/status</option><option value="revenue">Revenue</option><option value="occupancy">Room occupancy</option><option value="tables">Table reservations</option></select></label>
             <label>From<input type="date" value={filters.date_from} onChange={event => update("date_from", event.target.value)} /></label><label>To<input type="date" value={filters.date_to} onChange={event => update("date_to", event.target.value)} /></label>
             <label>Status<select value={filters.status} onChange={event => update("status", event.target.value)}><option value="">All statuses</option>{["Pending", "Confirmed", "Rejected", "Completed", "Cancelled"].map(status => <option key={status}>{status}</option>)}</select></label>
             <label>Type<select value={filters.type} onChange={event => update("type", event.target.value)}><option value="">All types</option><option>HOTEL</option><option>RESTAURANT</option></select></label>
-            <label>Hotel ID<input inputMode="numeric" value={filters.hotel_id} onChange={event => update("hotel_id", event.target.value)} /></label><label>Restaurant ID<input inputMode="numeric" value={filters.restaurant_id} onChange={event => update("restaurant_id", event.target.value)} /></label><label>Room ID<input inputMode="numeric" value={filters.room_id} onChange={event => update("room_id", event.target.value)} /></label><label>Table ID<input inputMode="numeric" value={filters.table_id} onChange={event => update("table_id", event.target.value)} /></label>
-            <button type="submit">Load report</button>
-        </form>
-        <AdminReportsView report={report} data={data} loading={loading} error={error} />
-    </>;
+            <ReportResourceField label="Hotel" allLabel="All hotels" value={filters.hotel_id} options={options.hotels} onChange={value => update("hotel_id", value)} />
+            <ReportResourceField label="Restaurant" allLabel="All restaurants" value={filters.restaurant_id} options={options.restaurants} onChange={value => update("restaurant_id", value)} />
+            <ReportResourceField label="Room" allLabel="All rooms" value={filters.room_id} options={options.rooms} onChange={value => update("room_id", value)} />
+            <ReportResourceField label="Table" allLabel="All tables" value={filters.table_id} options={options.tables} onChange={value => update("table_id", value)} />
+            <div className="admin-report-filter-actions"><button type="submit" className="admin-crud-add">Load report</button></div>
+        </form>;
+    return <AdminReportsView report={report} data={data} loading={loading} error={error} filters={filterCard} />;
 }

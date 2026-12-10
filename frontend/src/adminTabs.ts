@@ -57,7 +57,7 @@ export class AmenitiesTab extends AdminRouteTab {
 }
 
 export class UsersAndStaffAssignmentsTab extends AdminRouteTab {
-    readonly label = "Users & Staff Assignments";
+    readonly label = "Role Assignments";
     readonly path = "/users";
 }
 
@@ -89,13 +89,13 @@ export const propertyTabGroup = new AdminTabGroup("Property", [
     new RestaurantsTab(),
     new RoomsTab(),
     new TablesTab(),
+    new AmenitiesTab(),
 ]);
 
 export const adminTabs: (AdminTab | AdminTabGroup)[] = [
     new DashboardTab(),
     new BookingsTab(),
     propertyTabGroup,
-    new AmenitiesTab(),
     new UsersAndStaffAssignmentsTab(),
     new SupportTab(),
     new ReportsTab(),

@@ -3,6 +3,7 @@ import { apiGet } from "../api";
 import { AvailabilityCard, RoomAvailabilityCard, TableAvailabilityCard } from "../staffDashboard";
 import { Reservation, Room, RestaurantTable, User } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { DiningIcon, HotelIcon, OccupancyIcon } from "./NavIcons";
 
 type DashboardData = { rooms: number };
 type OccupancyReport = { totalRooms: number; occupiedRooms: number; occupancyRate: number };
@@ -65,20 +66,20 @@ export function StaffDashboardPage({ user }: { user: User | null }) {
         <div className="staff-dashboard-stats">
             <article className="staff-dashboard-stat">
                 <p>HOTEL BOOKINGS</p>
-                <span className="staff-stat-icon">🏨</span>
+                <span className="staff-stat-icon"><HotelIcon /></span>
                 <strong>{hotelReservations.filter(active).length}</strong>
                 <small>{hotelReservations.length} total</small>
             </article>
             <article className="staff-dashboard-stat">
                 <p>ROOM OCCUPANCY</p>
-                <span className="staff-stat-icon">📊</span>
-                <strong className="orange-stat">{occupancy === null ? "—" : `${occupancy}%`}</strong>
+                <span className="staff-stat-icon"><OccupancyIcon /></span>
+                <strong>{occupancy === null ? "—" : `${occupancy}%`}</strong>
                 <small>{occupancyReport ? `${occupancyReport.occupiedRooms}/${occupancyReport.totalRooms} rooms occupied` : "Reservation occupancy"}</small>
             </article>
             <article className="staff-dashboard-stat">
                 <p>TABLE RESERVATIONS</p>
-                <span className="staff-stat-icon">🍽️</span>
-                <strong className="gold-stat">{diningReservations.filter(active).length}</strong>
+                <span className="staff-stat-icon"><DiningIcon /></span>
+                <strong>{diningReservations.filter(active).length}</strong>
                 <small>{diningReservations.length} total</small>
             </article>
         </div>
