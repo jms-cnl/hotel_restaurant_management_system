@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiGet } from "../api";
+import { refreshMediaOnce } from "../customerData";
+import { mediaImageOrFallback } from "../mediaDisplay";
 import { getHomeRoomBookingNavigation } from "../customerReservationNavigation";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 
@@ -18,6 +20,13 @@ export function CustomerHome() {
     const [hotelError, setHotelError] = useState("");
     const [roomError, setRoomError] = useState(false);
     const [restaurantError, setRestaurantError] = useState(false);
+    const attemptedMediaRefreshes = useRef(new Set<string>());
+
+    const refreshImage = async (entityType: "hotel" | "room" | "restaurant", entityId: number, update: (url: string) => void) => {
+        const refreshed = await refreshMediaOnce(`${entityType}:${entityId}`, attemptedMediaRefreshes.current,
+            () => apiGet<Media[]>(`/media/${entityType}/${entityId}`));
+        update(refreshed ? primaryImageUrl(refreshed) ?? "" : "");
+    };
 
     useEffect(() => {
         let active = true;
@@ -73,7 +82,7 @@ export function CustomerHome() {
         {loading ? <section className="hero customer-hero"><p className="customer-empty-state">Loading hotel details…</p></section>
             : hotel ? <section className="hero customer-hero hotel-detail-heading">
                 <div className="hotel-detail-gallery">
-                    {hotelImage ? <img className="hotel-detail-main-image" src={hotelImage} alt={hotel.name} /> : <div className="customer-detail-placeholder hotel-visual" role="img" aria-label="Hotel image not available"><span>H</span></div>}
+                    {mediaImageOrFallback(hotelImage, url => <img className="hotel-detail-main-image" src={url} alt={hotel.name} onError={() => void refreshImage("hotel", hotel.hotel_id, setHotelImage)} />, <div className="customer-detail-placeholder hotel-visual" role="img" aria-label="Hotel image not available"><span>H</span></div>)}
                 </div>
                 <div><p className="eyebrow">MAISON VALMENT · {hotel.status}</p><h1>{hotel.name}</h1><p className="hero-description">📍 {hotel.address}</p>{hotel.description && <p>{hotel.description}</p>}{hotel.contact_number && <p>{hotel.contact_number}{hotel.email ? ` · ${hotel.email}` : ""}</p>}</div>
             </section> : <section className="hero customer-hero"><p className="eyebrow">MAISON VALMENT</p><h1>Hotel details unavailable</h1><p className="hero-description">{hotelError || "Maison Valment is not available right now. Please check back later."}</p></section>}
@@ -84,7 +93,7 @@ export function CustomerHome() {
             {roomError ? <div className="customer-form-note" role="status">Hotel room information is unavailable.</div> : hotelRooms.length ? <div className="hotel-room-list">{hotelRooms.map((room) => {
                 const available = room.status.toLowerCase() === "available";
                 return <article className="hotel-room-card" key={room.room_id}>
-                    {roomImages[room.room_id] ? <img className="hotel-room-image" src={roomImages[room.room_id]} alt={room.room_type} /> : <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>}
+                    {mediaImageOrFallback(roomImages[room.room_id], url => <img className="hotel-room-image" src={url} alt={room.room_type} onError={() => void refreshImage("room", room.room_id, (freshUrl) => setRoomImages(current => ({ ...current, [room.room_id]: freshUrl })))} />, <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>)}
                     <div className="hotel-room-info"><h3>{room.room_type}</h3><p>Room {room.room_number}</p></div>
                     <div className="hotel-room-booking"><span className={`hotel-room-status ${available ? "is-available" : "is-booked"}`}>{room.status}</span><strong>₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong><button type="button" className="restaurant-detail-book-button" disabled={!available} onClick={() => { const target = getHomeRoomBookingNavigation(hotel.hotel_id, room.room_id); navigate(target.pathname, { state: target.state }); }}>Book a Room</button></div>
                 </article>;
@@ -94,7 +103,7 @@ export function CustomerHome() {
         <section className="hotel-restaurants-section" aria-labelledby="hotel-restaurants-title">
             <div className="hotel-rooms-heading"><div><p className="eyebrow">DINING AT MAISON VALMENT</p><h2 id="hotel-restaurants-title">Restaurants</h2></div><span>{restaurants.length} {restaurants.length === 1 ? "restaurant" : "restaurants"}</span></div>
             {loading ? <div className="customer-empty-state">Loading restaurants…</div> : restaurantError ? <div className="customer-form-note" role="status">Restaurant information is unavailable.</div> : restaurants.length ? <div className="hotel-restaurant-grid">{restaurants.map((restaurant) => <article className="hotel-restaurant-card" key={restaurant.restaurant_id}>
-                {restaurantImages[restaurant.restaurant_id] && <img src={restaurantImages[restaurant.restaurant_id]} alt={restaurant.name} />}
+                {mediaImageOrFallback(restaurantImages[restaurant.restaurant_id], url => <img src={url} alt={restaurant.name} onError={() => void refreshImage("restaurant", restaurant.restaurant_id, (freshUrl) => setRestaurantImages(current => ({ ...current, [restaurant.restaurant_id]: freshUrl })))} />, null)}
                 <p className="eyebrow">RESTAURANT · {restaurant.status}</p><h3>{restaurant.name}</h3><p>{restaurant.description || "Explore the menu and reserve a table."}</p><small>{restaurant.address}</small><Link to={`/restaurants/${restaurant.restaurant_id}`}>View restaurant details</Link>
             </article>)}</div> : <div className="customer-empty-state">No restaurants are listed for Maison Valment.</div>}
         </section>

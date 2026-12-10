@@ -19,6 +19,7 @@ import {
     combinedVenueLabel,
     countWhenAvailable,
     refreshRoomMediaOnce,
+    refreshMediaOnce,
     isValidDateRange,
     isValidTimeRange,
 } from "../src/customerData.ts";
@@ -46,6 +47,22 @@ test("room media refresh failure returns an empty list for the placeholder", asy
         throw new Error("media fetch failed");
     });
     assert.deepEqual(media, []);
+});
+
+test("generic media refresh returns fresh media once per entity", async () => {
+    const attempted = new Set<string>();
+    let calls = 0;
+    const fetchMedia = async (entity: string) => { calls += 1; assert.equal(entity, "restaurant:7"); return [{ url: "fresh-url" }]; };
+    assert.deepEqual(await refreshMediaOnce("restaurant:7", attempted, fetchMedia), [{ url: "fresh-url" }]);
+    assert.equal(await refreshMediaOnce("restaurant:7", attempted, fetchMedia), null);
+    assert.equal(calls, 1);
+});
+
+test("generic media refresh failure returns null so the caller can render its placeholder", async () => {
+    let calls = 0;
+    const media = await refreshMediaOnce("amenity:3", new Set<string>(), async () => { calls += 1; throw new Error("expired media request failed"); });
+    assert.equal(media, null);
+    assert.equal(calls, 1);
 });
 
 test("a refreshed room URL failure falls back without making a second request", async () => {
