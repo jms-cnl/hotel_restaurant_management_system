@@ -76,6 +76,13 @@ test("successful mock payment creates a paid reservation with an 8-character ref
     assert.equal(result.statusCode, 201, JSON.stringify({ body: result.body, calls: calls.map((call) => ({ table: call.table, method: call.method, url: call.url.toString() })) }));
     assert.equal(insertedReservation.payment_status, "paid");
     assert.match(insertedReservation.payment_reference, /^MOCK-[A-Z0-9]{8}$/);
+    const notifications = calls.filter((call) => call.table === "notification" && call.method === "POST");
+    assert.equal(notifications.length, 1);
+    assert.deepEqual(notifications[0].body, {
+        user_id: "customer-1", reservation_id: 12, title: "Reservation created",
+        message: "Your reservation has been created and is pending confirmation.",
+        type: "RESERVATION_CREATED", is_read: false,
+    });
 });
 
 test("failed mock payment returns 402 and inserts no reservation", async () => {

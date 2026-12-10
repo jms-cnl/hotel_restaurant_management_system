@@ -147,13 +147,16 @@ export const createCombinedBooking = async (payload: {
     if (!combinedBooking || !Array.isArray(combinedBooking.reservations)) {
         throw new Error("Combined booking RPC returned an invalid result");
     }
-    const createdReservations = combinedBooking.reservations as Array<{ user_id: string; reservation_id: number }>;
+    const createdReservations = combinedBooking.reservations as Array<{ user_id: string; reservation_id: number; reservation_type: string; room_id?: number | null }>;
+    const roomReservation = createdReservations.find((reservation) => reservation.reservation_type.toUpperCase() === "HOTEL" && reservation.room_id != null);
+    if (!roomReservation) throw new Error("Combined booking RPC did not return its room reservation");
 
-    await Promise.all(createdReservations.map((reservation) => createReservationNotification({
-        userId: reservation.user_id,
-        reservationId: reservation.reservation_id,
-        type: "RESERVATION_CREATED"
-    })));
+    await createReservationNotification({
+        userId: combinedBooking.user_id ?? payload.user_id,
+        reservationId: roomReservation.reservation_id,
+        type: "RESERVATION_CREATED",
+        combinedBookingId: combinedBooking.combined_booking_id
+    });
 
     return { ...combinedBooking, reservations: createdReservations };
 };
@@ -220,17 +223,28 @@ export const changeCombinedBookingStatus = async (id: number, payload: { status:
         reservations: Array<{ reservation_id: number; user_id: string }>;
     };
     if (result.reservations.length) {
+        const { data: reservations, error: reservationsError } = await supabase.from("reservation")
+            .select("reservation_id, reservation_type")
+            .in("reservation_id", result.reservations.map((reservation) => reservation.reservation_id));
+        if (reservationsError) throw reservationsError;
+        const roomReservation = (reservations ?? []).find((reservation) => String(reservation.reservation_type).toUpperCase() === "HOTEL");
+        if (!roomReservation) throw new Error("Combined booking room reservation was not found");
         const notificationType = {
             Confirmed: "RESERVATION_CONFIRMED",
             Rejected: "RESERVATION_REJECTED",
             Cancelled: "RESERVATION_CANCELLED",
             Completed: "RESERVATION_COMPLETED"
         } as const;
-        await Promise.all(result.reservations.map((child) => createReservationNotification({
-            userId: child.user_id,
-            reservationId: child.reservation_id,
-            type: notificationType[payload.status as keyof typeof notificationType]
-        })));
+        const ownerId = typeof result.combined_booking.user_id === "string"
+            ? result.combined_booking.user_id
+            : result.reservations[0]?.user_id;
+        if (!ownerId) throw new Error("Combined booking notification owner was not returned");
+        await createReservationNotification({
+            userId: ownerId,
+            reservationId: roomReservation.reservation_id,
+            type: notificationType[payload.status as keyof typeof notificationType],
+            combinedBookingId: Number(result.combined_booking.combined_booking_id ?? id)
+        });
     }
 
     return result.combined_booking;
