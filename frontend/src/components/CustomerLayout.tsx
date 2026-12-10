@@ -34,7 +34,10 @@ export function CustomerLayout({ children }: { children: ReactNode }) {
                     <NavLink className={({ isActive }) => `customer-profile-link notification-link${isActive ? " active" : ""}`} to="/notifications" aria-label="Notifications" title="Notifications"><NotificationsIcon /></NavLink>
                     <NavLink className={({ isActive }) => `customer-profile-link${isActive ? " active" : ""}`} to="/profile" aria-label="My Profile" title="My Profile"><ProfileIcon /></NavLink>
                     <button className="customer-signout-button" type="button" onClick={() => void signOut()}>Sign out</button>
-                </> : <><Link to="/login">Login</Link><Link to="/register">Register</Link></>}
+                </> : <>
+                    <NavLink className="customer-nav-auth-link" to="/login">Login</NavLink>
+                    <NavLink className="customer-signout-button customer-nav-register" to="/register">Register</NavLink>
+                </>}
             </div>
         </header>
         <main className="customer-main">{children}</main>
