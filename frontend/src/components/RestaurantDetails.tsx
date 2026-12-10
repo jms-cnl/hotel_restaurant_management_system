@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
 import { loginRequiredTarget } from "../appAccess";
+import { useDirtyForm } from "../dirtyForm";
 import { buildRestaurantReservationPayload, getAddressCity, isVenueBookable, refreshMediaOnce } from "../customerData";
 import { mediaImageOrFallback } from "../mediaDisplay";
 import { getBookingDateTimeBounds, getEndTimeMin, getStartTimeMin, validateDiningBooking } from "../reservationStats";
@@ -29,6 +30,7 @@ export function RestaurantDetails() {
     const [bookingOpen, setBookingOpen] = useState(false);
     const [paymentStep, setPaymentStep] = useState(false);
     const [paymentValue, setPaymentValue] = useState<MockPaymentValue>(emptyMockPayment);
+    const bookingDirty = useDirtyForm({ ...form, paymentStarted: Object.values(paymentValue).some(Boolean) });
     const [paymentError, setPaymentError] = useState("");
     const [paymentSuccess, setPaymentSuccess] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -90,11 +92,21 @@ export function RestaurantDetails() {
             return;
         }
         setForm({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
+        bookingDirty.reset({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "", paymentStarted: false });
         setPaymentStep(false);
         setPaymentValue(emptyMockPayment);
         setPaymentError("");
         setError("");
         setBookingOpen(true);
+    };
+
+    const closeBooking = () => {
+        if (!bookingDirty.confirmDiscard()) return;
+        setBookingOpen(false);
+        setPaymentStep(false);
+        setPaymentValue(emptyMockPayment);
+        setForm({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
+        bookingDirty.reset({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "", paymentStarted: false });
     };
 
     const reserve = async (event: FormEvent) => {
@@ -113,6 +125,9 @@ export function RestaurantDetails() {
         try {
             await apiPost("/reservations", { ...buildRestaurantReservationPayload(Number(form.tableId), form.date, form.startTime, form.endTime, form.specialRequest), ...mockPaymentPayload(result) });
             setBookingOpen(false);
+            setForm({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
+            setPaymentValue(emptyMockPayment);
+            bookingDirty.reset({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "", paymentStarted: false });
             setPaymentSuccess(true);
         } catch (caught) {
             setPaymentError(caught instanceof Error && (caught.message === "Payment failed" || (caught as { status?: number }).status === 402)
@@ -142,9 +157,9 @@ export function RestaurantDetails() {
             <section className="restaurant-detail-panel"><p className="eyebrow">DINING OPTIONS</p><h2>Plan your visit</h2>{tables.length > 0 ? <div className="option-row"><div><h3>Table reservations</h3><p>{availableTables.length} available of {tables.length} listed</p></div><strong>Choose a table</strong></div> : <p>No tables are listed for this restaurant.</p>}</section>
             <aside className="restaurant-detail-booking-card"><p className="eyebrow">MAKE A RESERVATION</p><h2>Enjoy a table at {restaurant.name}</h2><p>Choose your preferred table, date, and time.</p><button type="button" className="restaurant-detail-book-button" disabled={!venueBookable || !availableTables.length} onClick={openBooking}>Reserve a Table</button>{!availableTables.length && venueBookable && <p>No tables are currently listed as available.</p>}</aside>
         </div>
-        {bookingOpen && <div className="booking-overlay" role="presentation" onClick={() => setBookingOpen(false)}>
+        {bookingOpen && <div className="booking-overlay" role="presentation" onClick={closeBooking}>
             <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="restaurant-booking-title" onClick={(event) => event.stopPropagation()}>
-                <button type="button" className="booking-modal-close" aria-label="Close reservation form" onClick={() => { setBookingOpen(false); setPaymentStep(false); }}>×</button>
+                <button type="button" className="booking-modal-close" aria-label="Close reservation form" onClick={closeBooking}>×</button>
                 {paymentStep ? <><button type="button" className="combined-secondary-button" onClick={() => setPaymentStep(false)}>Back</button><MockPaymentStep amount={tableBookingAmount()} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} /></> : <>
                     <h2 id="restaurant-booking-title">Reserve a Table</h2>
                     <p className="booking-modal-subtitle">{restaurant.name} · {restaurant.address}</p>

@@ -1,9 +1,11 @@
 import { useMemo, useReducer, type FormEvent } from "react";
 import { createCustomerSupportFormModel, type CustomerSupportField } from "../customerSupportForm";
+import { useDirtyForm } from "../dirtyForm";
 
 export function CustomerSupportForm({ roleName = "Customer" }: { roleName?: string }) {
     const form = useMemo(() => createCustomerSupportFormModel(roleName), [roleName]);
     const [, refresh] = useReducer((version: number) => version + 1, 0);
+    const dirty = useDirtyForm(form?.values ?? {});
     if (!form) return null;
     const change = (field: CustomerSupportField, value: string) => { form.setField(field, value); refresh(); };
     const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -11,6 +13,7 @@ export function CustomerSupportForm({ roleName = "Customer" }: { roleName?: stri
         const pending = form.submit();
         refresh();
         await pending;
+        if (form.successMessage) dirty.reset(form.values);
         refresh();
     };
     return <section className="customer-support-page">

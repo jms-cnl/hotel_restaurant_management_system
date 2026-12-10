@@ -1,4 +1,5 @@
 import { reportMeaningfulActivity } from "../api";
+import { useAnyDirtyForm } from "../dirtyForm";
 
 export function SessionWarning() {
     async function continueSession() {
@@ -11,6 +12,11 @@ export function SessionWarning() {
 
     return <div className="alert error" role="status">
         Your session will expire in two minutes due to inactivity. Save your work.
+        <UnsavedChangesWarning />
         <button type="button" onClick={continueSession}>Continue</button>
     </div>;
+}
+
+function UnsavedChangesWarning() {
+    return useAnyDirtyForm() ? <span> Unsaved changes will be lost.</span> : null;
 }
