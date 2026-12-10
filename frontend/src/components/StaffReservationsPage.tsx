@@ -14,6 +14,7 @@ import { PaymentPill } from "./PaymentPill";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { SuccessMessage } from "./SuccessMessage";
 import { ReservationsHeader, ReservationsTabs, type ReservationCategory } from "./ReservationsChrome";
+import { BookingDateBlock, BookingDetails } from "./BookingDateBlock";
 
 export function StaffReservationsViewToggle({ view, onViewChange }: { view: "cards" | "table"; onViewChange: (view: "cards" | "table") => void }) {
     return <div className="staff-view-toggle" role="group" aria-label="Reservations view">
@@ -85,7 +86,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                     const room = rooms.find(candidate => candidate.room_id === hotelReservation?.room_id) ?? hotelReservation?.room;
                     const table = tables.find(candidate => candidate.table_id === diningReservation?.table_id) ?? diningReservation?.restaurant_table;
                     const guest = item.user ? `${item.user.first_name} ${item.user.last_name}`.trim() || item.user.email : "—";
-                    return <tr key={item.combined_booking_id}><td><strong>#{item.combined_booking_id}</strong><small>{item.reservation?.length ?? 0} reservations</small></td><td>{guest}</td><td><strong>{room?.hotel?.name ?? (room ? `Hotel #${room.hotel_id}` : "—")}{table?.restaurant?.name ? ` + ${table.restaurant.name}` : ""}</strong><small>{room ? `Room ${room.room_number}` : "—"}{table ? ` · Table ${table.table_number}` : ""}</small></td><td>{hotelReservation?.check_in_date?.slice(0, 10) ?? diningReservation?.reservation_date?.slice(0, 10) ?? "—"}{hotelReservation?.check_out_date && <small>Until {hotelReservation.check_out_date.slice(0, 10)}</small>}</td><td>{role(user) !== "Staff" || item.can_manage ? <select aria-label={`Status for combined booking ${item.combined_booking_id}`} className={`staff-status-select ${item.status.toLowerCase()}`} value={item.status} onChange={event => combinedStatus(item, event.target.value)}>{statusOptionsForCompletion(item).map(value => <option key={value} disabled={value === "Completed" && !canCompleteReservation(item)}>{value}</option>)}</select> : <small>Dining at another restaurant — view only</small>}</td><td><PaymentPill status={item.payment_status} /></td><td><div className="staff-table-actions"><button type="button" onClick={() => showCombined(item)}>View</button></div></td></tr>;
+                    return <tr key={item.combined_booking_id}><td><strong>#{item.combined_booking_id}</strong><small>{item.reservation?.length ?? 0} reservations</small></td><td>{guest}</td><td><strong>{room?.hotel?.name ?? (room ? `Hotel #${room.hotel_id}` : "—")}{table?.restaurant?.name ? ` + ${table.restaurant.name}` : ""}</strong><small>{room ? `Room ${room.room_number}` : "—"}{table ? `${room ? ", " : ""}Table ${table.table_number}` : ""}</small></td><td>{hotelReservation?.check_in_date?.slice(0, 10) ?? diningReservation?.reservation_date?.slice(0, 10) ?? "—"}{hotelReservation?.check_out_date && <small>Until {hotelReservation.check_out_date.slice(0, 10)}</small>}</td><td>{role(user) !== "Staff" || item.can_manage ? <select aria-label={`Status for combined booking ${item.combined_booking_id}`} className={`staff-status-select ${item.status.toLowerCase()}`} value={item.status} onChange={event => combinedStatus(item, event.target.value)}>{statusOptionsForCompletion(item).map(value => <option key={value} disabled={value === "Completed" && !canCompleteReservation(item)}>{value}</option>)}</select> : <small>Dining at another restaurant — view only</small>}</td><td><PaymentPill status={item.payment_status} /></td><td><div className="staff-table-actions"><button type="button" onClick={() => showCombined(item)}>View</button></div></td></tr>;
                 }) : managedItems.map(item => {
                     const room = rooms.find(candidate => candidate.room_id === item.room_id) ?? item.room;
                     const table = tables.find(candidate => candidate.table_id === item.table_id) ?? item.restaurant_table;
@@ -109,7 +110,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
     </>;
     return <>
         <section className="reservations-page">
-            <ReservationsHeader eyebrow={isAdmin(user) ? "ADMIN WORKSPACE" : "STAFF WORKSPACE"} description="View booking details and manage hotel, dining, and combined reservations." actions={<><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button>{role(user) === "Staff" && <StaffReservationsViewToggle view={manageView ? "table" : "cards"} onViewChange={view => { setManageView(view === "table"); setSelected(null); setSelectedCombined(null); }} />}</>} />
+            <ReservationsHeader description="View booking details and manage hotel, dining, and combined reservations." actions={<><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button>{role(user) === "Staff" && <StaffReservationsViewToggle view={manageView ? "table" : "cards"} onViewChange={view => { setManageView(view === "table"); setSelected(null); setSelectedCombined(null); }} />}</>} />
             {message && <SuccessMessage>{message}</SuccessMessage>}{error && <div className="alert error">{error}</div>}
             {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { void refreshStaffReservationLists(load, loadCombined); setMessage("Combined booking created"); setShowCombinedWizard(false); }} />}
             <div className="reservation-stats">
@@ -133,10 +134,10 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                     const guestName = item.user ? `${item.user.first_name} ${item.user.last_name}`.trim() || item.user.email : "—";
                     const propertyName = [room?.hotel?.name, table?.restaurant?.name].filter(Boolean).join(" + ") || "Combined Stay";
                     return <article className="reservation-card" key={item.combined_booking_id}>
-                        <div className="reservation-image-placeholder">Stay + Dining</div>
+                        <BookingDateBlock date={hotelReservation?.check_in_date ?? diningReservation?.reservation_date} />
                         <div className="reservation-details">
-                            <div className="reservation-card-heading"><div><h2>{propertyName}</h2><p>Guest: {guestName}</p><p>{room ? `Room ${room.room_number}` : ""}{table ? ` · Table ${table.table_number}` : ""}</p></div><div className="reservation-card-pills"><span className={`reservation-status ${item.status.toLowerCase()}`}>{item.status}</span><PaymentPill status={item.payment_status} /></div></div>
-                            <div className="reservation-meta"><div><span>CHECK-IN</span><strong>{hotelReservation?.check_in_date?.slice(0, 10) ?? "—"}</strong></div><div><span>DINING</span><strong>{diningReservation?.reservation_date?.slice(0, 10) ?? "—"}</strong></div><div><span>RESERVATIONS</span><strong>{item.reservation?.length ?? 0}</strong></div></div>
+                            <div className="reservation-card-heading"><div><h2>{propertyName}</h2><p>Guest: {guestName}</p><p>{room ? `Room ${room.room_number}` : ""}{table ? `${room ? ", " : ""}Table ${table.table_number}` : ""}</p></div><div className="reservation-card-pills"><span className={`reservation-status ${item.status.toLowerCase()}`}>{item.status}</span><PaymentPill status={item.payment_status} /></div></div>
+                            <BookingDetails items={[["Check-in", hotelReservation?.check_in_date?.slice(0, 10) ?? "—"], ["Dining date", diningReservation?.reservation_date?.slice(0, 10) ?? "—"], ["Reservations", item.reservation?.length ?? 0]]} />
                             <div className="reservation-card-footer"><span />{role(user) === "Staff" ? <CombinedStaffReservationActions item={item} onStatusChange={next => void combinedStatus(item, next)} onCancel={() => void combinedStatus(item, "Cancelled")} /> : manager && canCancelCombinedBooking(item.status) && <button type="button" className="cancel-reservation-button" onClick={() => combinedStatus(item, "Cancelled")}>Cancel</button>}</div>
                         </div>
                     </article>;
@@ -152,17 +153,17 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                     const nightlyRate = isHotel && room?.price_per_night != null ? `₱${Number(room.price_per_night).toLocaleString("en-PH")} / night` : null;
                     const guestName = item.user ? `${item.user.first_name} ${item.user.last_name}`.trim() || item.user.email : "—";
                     return <article className="reservation-card" key={item.reservation_id}>
-                        <div className="reservation-image-placeholder">{isHotel ? "Stay" : "Dining"}</div>
+                        <BookingDateBlock date={start} />
                         <div className="reservation-details">
                             <div className="reservation-card-heading">
-                                <div><h2>{hotel?.name ?? restaurant?.name ?? (isHotel ? `Room ${room?.room_number ?? "—"}` : `Table ${table?.table_number ?? "—"}`)}</h2><p>Guest: {guestName}</p><p>{isHotel ? `${room?.room_type ?? ""}${room ? ` · Room ${room.room_number}` : ""}` : table ? `Table ${table.table_number}` : ""}{(hotel?.address ?? restaurant?.address) ? ` · ${hotel?.address ?? restaurant?.address}` : ""}</p></div>
+                                <div><h2>{hotel?.name ?? restaurant?.name ?? (isHotel ? `Room ${room?.room_number ?? "—"}` : `Table ${table?.table_number ?? "—"}`)}</h2><p>Guest: {guestName}</p><p>{isHotel ? `${room?.room_type ?? ""}${room ? `, room ${room.room_number}` : ""}` : table ? `Table ${table.table_number}` : ""}</p>{(hotel?.address ?? restaurant?.address) && <p>{hotel?.address ?? restaurant?.address}</p>}</div>
                                 <div className="reservation-card-pills"><span className={`reservation-status ${item.status.toLowerCase()}`}>{item.status}</span><PaymentPill status={item.payment_status} /></div>
                             </div>
-                            <div className="reservation-meta">
-                                <div><span>{isHotel ? "CHECK-IN" : "DATE"}</span><strong>{start?.slice(0, 10) ?? "—"}</strong></div>
-                                <div><span>{isHotel ? "CHECK-OUT" : "TIME"}</span><strong>{isHotel ? end?.slice(0, 10) ?? "—" : item.start_time && item.end_time ? `${item.start_time}–${item.end_time}` : "—"}</strong></div>
-                                <div><span>{isHotel ? "DURATION" : "TABLE"}</span><strong>{isHotel ? nights === null ? "—" : getNightCountLabel(nights) : table?.table_number ?? "—"}</strong></div>
-                            </div>
+                            <BookingDetails items={[
+                                [isHotel ? "Check-in" : "Date", start?.slice(0, 10) ?? "—"],
+                                [isHotel ? "Check-out" : "Time", isHotel ? end?.slice(0, 10) ?? "—" : item.start_time && item.end_time ? `${item.start_time}–${item.end_time}` : "—"],
+                                [isHotel ? "Duration" : "Table", isHotel ? nights === null ? "—" : getNightCountLabel(nights) : table?.table_number ?? "—"],
+                            ]} />
                             <div className="reservation-card-footer">
                                 {nightlyRate ? <strong className="reservation-price">{nightlyRate}</strong> : <span />}
                                 <div>

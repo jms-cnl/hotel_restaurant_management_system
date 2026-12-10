@@ -44,6 +44,6 @@ test("restaurant discovery removes its location filter and directory framing", a
     const discovery = await source("../src/components/RestaurantDiscovery.tsx");
 
     assert.doesNotMatch(discovery, /RESTAURANT DIRECTORY|Location<select|\[location, setLocation\]|getAddressLocations/);
-    assert.match(discovery, /Availability<select/);
+    assert.match(discovery, /aria-pressed=\{freeOnly\}[\s\S]*?>Has free tables</);
     assert.match(discovery, /Search restaurants/);
 });

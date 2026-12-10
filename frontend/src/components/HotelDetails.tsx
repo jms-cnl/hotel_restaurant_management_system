@@ -19,6 +19,7 @@ import type { Hotel, Media, Restaurant, Room } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { SuccessMessage } from "./SuccessMessage";
 import { useLightbox } from "./ImageLightbox";
+import { BackLink, PhotoHero, scrollToSection } from "./PhotoHero";
 
 type Amenity = RoomAmenity;
 const primaryMedia = (items: Media[]) => items.find((item) => item.is_primary) ?? items[0];
@@ -128,7 +129,7 @@ export function HotelDetails() {
     }, [id, location.state]);
 
     const mainImage = primaryMedia(media);
-    const gallery = useMemo(() => mainImage ? [mainImage, ...media.filter((item) => item.media_id !== mainImage.media_id)].slice(0, 3) : media.slice(0, 3), [media, mainImage]);
+    const gallery = useMemo(() => mainImage ? [mainImage, ...media.filter((item) => item.media_id !== mainImage.media_id)] : media, [media, mainImage]);
     const hotelLightbox = useLightbox(gallery.map((item, index) => ({ src: item.url, alt: index === 0 && mainImage ? hotel?.name ?? "Hotel" : `${hotel?.name ?? "Hotel"} gallery` })));
     const selectedRoomMedia = selectedRoom ? roomMedia[selectedRoom.room_id] ?? [] : [];
     const selectedRoomPrimary = primaryMedia(selectedRoomMedia);
@@ -215,27 +216,27 @@ export function HotelDetails() {
     if (error && !hotel) return <div className="customer-state"><div className="alert error" role="alert">{error}</div><Link to="/hotels" className="hotel-back-link">Back to hotels</Link></div>;
     if (!hotel) return <div className="customer-state">Hotel not found. <Link to="/hotels">Return to hotels</Link></div>;
 
-    const sideImages = gallery.filter((item) => item.media_id !== mainImage?.media_id).slice(0, 2);
     const venueBookable = isVenueBookable(hotel.status);
     const bookingBounds = getBookingDateTimeBounds();
-    return <div className="hotel-detail-page">
-        <Link to="/home" className="hotel-back-link">← Back to Home</Link>
-        <div className="hotel-detail-gallery">
-            {hotelLightbox.lightbox}{roomLightbox.lightbox}
-            {mainImage ? <img className="hotel-detail-main-image" src={mainImage.url} alt={hotel.name} onError={() => void refreshExpiredMedia()} {...hotelLightbox.triggerProps(0)} /> : <div className="customer-detail-placeholder hotel-visual" role="img" aria-label="Hotel image not available"><span>H</span></div>}
-            <div className="hotel-detail-side-images">{sideImages.map((item) => <img key={item.media_id} src={item.url} alt={`${hotel.name} gallery`} onError={() => void refreshExpiredMedia()} {...hotelLightbox.triggerProps(gallery.indexOf(item))} />)}{Array.from({ length: 2 - sideImages.length }, (_, index) => <div className="customer-detail-placeholder hotel-visual" aria-hidden="true" key={`empty-${index}`} />)}</div>
-        </div>
-        <div className="hotel-detail-heading"><div><h1>{hotel.name}</h1><p>📍 {hotel.address}</p>{hotel.contact_number && <p>{hotel.contact_number}{hotel.email ? ` · ${hotel.email}` : ""}</p>}</div></div>
+    return <div className="venue-page">
+        {hotelLightbox.lightbox}{roomLightbox.lightbox}
+        <BackLink to="/home">Home</BackLink>
+        <PhotoHero title={hotel.name} photo={mainImage?.url} onPhotoError={() => void refreshExpiredMedia()}
+            description={hotel.description} address={hotel.address} phone={hotel.contact_number} email={hotel.email}
+            onViewPhotos={gallery.length > 1 ? (event) => hotelLightbox.triggerProps(0).onClick(event) : undefined}
+            actions={<>
+                <a className="home-hero-primary" href="#hotel-rooms" onClick={scrollToSection}>Book a room</a>
+                <a className="home-hero-secondary" href="#hotel-dining" onClick={scrollToSection}>Reserve a table</a>
+            </>} />
         {paymentSuccess && <SuccessMessage className="customer-alert">Payment successful (mock). Booking pending approval.</SuccessMessage>}
-        {hotel.description && <p className="hotel-detail-description">{hotel.description}</p>}
-        {amenitiesError ? <div className="customer-form-note" role="status">Hotel amenities are unavailable.</div> : amenities.length > 0 && <div className="hotel-detail-tags" aria-label="Hotel amenities">{amenities.map((amenity) => <span key={amenity.amenity_id}>{amenity.name}</span>)}</div>}
-        <section className="hotel-rooms-section" aria-labelledby="hotel-rooms-title">
+        {amenitiesError ? <div className="customer-form-note" role="status">Hotel amenities are unavailable.</div> : amenities.length > 0 && <ul className="venue-amenities" aria-label="Hotel amenities">{amenities.map((amenity) => <li key={amenity.amenity_id}>{amenity.name}</li>)}</ul>}
+        <section className="hotel-rooms-section" id="hotel-rooms" aria-labelledby="hotel-rooms-title">
             <SectionHeading id="hotel-rooms-title" title="Stay" count={roomCountLabel(rooms)} />
             {rooms.length ? <HotelRoomList rooms={rooms} amenities={roomAmenities} bookingOpen={venueBookable} onBook={openBooking}
                 photos={(room) => { const items = roomMedia[room.room_id] ?? []; const primary = primaryMedia(items); return primary ? [primary, ...items.filter((item) => item !== primary)].map((item) => item.url) : []; }}
                 onPhotoError={(room) => void refreshExpiredRoomMedia(room.room_id)} /> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
         </section>
-        <section className="hotel-restaurants-section" aria-labelledby="hotel-restaurants-title">
+        <section className="hotel-restaurants-section" id="hotel-dining" aria-labelledby="hotel-restaurants-title">
             <SectionHeading id="hotel-restaurants-title" title="Dine" count={restaurantCountLabel(restaurants)} />
             {restaurantsError ? <div className="customer-form-note" role="status">Restaurant information is unavailable.</div> : restaurants.length ? <div className="dine-grid">{restaurants.map((restaurant) => <HotelRestaurantCard key={restaurant.restaurant_id} restaurant={restaurant} />)}</div> :<div className="customer-empty-state">No restaurants are listed for Maison Valment.</div>}
         </section>

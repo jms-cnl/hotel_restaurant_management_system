@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiGet } from "../api";
 import { useAuth } from "../auth";
@@ -11,20 +11,9 @@ import { HotelRestaurantCard, restaurantCountLabel } from "./HotelRestaurantCard
 import { SectionHeading } from "./SectionHeading";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { PhotoHero, scrollToSection } from "./PhotoHero";
 
 const primaryImageUrl = (media: Media[]) => media.find((item) => item.is_primary)?.url ?? media[0]?.url;
-
-const scrollToSection = (event: MouseEvent<HTMLAnchorElement>) => {
-    const target = document.getElementById(event.currentTarget.hash.slice(1));
-    if (!target) return;
-    event.preventDefault();
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
-};
-
-const PinIcon = () => <svg className="home-hero-pin" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-    <path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
-</svg>;
 
 export function CustomerHome() {
     const navigate = useNavigate();
@@ -109,22 +98,12 @@ export function CustomerHome() {
     return <div className="customer-home">
         {loading ? <section className="hero customer-hero"><LoadingIndicator className="customer-empty-state" label="Loading hotel details…" /></section>
             : hotel ? <>
-                <section className="home-hero">
-                    {hotelImage && <img className="home-hero-photo" src={hotelImage} alt="" onError={() => void refreshImage("hotel", hotel.hotel_id, setHotelImage)} />}
-                    <div className="home-hero-content">
-                        <h1>{hotel.name}</h1>
-                        {hotel.description && <p className="home-hero-description">{hotel.description}</p>}
-                        <p className="home-hero-address"><PinIcon />{hotel.address}</p>
-                        <div className="home-hero-actions">
-                            <a className="home-hero-primary" href="#home-rooms" onClick={scrollToSection}>Book a room</a>
-                            <a className="home-hero-secondary" href="#home-dining" onClick={scrollToSection}>Reserve a table</a>
-                        </div>
-                    </div>
-                </section>
-                {(hotel.contact_number || hotel.email) && <p className="home-contact-strip">
-                    {hotel.contact_number && <a href={`tel:${hotel.contact_number.replace(/[^\d+]/g, "")}`}>{hotel.contact_number}</a>}
-                    {hotel.email && <a href={`mailto:${hotel.email}`}>{hotel.email}</a>}
-                </p>}
+                <PhotoHero title={hotel.name} photo={hotelImage} onPhotoError={() => void refreshImage("hotel", hotel.hotel_id, setHotelImage)}
+                    description={hotel.description} address={hotel.address} phone={hotel.contact_number} email={hotel.email}
+                    actions={<>
+                        <a className="home-hero-primary" href="#home-rooms" onClick={scrollToSection}>Book a room</a>
+                        <a className="home-hero-secondary" href="#home-dining" onClick={scrollToSection}>Reserve a table</a>
+                    </>} />
             </> : <section className="hero customer-hero"><p className="eyebrow">MAISON VALMENT</p><h1>Hotel details unavailable</h1><p className="hero-description">{hotelError || "Maison Valment is not available right now. Please check back later."}</p></section>}
 
         {hotelError && hotel && <div className="alert error customer-alert" role="alert">Hotel details could not be loaded: {hotelError}</div>}

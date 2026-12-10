@@ -16,6 +16,12 @@ html[data-theme="light"] {
   --light-danger-bg: #fde8e8;
   --light-info-text: #164e78;
   --light-info-bg: #e4f1fb;
+  /* H103: customer page background (ivory base, faint warm gold and cool blue washes). */
+  --light-ivory: #faf7f0;
+  --light-ivory-deep: #f3efe6;
+  --light-glow-gold: rgb(201 151 52 / 11%);
+  --light-glow-blue: rgb(70 116 172 / 8%);
+  --light-scrim: rgb(23 32 51 / 70%);
 }
 
 html[data-theme="light"] { color: var(--light-text); background-color: var(--light-bg); }
@@ -231,7 +237,6 @@ html[data-theme="light"] .customer-app .customer-nav-links a.active { color: var
 html[data-theme="light"] .manager-app .staff-stat-icon,
 html[data-theme="light"] .manager-app .staff-dashboard-stat strong,
 html[data-theme="light"] .manager-app .staff-dashboard-stat .staff-inventory-status-counts strong { color: var(--light-accent); }
-html[data-theme="light"] .customer-app .reservations-heading p.eyebrow { color: var(--light-accent); }
 html[data-theme="light"] .reservation-tab-count { color: var(--light-text); background-color: var(--light-surface-2); }
 html[data-theme="light"] .reservation-tabs button.active .reservation-tab-count { color: var(--light-accent); background-color: var(--light-surface); }
 html[data-theme="light"] .customer-app input:-webkit-autofill,
@@ -250,3 +255,9 @@ html[data-theme="light"] .theme-icon-button:focus,
 html[data-theme="light"] .theme-icon-button:active { color: var(--light-accent); border-color: transparent; background-color: transparent; box-shadow: none; outline: none; }
 html[data-theme="light"] .theme-icon-button:hover { color: var(--light-text); }
 html[data-theme="light"] .theme-icon-button:focus-visible { outline: 2px solid var(--light-accent); outline-offset: 4px; }
+
+/* H103: shared Reservations header and profile lines in the Staff layout, light mode. */
+html[data-theme="light"] .manager-app .reservations-heading h1 { color: var(--light-text); }
+html[data-theme="light"] .manager-app .reservations-heading .reservations-description,
+html[data-theme="light"] .manager-app .profile-role-line { color: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .staff-combined-wizard .wizard-section-title { color: var(--light-text); }

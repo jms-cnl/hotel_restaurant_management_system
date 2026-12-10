@@ -94,7 +94,8 @@ test("H92: Staff reservations grid and list views share one header and one tab b
     assert.equal(grid.headings.length, 1);
     assert.equal(grid.tablists.length, 1);
     const headerBefore = grid.headings[0].closest(".reservations-heading");
-    assert.ok(headerBefore?.querySelector(".eyebrow")?.textContent, "the header has an eyebrow");
+    assert.ok(headerBefore, "the header is the shared reservations heading");
+    assert.doesNotMatch(headerBefore?.textContent ?? "", /WORKSPACE/, "the header has no all-caps workspace eyebrow");
 
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Table view" })); });
     const list = chrome();

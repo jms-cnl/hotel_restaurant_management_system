@@ -22,7 +22,7 @@ test("Customer receives a visible support form with required bounded fields", ()
         { name: "message", label: "Message", required: true, maxLength: 5000 },
     ]);
     const markup = renderToStaticMarkup(createElement(CustomerSupportForm, { roleName: "Customer" }));
-    assert.match(markup, /Contact Support/);
+    assert.match(markup, /Contact support/);
     assert.match(markup, /id="support-subject"[^>]*required=""[^>]*maxLength="120"/);
     assert.match(markup, /id="support-message"[^>]*required=""[^>]*maxLength="5000"/);
 });

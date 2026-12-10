@@ -18,7 +18,12 @@ export function CustomerSupportForm({ roleName = "Customer" }: { roleName?: stri
         refresh();
     };
     return <section className="customer-support-page">
-        <header className="customer-support-heading"><p className="eyebrow">WE’RE HERE TO HELP</p><h1>Contact Support</h1><p>Send us a message and our team will follow up.</p></header>
+        <header className="customer-support-heading">
+            <h1>Contact support</h1>
+            <p>Your message goes to the Maison Valment admin team’s support inbox, together with your name and email.</p>
+            <p>An admin reads every message and marks it resolved once it has been handled.</p>
+            <p>If it is about a booking, include the reservation number shown in My reservations.</p>
+        </header>
         <form className="customer-support-form" onSubmit={submit} noValidate>
             <label htmlFor="support-subject">Subject</label>
             <input id="support-subject" name="subject" required maxLength={120} value={form.values.subject} aria-invalid={Boolean(form.errors.subject)} aria-describedby={form.errors.subject ? "support-subject-error" : undefined} onChange={event => change("subject", event.target.value)} />

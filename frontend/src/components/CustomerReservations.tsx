@@ -9,11 +9,12 @@ import { PaymentPill } from "./PaymentPill";
 import type { CombinedBooking, Reservation, RestaurantTable, Room } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { SuccessMessage } from "./SuccessMessage";
+import { BookingDateBlock, BookingDetails, formatBookingDate } from "./BookingDateBlock";
 
 const statusClass = (status: string) => status.toLowerCase().replaceAll(" ", "-");
 export function CombinedDiningTime({ startTime, endTime }: { startTime?: string | null; endTime?: string | null }) {
     const formattedEndTime = endTime ? formatReservationTime(endTime) : "";
-    return <div><span>DINING TIME</span><strong>{formatReservationTime(startTime)}{formattedEndTime && formattedEndTime !== "—" ? `–${formattedEndTime}` : ""}</strong></div>;
+    return <>{formatReservationTime(startTime)}{formattedEndTime && formattedEndTime !== "—" ? `–${formattedEndTime}` : ""}</>;
 }
 
 export function CustomerDiningTime({ startTime, endTime }: { startTime?: string | null; endTime?: string | null }) {
@@ -85,13 +86,12 @@ export function CustomerReservations() {
         if (category !== "COMBINED" || highlightedCombinedId === null) return;
         const target = document.getElementById(getCombinedBookingTargetId(highlightedCombinedId));
         if (!target) return;
-        target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        target.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "center" });
         const timeout = window.setTimeout(() => setHighlightedCombinedId(null), 2400);
         return () => window.clearTimeout(timeout);
     }, [category, highlightedCombinedId, visibleCombined]);
     const bookingCounts = countCustomerBookingStats(items, combinedItems);
-    const hotelCount = bookingCounts.hotelBookings;
-    const diningCount = bookingCounts.diningBookings;
     const upcomingCount = countUpcomingBookings(items, combinedItems, getTodayInManila());
 
     const cancelReservation = async (reservation: Reservation) => {
@@ -126,14 +126,14 @@ export function CustomerReservations() {
         } finally { setCancelling(""); }
     };
 
+    const upcomingSummary = countWhenAvailable(upcomingCount, Boolean(reservationsLoadError), Boolean(combinedError));
+    const totalSummary = countWhenAvailable(bookingCounts.totalBookings, Boolean(reservationsLoadError), Boolean(combinedError));
+    const summary = loading ? "Counting your bookings…"
+        : upcomingSummary === null || totalSummary === null ? "Booking counts are unavailable right now."
+            : `${upcomingSummary} upcoming, ${totalSummary} in total`;
+
     return <div className="customer-reservations">
-        <div className="reservations-heading"><div><h1>My Reservations</h1><p>Welcome back! Manage all your bookings here.</p></div><Link to="/combined-bookings" className="combined-stay-button">+ Plan a Combined Stay</Link></div>
-        <div className="reservation-stats">
-            <div className="stat-card"><span>Hotel Bookings</span><strong>{countWhenAvailable(hotelCount, loading, Boolean(reservationsLoadError)) ?? "—"}</strong></div>
-            <div className="stat-card"><span>Dining Reservations</span><strong>{countWhenAvailable(diningCount, loading, Boolean(reservationsLoadError)) ?? "—"}</strong></div>
-            <div className="stat-card"><span>Combined Stays</span><strong>{countWhenAvailable(bookingCounts.combinedBookings, loading, Boolean(combinedError)) ?? "—"}</strong></div>
-            <div className="stat-card"><span>Upcoming</span><strong className="upcoming-number">{countWhenAvailable(upcomingCount, loading, Boolean(reservationsLoadError), Boolean(combinedError)) ?? "—"}</strong></div>
-        </div>
+        <div className="reservations-heading"><div><h1>My reservations</h1><p className="reservations-summary">{summary}</p></div><Link to="/combined-bookings" className="combined-stay-button">Plan a combined stay</Link></div>
         {error && <div className="alert error customer-alert" role="alert">{error}</div>}
         {combinedError && <div className="alert error customer-alert" role="alert">Combined bookings unavailable: {combinedError}</div>}
         {venueErrors.rooms && <div className="alert error customer-alert" role="alert">{venueErrors.rooms}</div>}
@@ -141,9 +141,9 @@ export function CustomerReservations() {
         {message && <SuccessMessage className="customer-alert">{message}</SuccessMessage>}
         <div className="reservation-toolbar">
             <div className="reservation-tabs" role="group" aria-label="Filter reservation type">
-                {[ ["HOTEL", "Hotel"], ["RESTAURANT", "Dining"], ["COMBINED", "Combined"] ].map(([value, label]) => <button key={value} type="button" className={category === value ? "active" : ""} onClick={() => setCategory(value)}>{label}</button>)}
+                {[ ["HOTEL", "Hotel"], ["RESTAURANT", "Dining"], ["COMBINED", "Combined"] ].map(([value, label]) => <button key={value} type="button" className={category === value ? "active" : ""} aria-pressed={category === value} onClick={() => setCategory(value)}>{label}</button>)}
             </div>
-            <select aria-label="Filter by reservation status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All Statuses</option>{["Pending", "Confirmed", "Cancelled", "Rejected", "Completed"].map((value) => <option key={value} value={value}>{value}</option>)}</select>
+            <select aria-label="Filter by reservation status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option>{["Pending", "Confirmed", "Cancelled", "Rejected", "Completed"].map((value) => <option key={value} value={value}>{value}</option>)}</select>
         </div>
         {loading ? <div className="reservations-empty-state"><LoadingIndicator label="Loading your reservations…" /></div> : category === "COMBINED" ? visibleCombined.length ? <div className="reservation-list">
             {visibleCombined.map((booking) => {
@@ -153,25 +153,24 @@ export function CustomerReservations() {
                 const table = tables.find((item) => item.table_id === diningReservation?.table_id);
                 const hotelName = combinedVenueLabel(room?.hotel?.name, Boolean(venueErrors.rooms), "Hotel stay");
                 const diningName = combinedVenueLabel(table?.restaurant?.name, Boolean(venueErrors.tables), "Restaurant table");
-                const locations = [room?.hotel?.address, table?.restaurant?.address].filter(Boolean).join(" · ");
                 const pendingCancel = cancelling === `combined:${booking.combined_booking_id}`;
-                return <article id={getCombinedBookingTargetId(booking.combined_booking_id)} className={`reservation-card${highlightedCombinedId === booking.combined_booking_id ? " is-highlighted" : ""}`} key={booking.combined_booking_id}>
-                    <div className="reservation-image-placeholder hotel-visual" aria-hidden="true">Stay</div>
+                return <article id={getCombinedBookingTargetId(booking.combined_booking_id)} className={`reservation-card booking-row${highlightedCombinedId === booking.combined_booking_id ? " is-highlighted" : ""}`} key={booking.combined_booking_id}>
+                    <BookingDateBlock date={hotelReservation?.check_in_date ?? diningReservation?.reservation_date} />
                     <div className="reservation-details">
-                        <div className="reservation-card-heading"><div><p className="eyebrow">COMBINED STAY</p><h2>{hotelName} &amp; {diningName}</h2>{locations && <p>{locations}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(booking.status)}`}>{booking.status}</span><PaymentPill status={booking.payment_status} reference={booking.payment_reference} showReference /></div></div>
-                        <div className="reservation-meta">
-                            <div><span>CHECK-IN</span><strong>{hotelReservation?.check_in_date ?? "—"}</strong></div>
-                            <div><span>CHECK-OUT</span><strong>{hotelReservation?.check_out_date ?? "—"}</strong></div>
-                            <div><span>DINING DATE</span><strong>{diningReservation?.reservation_date ?? "—"}</strong></div>
-                            <CombinedDiningTime startTime={diningReservation?.start_time} endTime={diningReservation?.end_time} />
-                        </div>
+                        <div className="reservation-card-heading"><div><h2>{hotelName} and {diningName}</h2>{room?.hotel?.address && <p>{room.hotel.address}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(booking.status)}`}>{booking.status}</span><PaymentPill status={booking.payment_status} reference={booking.payment_reference} showReference /></div></div>
+                        <BookingDetails items={[
+                            ["Check-in", formatBookingDate(hotelReservation?.check_in_date)],
+                            ["Check-out", formatBookingDate(hotelReservation?.check_out_date)],
+                            ["Dining date", formatBookingDate(diningReservation?.reservation_date)],
+                            ["Time", <CombinedDiningTime startTime={diningReservation?.start_time} endTime={diningReservation?.end_time} />],
+                        ]} />
                         <div className="reservation-card-footer"><small>Combined booking #{booking.combined_booking_id}</small>{canCancelCombinedBooking(booking.status) && <button type="button" className="cancel-reservation-button" disabled={Boolean(cancelling)} onClick={() => void cancelCombinedBooking(booking)}>{pendingCancel ? "Cancelling…" : "Cancel"}</button>}</div>
                     </div>
                 </article>;
             })}
         </div> : collectionState(combinedError, visibleCombined.length) === "unavailable"
-            ? <div className="reservations-empty-state"><h2>Combined bookings unavailable</h2><p>Try again after checking your connection.</p></div>
-            : <div className="reservations-empty-state"><h2>No combined stays found</h2><p>Your combined booking requests will appear here.</p></div> : visibleReservations.length ? <div className="reservation-list">
+            ? <div className="reservations-empty-state"><h2>Combined bookings are unavailable</h2><p>Check your connection and reload the page.</p></div>
+            : <div className="reservations-empty-state"><h2>No combined stays yet</h2><p>Book a room and a table together and it will show up here.</p><div><Link to="/combined-bookings" className="combined-stay-button">Plan a combined stay</Link></div></div> : visibleReservations.length ? <div className="reservation-list">
             {visibleReservations.map((item) => {
                 const hotel = item.room?.hotel;
                 const restaurant = item.restaurant_table?.restaurant;
@@ -179,17 +178,24 @@ export function CustomerReservations() {
                 const title = isHotel ? hotel?.name || `Room ${item.room?.room_number ?? item.room_id ?? ""}` : restaurant?.name || `Table ${item.restaurant_table?.table_number ?? item.table_id ?? ""}`;
                 const location = isHotel ? hotel?.address : restaurant?.address;
                 const pendingCancel = cancelling === `reservation:${item.reservation_id}`;
-                return <article className="reservation-card" key={item.reservation_id}>
-                    <div className={`reservation-image-placeholder ${isHotel ? "hotel-visual" : "restaurant-visual"}`} aria-hidden="true">{isHotel ? "Stay" : "Dining"}</div>
+                const roomLabel = item.room ? `${item.room.room_type}, room ${item.room.room_number}` : item.room_id != null ? `Room ${item.room_id}` : "—";
+                const tableNumber = item.restaurant_table?.table_number ?? item.table_id;
+                return <article className="reservation-card booking-row" key={item.reservation_id}>
+                    <BookingDateBlock date={isHotel ? item.check_in_date : item.reservation_date} />
                     <div className="reservation-details">
-                    <div className="reservation-card-heading"><div><p className="eyebrow">{isHotel ? "HOTEL" : "DINING"}</p><h2>{title}</h2>{item.combined_booking_id != null && <CombinedBookingTag bookingId={item.combined_booking_id} onActivate={() => activateCombinedBookingTag(item.combined_booking_id!, () => { setCategory("COMBINED"); setStatus("all"); }, setHighlightedCombinedId)} />}{location && <p>{location}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span><PaymentPill status={item.payment_status} reference={item.payment_reference} showReference /></div></div>
-                        <div className="reservation-meta">
-                            {isHotel ? <><div><span>ROOM</span><strong>{item.room?.room_type ?? item.room_id ?? "—"}</strong></div><div><span>CHECK-IN</span><strong>{item.check_in_date ?? "—"}</strong></div><div><span>CHECK-OUT</span><strong>{item.check_out_date ?? "—"}</strong></div></> : <><div><span>TABLE</span><strong>{item.restaurant_table?.table_number ?? item.table_id ?? "—"}</strong></div><div><span>DATE</span><strong>{item.reservation_date ?? "—"}</strong></div><div><span>TIME</span><CustomerDiningTime startTime={item.start_time} endTime={item.end_time} /></div></>}
-                        </div>
+                        <div className="reservation-card-heading"><div><h2>{title}</h2>{item.combined_booking_id != null && <CombinedBookingTag bookingId={item.combined_booking_id} onActivate={() => activateCombinedBookingTag(item.combined_booking_id!, () => { setCategory("COMBINED"); setStatus("all"); }, setHighlightedCombinedId)} />}{location && <p>{location}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span><PaymentPill status={item.payment_status} reference={item.payment_reference} showReference /></div></div>
+                        <BookingDetails items={isHotel ? [
+                            ["Check-in", formatBookingDate(item.check_in_date)],
+                            ["Check-out", formatBookingDate(item.check_out_date)],
+                            ["Room", roomLabel],
+                        ] : [
+                            ["Table", tableNumber != null ? `Table ${tableNumber}` : "—"],
+                            ["Time", <CustomerDiningTime startTime={item.start_time} endTime={item.end_time} />],
+                        ]} />
                         <div className="reservation-card-footer"><small>Reservation #{item.reservation_id}</small>{canCancelReservation(item) && <button type="button" className="cancel-reservation-button" disabled={Boolean(cancelling)} onClick={() => void cancelReservation(item)}>{pendingCancel ? "Cancelling…" : "Cancel"}</button>}</div>
                     </div>
                 </article>;
             })}
-        </div> : <div className="reservations-empty-state"><h2>{error ? "Reservations unavailable" : "No reservations found"}</h2><p>{error ? "Try again after checking your connection." : "Your reservations will appear here after you book a room or table."}</p><div><Link to="/hotels" className="combined-stay-button">Explore hotels</Link> <Link to="/restaurants" className="combined-stay-button">Explore restaurants</Link></div></div>}
+        </div> : <div className="reservations-empty-state"><h2>{error ? "Reservations are unavailable" : "No reservations yet"}</h2><p>{error ? "Check your connection and reload the page." : "Book a room or a table and it will show up here."}</p><div><Link to="/hotels" className="combined-stay-button">Explore hotels</Link> <Link to="/restaurants" className="combined-stay-button">Explore restaurants</Link></div></div>}
     </div>;
 }

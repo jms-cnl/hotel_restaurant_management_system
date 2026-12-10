@@ -60,14 +60,14 @@ test("G7: the Profile page renders from ProfilePage for Staff and Customers", as
     stubFetch(() => []);
     render(withAuth(staff, createElement(profilePage.Profile), "/profile"));
     assert.ok(screen.getByRole("heading", { name: "Sam Staff" }));
-    assert.ok(screen.getByRole("heading", { name: "Profile Information" }));
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Profile sections" })).getByRole("button", { name: "Change Password" }));
-    assert.ok(screen.getByRole("heading", { level: 2, name: "Change Password" }));
+    assert.ok(screen.getByRole("heading", { name: "Profile information" }));
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Profile sections" })).getByRole("button", { name: "Change password" }));
+    assert.ok(screen.getByRole("heading", { level: 2, name: "Change password" }));
     cleanup();
 
     render(withAuth(customer, createElement(profilePage.Profile), "/profile"));
     assert.ok(screen.getByRole("heading", { name: "Casey Guest" }));
-    await waitFor(() => assert.ok(screen.getByRole("region", { name: "Booking statistics" })));
+    await waitFor(() => assert.ok(screen.getByText("0 upcoming, 0 completed, 0 in total")));
 });
 
 test("G7: only the tables kind supplies its own amenity link/unlink behaviour through the registry", async () => {
