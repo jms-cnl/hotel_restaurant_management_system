@@ -7,12 +7,13 @@
 ========================================= */
 
 .admin-app {
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-family-body);
   color: #f8f7f4;
   background: #0b1220;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
+.admin-app h1, .admin-app h2, .admin-app h3 { font-weight: var(--font-weight-bold); }
 
 .admin-app .combined-table-option { flex-direction: row; align-items: center; text-align: left; }
 .admin-app .combined-field-grid.dining-field-grid > label:first-child { grid-column: 1 / -1; }
@@ -61,9 +62,9 @@
 .admin-app .logo {
   position: relative;
   z-index: 1;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-display);
   font-size: 25px;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: -0.5px;
 }
 
@@ -87,7 +88,7 @@
 
 .admin-app .nav-links a {
   color: #c1c8d4;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   transition: color 0.2s ease;
 }
 
@@ -96,7 +97,7 @@
 .admin-app .login-button, .admin-app .signup-button {
   padding: 11px 18px;
   border-radius: 8px;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .admin-app .login-button {
@@ -127,14 +128,14 @@
   margin: 0 0 16px;
   color: #d6b982;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: 2.5px;
 }
 
 .admin-app .hero h1 {
   max-width: 800px;
   margin: 0 auto;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-display);
   font-size: clamp(42px, 6vw, 68px);
   line-height: 1.12;
   letter-spacing: -1.5px;
@@ -144,7 +145,7 @@
   max-width: 570px;
   margin: 22px auto 38px;
   color: #aab4c4;
-  font-size: 16px;
+  font-size: var(--font-size-base);
   line-height: 1.8;
 }
 
@@ -186,7 +187,7 @@
   outline: none;
   background: #0b1428;
   color: #f8f7f4;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
 }
 
 .admin-app .search-bar input::placeholder { color: #8995a9; }
@@ -203,7 +204,7 @@
   border-radius: 8px;
   background: #e4bd70;
   color: #172033;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   transition: background 0.2s ease;
 }
 
@@ -227,8 +228,8 @@
   gap: 6px;
   min-width: 0;
   color: #c1c8d4;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .admin-app .filter-bar select {
@@ -269,7 +270,7 @@
 
 .admin-app .section-heading h2 {
   margin: 0;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-display);
   font-size: clamp(27px, 4vw, 36px);
 }
 
@@ -296,8 +297,8 @@
   max-width: 520px;
   margin: 0 auto;
   color: #aab4c4;
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-relaxed);
 }
 
 /* =========================================
@@ -328,16 +329,16 @@
   display: inline-block;
   margin-bottom: 32px;
   color: #e4bd70;
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
 }
 
 .admin-app .auth-eyebrow {
   margin-bottom: 8px;
   color: #e4bd70;
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 2px;
 }
 
@@ -361,7 +362,7 @@
 .admin-app .auth-form label {
   margin-top: 8px;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .admin-app .auth-form input {
@@ -386,7 +387,7 @@
   margin: 8px 0;
   color: #b8c1d1;
   font-size: 0.85rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .admin-app .auth-button {
@@ -398,7 +399,7 @@
   background: #e4bd70;
   color: #172033;
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   transition: background 0.2s ease;
 }
@@ -414,7 +415,7 @@
 
 .admin-app .auth-switch a, .admin-app .auth-home-link {
   color: #e4bd70;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   text-decoration: none;
 }
 
@@ -452,7 +453,7 @@
   align-items: center;
   gap: 9px;
   color: #ffffff;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .admin-app .customer-logo-icon {
@@ -519,7 +520,7 @@
 .admin-app .reservations-heading h1 {
   margin-bottom: 9px;
   color: #f5eee4;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: clamp(1.8rem, 4vw, 2.4rem);
 }
 
@@ -535,7 +536,7 @@
   background: #d9ad48;
   color: #101827;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .admin-app .combined-stay-button:hover { background: #efca76; }
@@ -567,7 +568,7 @@
 
 .admin-app .stat-card strong {
   color: #e4bd70;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.6rem;
 }
 
@@ -606,7 +607,7 @@
 .admin-app .reservation-tabs button.active {
   background: #d9ad48;
   color: #101827;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .admin-app .admin-bookings-workspace > .reservation-tabs {
@@ -675,7 +676,7 @@
 .admin-app .reservation-card-heading h2 {
   margin-bottom: 5px;
   color: #f5eee4;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.15rem;
 }
 
@@ -735,7 +736,7 @@
   overflow-wrap: anywhere;
   color: #e2e8f0;
   font-size: 0.76rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .admin-app .reservation-card-footer {
@@ -747,7 +748,7 @@
 
 .admin-app .reservation-price {
   color: #e4bd70;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.2rem;
 }
 
@@ -757,7 +758,7 @@
   border-radius: 7px;
   background: transparent;
   color: #f08a91;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .admin-app .cancel-reservation-button:hover { background: #44282d; }
@@ -812,12 +813,12 @@
 
 .admin-app .sample-price {
   margin: 16px 0;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .admin-app .sample-price span {
   font-size: 0.85rem;
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 .admin-app .combined-cta {
@@ -939,7 +940,7 @@
 .admin-app .hotel-detail-heading h1, .admin-app .restaurant-detail-heading h1 {
   margin: 8px 0;
   color: #f8f7f4;
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-family-display);
   font-size: clamp(2rem, 4vw, 2.8rem);
 }
 
@@ -948,7 +949,7 @@
 
 .admin-app .hotel-detail-page .eyebrow, .admin-app .restaurant-detail-page .eyebrow {
   color: #e4bd70;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: 2px;
   font-size: 0.78rem;
 }
@@ -996,15 +997,15 @@
 
 .admin-app .hotel-detail-panel p, .admin-app .hotel-detail-panel li, .admin-app .hotel-detail-booking-card > p:not(.eyebrow), .admin-app .restaurant-detail-panel p, .admin-app .restaurant-detail-booking-card > p:not(.eyebrow) {
   color: #c1c8d4;
-  line-height: 1.7;
+  line-height: var(--line-height-relaxed);
 }
 
 .admin-app .hotel-detail-booking-card h2, .admin-app .restaurant-detail-booking-card h2 { margin: 10px 0; }
 
 .admin-app .hotel-detail-booking-card h2 span {
   color: #aab4c4;
-  font-size: 1rem;
-  font-weight: 400;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-regular);
 }
 
 .admin-app .hotel-detail-book-button, .admin-app .restaurant-detail-book-button {
@@ -1017,7 +1018,7 @@
   background: #e4bd70;
   color: #172033;
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   text-align: center;
   cursor: pointer;
 }
@@ -1028,7 +1029,7 @@
   flex: 0 0 auto;
   color: #f8f7f4;
   font-size: 1.2rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
 
@@ -1038,8 +1039,8 @@
   display: block;
   margin-top: 4px;
   color: #aab4c4;
-  font-size: 0.75rem;
-  font-weight: 400;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
 }
 
 .admin-app .hotel-detail-panel .option-row, .admin-app .restaurant-detail-panel .option-row {
@@ -1105,7 +1106,7 @@
 .admin-app .booking-modal h2 {
   margin: 0 30px 6px 0;
   color: #f8f7f4;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.55rem;
 }
 
@@ -1124,7 +1125,7 @@
   border: 0;
   background: transparent;
   color: #9aafc4;
-  font-size: 1.5rem;
+  font-size: var(--font-size-2xl);
   line-height: 1;
 }
 
@@ -1150,19 +1151,19 @@
 .admin-app .booking-room-preview h3 {
   margin: 0 0 5px;
   color: #f8f7f4;
-  font-size: 1rem;
+  font-size: var(--font-size-base);
 }
 
 .admin-app .booking-room-preview p {
   margin: 0 0 6px;
   color: #9aafc4;
   font-size: 0.78rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .admin-app .booking-room-preview strong {
   color: #e4bd70;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .admin-app .booking-form {
@@ -1177,7 +1178,7 @@
   flex-direction: column;
   gap: 7px;
   color: #9aafc4;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .admin-app .booking-form-row {
@@ -1214,7 +1215,7 @@
   border-radius: 7px;
   background: #d9ad48;
   color: #111827;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   transition: background 0.2s ease;
 }
 
@@ -1264,16 +1265,16 @@
 .admin-app .combined-wizard .eyebrow {
   color: #d9ad48;
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.12em;
 }
 
 .admin-app .combined-wizard-header h1 {
   margin: 10px 0;
   color: #f7f5ef;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: clamp(1.7rem, 4vw, 2.4rem);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .admin-app .combined-wizard-header > p:last-child {
@@ -1281,7 +1282,7 @@
   margin: 0 auto;
   color: #9aafc4;
   font-size: 0.8rem;
-  line-height: 1.7;
+  line-height: var(--line-height-relaxed);
 }
 
 .admin-app .combined-steps {
@@ -1323,7 +1324,7 @@
   border: 1px solid #39495a;
   border-radius: 50%;
   background: #172233;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .admin-app .combined-step small { font-size: 0.68rem; }
@@ -1395,7 +1396,7 @@
 .admin-app .combined-card-copy small {
   color: #9aafc4;
   font-size: 0.7rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .admin-app .combined-section-label { margin-top: 12px; }
@@ -1445,7 +1446,7 @@
 .admin-app .combined-room-copy small {
   color: #9aafc4;
   font-size: 0.7rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .admin-app .combined-room-price {
@@ -1460,7 +1461,7 @@
   margin-top: 4px;
   color: #9aafc4;
   font-size: 0.65rem;
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 .admin-app .combined-fields { margin-top: 18px; }
@@ -1518,7 +1519,7 @@
   border: 1px solid transparent;
   border-radius: 6px;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -1544,14 +1545,14 @@
   background: #46262d;
   color: #ffd8d8;
   font-size: 0.8rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .admin-app .combined-review-title {
   margin: 0 0 8px;
   color: #f7f5ef;
-  font-family: Georgia, serif;
-  font-weight: 500;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
 }
 
 .admin-app .combined-review-card {
@@ -1584,7 +1585,7 @@
 .admin-app .combined-review-card strong small {
   color: #9aafc4;
   font-size: 0.7rem;
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 .admin-app .combined-total {
@@ -1603,13 +1604,13 @@
 
 .admin-app .combined-total strong {
   color: #e5c46c;
-  font-size: 1.5rem;
+  font-size: var(--font-size-2xl);
 }
 
 .admin-app .combined-total small {
   color: #9aafc4;
   font-size: 0.7rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .admin-app .combined-result {
@@ -1621,13 +1622,13 @@
 .admin-app .combined-result > p:not(.eyebrow) {
   color: #b6c3d1;
   font-size: 0.85rem;
-  line-height: 1.7;
+  line-height: var(--line-height-relaxed);
 }
 
 .admin-app .combined-result > h1 {
   color: #f7f5ef;
-  font-family: Georgia, serif;
-  font-weight: 500;
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-medium);
 }
 
 .admin-app .combined-result .combined-primary-button { margin: 8px; }
@@ -1652,12 +1653,12 @@
 .admin-app .hotel-rooms-heading h2 {
   margin: 6px 0 0;
   color: inherit;
-  font-size: 1.5rem;
+  font-size: var(--font-size-2xl);
 }
 
 .admin-app .hotel-rooms-heading > span {
   color: #9aafc4;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .admin-app .hotel-room-list {
@@ -1689,14 +1690,14 @@
 .admin-app .hotel-room-info h3 {
   margin: 0 0 7px;
   color: #f7f5ef;
-  font-size: 1rem;
+  font-size: var(--font-size-base);
 }
 
 .admin-app .hotel-room-info > p {
   margin: 0 0 10px;
   color: #aab9c9;
   font-size: 0.76rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .admin-app .hotel-room-features {
@@ -1745,7 +1746,7 @@
 
 .admin-app .hotel-room-booking > strong {
   color: #e5c46c;
-  font-size: 1rem;
+  font-size: var(--font-size-base);
 }
 
 .admin-app .hotel-room-booking > strong small {
@@ -1753,7 +1754,7 @@
   margin-top: 3px;
   color: #aab9c9;
   font-size: 0.68rem;
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
 }
 
 .admin-app .hotel-room-booking button:disabled {
@@ -1868,12 +1869,12 @@
 
   .admin-app .search-bar input {
     padding: 10px 8px;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 
   .admin-app .search-bar button {
     padding: 11px 13px;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 
   .admin-app .filter-bar {
@@ -1890,7 +1891,7 @@
 
   .admin-app .combined-card-copy { padding: 9px; }
 
-  .admin-app .combined-card-copy strong { font-size: 0.75rem; }
+  .admin-app .combined-card-copy strong { font-size: var(--font-size-xs); }
   .admin-app .combined-card-copy small { font-size: 0.65rem; }
 
   .admin-app .combined-field-grid { grid-template-columns: 1fr; }
@@ -1939,7 +1940,7 @@
 
   .admin-app .login-button, .admin-app .signup-button {
     padding: 9px 11px;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 
   .admin-app .nav-links {
@@ -1947,7 +1948,7 @@
     gap: 14px;
   }
 
-  .admin-app .nav-links a { font-size: 12px; }
+  .admin-app .nav-links a { font-size: var(--font-size-xs); }
 
   .admin-app .hero { padding: 72px 5% 55px; }
 
@@ -2013,7 +2014,7 @@
 
   .admin-app .reservation-details { padding: 15px; }
 
-  .admin-app .reservation-card-heading h2 { font-size: 1rem; }
+  .admin-app .reservation-card-heading h2 { font-size: var(--font-size-base); }
 
   .admin-app .booking-overlay {
     align-items: flex-start;
@@ -2076,7 +2077,7 @@
   background: #111a28;
   color: #d9ad48;
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .admin-app .profile-overview-info {
@@ -2093,7 +2094,7 @@
 .admin-app .profile-name-line h1 {
   margin: 0;
   color: #f5f0e8;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: clamp(1.4rem, 3vw, 2rem);
 }
 
@@ -2143,7 +2144,7 @@
 
 .admin-app .profile-quick-stats strong {
   color: #d9ad48;
-  font-size: 1rem;
+  font-size: var(--font-size-base);
 }
 
 .admin-app .profile-quick-stats span {
@@ -2176,7 +2177,7 @@
 }
 
 .admin-app .profile-stat-card strong {
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.7rem;
 }
 
@@ -2217,7 +2218,7 @@
 .admin-app .profile-tabs button.active {
   background: #d9ad48;
   color: #101827;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .admin-app .profile-content-card {
@@ -2238,7 +2239,7 @@
 .admin-app .profile-section-heading h2 {
   margin: 0;
   color: #f5f0e8;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.25rem;
 }
 
@@ -2324,7 +2325,7 @@
   background: #d9ad48;
   color: #101827;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
@@ -2363,7 +2364,7 @@
   border-radius: 8px;
   background: #29394b;
   color: #d9ad48;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .admin-app .profile-activity-list article > div {
@@ -2380,7 +2381,7 @@
   margin: 0;
   color: #9aafc4;
   font-size: 0.76rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .admin-app .profile-activity-status {
@@ -2396,7 +2397,7 @@
   background: #202e40;
   color: #d9c58c;
   font-size: 0.82rem;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 @media (max-width: 700px) {
@@ -2640,7 +2641,7 @@
 .admin-app .staff-dashboard-stat strong {
   display: block;
   color: #65c69a;
-  font-size: 1.5rem;
+  font-size: var(--font-size-2xl);
 }
 
 .admin-app .staff-dashboard-stat strong.orange-stat {
@@ -2840,7 +2841,7 @@
   border-radius: 12px;
   background: #2a374a;
   color: #f8f7f4;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .admin-app .staff-manage-toolbar {
@@ -2918,7 +2919,7 @@
 .admin-app .staff-reservations-table td small {
   margin-top: 5px;
   color: #9cabbc;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .admin-app .staff-reservations-table td:last-child {
@@ -3010,7 +3011,7 @@
 
   .admin-app .staff-table-actions button {
     padding: 7px 8px;
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
   }
 }
 
@@ -3048,13 +3049,13 @@
 
 .admin-app .admin-page-heading h1 { 
   margin:0 0 10px; 
-  font-family:'Playfair Display',serif; 
+  font-family: var(--font-family-display);
   font-size:clamp(30px,4vw,42px); 
 }
 
 .admin-app .admin-page-heading .staff-manage-description { 
   color:#aab4c4; 
-  line-height:1.7; 
+  line-height: var(--line-height-relaxed);
   margin:0; 
 
 }
@@ -3089,7 +3090,7 @@
   display:block; 
   margin-top:12px; 
   color:#8995a9; 
-  line-height:1.5; 
+  line-height: var(--line-height-normal);
 }
 
 .admin-app .admin-panel { 
@@ -3098,7 +3099,7 @@
 
 .admin-app .admin-panel h2 { 
   margin:0 0 18px; 
-  font-family:'Playfair Display',serif; 
+  font-family: var(--font-family-display);
 }
 
 .admin-app .admin-tabs { 
@@ -3122,7 +3123,7 @@
   background:#e7c99a; 
   border-color:#e7c99a; 
   color:#111827; 
-  font-weight:700; 
+  font-weight: var(--font-weight-bold);
 }
 
 .admin-app .admin-toolbar { 
@@ -3160,7 +3161,7 @@
 .admin-app .admin-table th { 
   text-align:left; 
   color:#e7c99a; 
-  font-size:12px; 
+  font-size: var(--font-size-xs);
   letter-spacing:.5px; 
   text-transform:uppercase; 
   background:#17253d; 
@@ -3298,7 +3299,7 @@
 
 .admin-app .admin-inventory-summary span { 
   color:#aab4c4; 
-  font-size:12px; 
+  font-size: var(--font-size-xs);
 }
 
 .admin-app .admin-inventory-summary strong { 
@@ -3309,7 +3310,7 @@
 .admin-app .admin-inventory-summary strong small { 
   color:#8995a9; 
   font-size:13px; 
-  font-weight:400; 
+  font-weight: var(--font-weight-regular);
 }
 
 .admin-app .admin-inventory-grid { 
@@ -3416,7 +3417,7 @@
 
 .admin-app .admin-inventory-card-heading h2 { 
   color:#f8f7f4; 
-  font-family:'Playfair Display',serif; 
+  font-family: var(--font-family-display);
   font-size:19px; 
   line-height:1.3; 
   margin:0; 
@@ -3429,7 +3430,7 @@
   border-radius:999px; 
   padding:5px 9px; 
   font-size:11px; 
-  font-weight:700; 
+  font-weight: var(--font-weight-bold);
   white-space:nowrap; 
   border:1px solid transparent; 
 }
@@ -3477,7 +3478,7 @@
 .admin-app .admin-card-facts strong small { 
   color:#aab4c4; 
   font-size:11px; 
-  font-weight:400; 
+  font-weight: var(--font-weight-regular);
 }
 
 .admin-app .admin-amenities { 
@@ -3515,13 +3516,13 @@
 .admin-app .admin-table-location strong { 
   display:block; 
   color:#f8f7f4; 
-  font-size:14px; 
+  font-size: var(--font-size-sm);
 }
 
 .admin-app .admin-demo-disclaimer {
   margin:20px 0 0; 
   color:#8995a9; 
-  font-size:12px; 
+  font-size: var(--font-size-xs);
 }
 
 .admin-app .admin-stat-grid.staff-view {
@@ -3610,7 +3611,7 @@
 .admin-app .admin-crud-summary-card strong {
   color: #f5eee4;
   font-size: 1.8rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .admin-app .admin-crud-page .admin-crud-tabs {
@@ -3650,7 +3651,7 @@
 .admin-app .admin-crud-page .admin-crud-tabs button.active {
   background: #d9ad48;
   color: #101827;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .admin-app .admin-crud-page .admin-crud-tabs button span {
@@ -3701,7 +3702,7 @@
   border-radius: 7px;
   font: inherit;
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   transition:
     background 0.2s ease,
@@ -3833,7 +3834,7 @@
   background: #1a2940;
   color: #cbd5e1;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
 }
 
@@ -3933,7 +3934,7 @@
 .admin-app .support-inbox-list, .admin-app .support-inbox-detail { min-width: 0; padding: 20px; border: 1px solid #ffffff16; border-radius: 14px; background: #111b2b; }
 .admin-app .support-inbox-filter { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; color: #c1c8d4; font-size: .9rem; }
 .admin-app .support-inbox-filter select { min-width: 150px; padding: 9px 12px; border: 1px solid #394355; border-radius: 8px; color: #f8f7f4; background: #0b1220; }
-.admin-app .support-inbox-subject { display: block; max-width: 100%; padding: 0; border: 0; color: #f8f7f4; background: none; text-align: left; white-space: normal; overflow-wrap: anywhere; font-weight: 600; }
+.admin-app .support-inbox-subject { display: block; max-width: 100%; padding: 0; border: 0; color: #f8f7f4; background: none; text-align: left; white-space: normal; overflow-wrap: anywhere; font-weight: var(--font-weight-semibold); }
 .admin-app .support-inbox-subject:hover { color: #e7c99a; }
 .admin-app .support-inbox-list .admin-crud-table { width: 100%; min-width: 0; table-layout: fixed; }
 .admin-app .support-inbox-list .admin-crud-table th:nth-child(1), .admin-app .support-inbox-list .admin-crud-table td:nth-child(1) { width: 40%; }
@@ -3949,13 +3950,13 @@
 .admin-app .support-inbox-empty h2 { margin: 0 0 8px; color: #f8f7f4; font-size: 1.05rem; }
 .admin-app .support-inbox-empty p { margin: 0; }
 .admin-app .support-inbox-detail-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.admin-app .support-inbox-action { padding: 9px 14px; border: 1px solid #e7c99a; border-radius: 8px; color: #111827; background: #e7c99a; font-weight: 700; }
+.admin-app .support-inbox-action { padding: 9px 14px; border: 1px solid #e7c99a; border-radius: 8px; color: #111827; background: #e7c99a; font-weight: var(--font-weight-bold); }
 .admin-app .support-inbox-action:disabled { cursor: wait; opacity: .6; }
 .admin-app .support-inbox-detail h2 { margin: 22px 0 16px; overflow-wrap: anywhere; }
 .admin-app .support-inbox-detail dl { display: flex; flex-wrap: wrap; gap: 18px 30px; margin: 0; color: #c1c8d4; }
 .admin-app .support-inbox-detail dt { color: #8995a9; font-size: .78rem; }
 .admin-app .support-inbox-detail dd { margin: 3px 0 0; overflow-wrap: anywhere; }
-.admin-app .support-inbox-message { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid #ffffff16; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-app .support-inbox-message { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid #ffffff16; line-height: var(--line-height-relaxed); white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 900px) { .admin-app .support-inbox-layout { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .admin-app .support-inbox-list, .admin-app .support-inbox-detail { padding: 14px; } .admin-app .support-inbox-detail dl { display: grid; } }
 
@@ -4065,7 +4066,7 @@
 .admin-app .admin-crud-modal-head h2 {
   margin: 6px 0 0;
   color: #f5eee4;
-  font-family: Georgia, serif;
+  font-family: var(--font-family-display);
   font-size: 1.45rem;
 }
 
@@ -4095,7 +4096,7 @@
   min-width: 0;
   color: #cbd5e1;
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .admin-app .admin-crud-fields input,
@@ -4215,7 +4216,7 @@
   }
 
   .admin-app .admin-crud-summary-card strong {
-    font-size: 1.5rem;
+    font-size: var(--font-size-2xl);
   }
 
   .admin-app .admin-crud-panel {
@@ -4282,12 +4283,12 @@
 .admin-app .admin-crud-amenities-details h3 {
   margin: 0;
   color: #f5eee4;
-  font-size: 1rem;
+  font-size: var(--font-size-base);
 }
 
 .admin-app .admin-crud-amenities-heading > span {
   color: #aab7ca;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 .admin-app .admin-crud-amenities-form > p,
@@ -4338,7 +4339,7 @@
   gap: 8px;
   color: #cbd5e1;
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .admin-app .admin-crud-additional-field textarea {
