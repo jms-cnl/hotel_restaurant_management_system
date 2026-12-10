@@ -52,7 +52,7 @@ const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), 
     headers: { "Content-Type": "application/json", "Content-Range": "0-0/1" },
 });
 
-const withSuccessfulDatabase = async (action, { roomHotelId = 8, restaurantHotelId = 8, rpcError = null, reservationInsertError = null, customerId = "customer-1", targetRole = "Customer", targetMissing = false } = {}) => {
+const withSuccessfulDatabase = async (action, { roomHotelId = 8, restaurantHotelId = 8, rpcError = null, reservationInsertError = null, customerId = "customer-1", targetRole = "Customer", targetMissing = false, availabilityRows = [] } = {}) => {
     const originalFetch = globalThis.fetch;
     const calls = [];
     let nextReservationId = 100;
@@ -70,8 +70,8 @@ const withSuccessfulDatabase = async (action, { roomHotelId = 8, restaurantHotel
                     ? new Response(JSON.stringify({ user_id: customerId, role: { role_name: targetRole } }), { status: 200, headers: { "Content-Type": "application/vnd.pgrst.object+json" } })
                     : new Response(JSON.stringify({ code: "PGRST116", message: "No rows found" }), { status: 406, headers: { "Content-Type": "application/json" } });
             }
-            if (table === "room") return jsonResponse([{ hotel_id: roomHotelId }]);
-            if (table === "restaurant_table") return jsonResponse([{ restaurant_id: 9 }]);
+            if (table === "room") return url.searchParams.get("select") === "room_number" ? jsonResponse({ room_number: "101" }) : jsonResponse([{ hotel_id: roomHotelId }]);
+            if (table === "restaurant_table") return url.searchParams.get("select")?.includes("table_number") ? jsonResponse({ table_number: "4", restaurant: { name: "Pirate Cove" } }) : jsonResponse([{ restaurant_id: 9 }]);
             if (table === "restaurant") return jsonResponse([{ hotel_id: restaurantHotelId }]);
             return jsonResponse([]);
         }
@@ -90,6 +90,7 @@ const withSuccessfulDatabase = async (action, { roomHotelId = 8, restaurantHotel
         if (table === "notification") {
             return new Response(null, { status: 201 });
         }
+        if (table === "get_unavailable_resources") return jsonResponse(availabilityRows);
         if (table === "reservation" && method === "POST" && reservationInsertError) {
             return jsonResponse(reservationInsertError, reservationInsertError.httpStatus ?? 409);
         }
@@ -121,6 +122,19 @@ test("combined-booking RPC maps 23P01 to a safe 409", async () => {
         assert.equal(response.statusCode, 409);
         assert.deepEqual(response.body, { message: "This room or table is already booked for that time." });
     }, { rpcError: { code: "23P01", message: "constraint reservation_room_no_overlap violated", httpStatus: 409 } });
+});
+
+test("combined-booking 23P01 names the conflicting room or table when the availability RPC identifies it", async () => {
+    for (const [availabilityRows, message] of [
+        [[{ resource_type: "room", resource_id: 1 }], "Room 101 is already booked for those dates."],
+        [[{ resource_type: "table", resource_id: 2 }], "Table 4 at Pirate Cove is already booked for that time."],
+    ]) {
+        await withSuccessfulDatabase(async () => {
+            const response = await invoke(createCombinedBookingController, { user_id: "customer-1", reservations: [hotel(), restaurant()], mock_payment: { result: "success" } });
+            assert.equal(response.statusCode, 409);
+            assert.deepEqual(response.body, { message });
+        }, { rpcError: { code: "23P01", message: "exclusion conflict", httpStatus: 409 }, availabilityRows });
+    }
 });
 
 const invalidGenericPayloads = [

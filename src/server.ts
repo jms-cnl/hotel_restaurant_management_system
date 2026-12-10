@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import authRouter from "./routes/auth.routes.js";
+import availabilityRouter from "./routes/availability.routes.js";
 import combinedBookingRouter from "./routes/combined-booking.routes.js";
 import dashboardRouter from "./routes/dashboard.routes.js";
 import hotelRouter from "./routes/hotel.routes.js";
@@ -40,6 +41,7 @@ app.use("/api/staff-assignments", staffAssignmentRouter);
 app.use("/api/rooms", roomRouter);
 app.use("/api/tables", tableRouter);
 app.use("/api/reservations", reservationRouter);
+app.use("/api/availability", availabilityRouter);
 app.use("/api/combined-bookings", combinedBookingRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/media", mediaRouter);

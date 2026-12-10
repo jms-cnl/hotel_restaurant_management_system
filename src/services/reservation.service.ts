@@ -128,6 +128,84 @@ const assertDateAndTimeRules = (reservation: ReservationInput, checkFutureStart 
     if (checkFutureStart) assertReservationStartIsFuture(reservation.reservation_date, reservation.start_time);
 };
 
+export type AvailabilityDateFilters = {
+    check_in: string | null;
+    check_out: string | null;
+    reservation_date: string | null;
+    start_time: string | null;
+    end_time: string | null;
+};
+
+export const validateAvailabilityDateFilters = (query: Record<string, unknown>): AvailabilityDateFilters => {
+    const read = (field: keyof AvailabilityDateFilters) => {
+        const value = query[field];
+        if (value === undefined) return null;
+        if (typeof value !== "string") throw new ReservationError(`${field} must be a single value`);
+        return value;
+    };
+    const filters = {
+        check_in: read("check_in"),
+        check_out: read("check_out"),
+        reservation_date: read("reservation_date"),
+        start_time: read("start_time"),
+        end_time: read("end_time")
+    };
+    const hasRoomInputs = filters.check_in !== null || filters.check_out !== null;
+    const hasDiningInputs = filters.reservation_date !== null || filters.start_time !== null || filters.end_time !== null;
+    if (!hasRoomInputs && !hasDiningInputs) throw new ReservationError("Provide hotel dates or dining date and times");
+
+    if (hasRoomInputs) {
+        assertDateAndTimeRules({
+            user_id: "", reservation_type: "HOTEL", room_id: 1,
+            check_in_date: filters.check_in,
+            check_out_date: filters.check_out
+        });
+    }
+    if (hasDiningInputs) {
+        assertDateAndTimeRules({ user_id: "", reservation_type: "RESTAURANT", table_id: 1,
+            reservation_date: filters.reservation_date, start_time: filters.start_time, end_time: filters.end_time });
+    }
+    if (hasRoomInputs && hasDiningInputs && filters.reservation_date! >= filters.check_in! && filters.reservation_date! <= filters.check_out!) {
+        return filters;
+    }
+    if (hasRoomInputs && hasDiningInputs) throw new ReservationError("Dining date must be within the hotel stay");
+    return filters;
+};
+
+export const findNamedAvailabilityConflict = async (reservations: Array<Pick<ReservationInput,
+    "reservation_type" | "room_id" | "table_id" | "check_in_date" | "check_out_date" | "reservation_date" | "start_time" | "end_time">>) => {
+    const hotel = reservations.find((reservation) => reservation.reservation_type.toUpperCase() === "HOTEL" && reservation.room_id != null);
+    const dining = reservations.find((reservation) => reservation.reservation_type.toUpperCase() === "RESTAURANT" && reservation.table_id != null);
+    try {
+        const { data, error } = await supabase.rpc("get_unavailable_resources", {
+            p_check_in: hotel?.check_in_date ?? null,
+            p_check_out: hotel?.check_out_date ?? null,
+            p_reservation_date: dining?.reservation_date ?? null,
+            p_start_time: dining?.start_time ?? null,
+            p_end_time: dining?.end_time ?? null
+        });
+        if (error || !Array.isArray(data)) return null;
+        for (const unavailable of data as Array<{ resource_type?: string; resource_id?: number | string }>) {
+            const id = Number(unavailable.resource_id);
+            if (unavailable.resource_type === "room" && hotel && id === Number(hotel.room_id)) {
+                const { data: room, error: roomError } = await supabase.from("room").select("room_number").eq("room_id", id).maybeSingle();
+                if (!roomError && room?.room_number) return `Room ${room.room_number} is already booked for those dates.`;
+            }
+            if (unavailable.resource_type === "table" && dining && id === Number(dining.table_id)) {
+                const { data: table, error: tableError } = await supabase.from("restaurant_table")
+                    .select("table_number, restaurant:restaurant(name)").eq("table_id", id).maybeSingle();
+                const restaurant = Array.isArray(table?.restaurant) ? table.restaurant[0] : table?.restaurant;
+                if (!tableError && table?.table_number && restaurant?.name) {
+                    return `Table ${table.table_number} at ${restaurant.name} is already booked for that time.`;
+                }
+            }
+        }
+    } catch {
+        return null;
+    }
+    return null;
+};
+
 const assertAvailability = async (reservation: ReservationInput, excludeId?: number) => {
     const type = reservation.reservation_type.toUpperCase();
     const resourceColumn = type === "HOTEL" ? "room_id" : "table_id";
@@ -145,7 +223,10 @@ const assertAvailability = async (reservation: ReservationInput, excludeId?: num
         ? Boolean(reservation.check_in_date && reservation.check_out_date && existing.check_in_date && existing.check_out_date && reservation.check_in_date < existing.check_out_date && reservation.check_out_date > existing.check_in_date)
         : Boolean(reservation.reservation_date === existing.reservation_date && reservation.start_time && reservation.end_time && existing.start_time && existing.end_time && timeValue(reservation.start_time) < timeValue(existing.end_time) && timeValue(reservation.end_time) > timeValue(existing.start_time)));
 
-    if (conflict) throw new ReservationError("The requested room or table is not available", 409);
+    if (conflict) {
+        const namedConflict = await findNamedAvailabilityConflict([reservation]);
+        throw new ReservationError(namedConflict ?? "The requested room or table is not available", 409);
+    }
 };
 
 export const validateReservation = async (reservation: ReservationInput, excludeId?: number, allowExistingStatus = false, checkFutureStart = true) => {
@@ -228,7 +309,8 @@ export const createReservation = async (reservation: ReservationInput, changedBy
     requireCustomerMockPayment(reservation.mock_payment, actorRole);
     const { data, error } = await supabase.from("reservation").insert(normalized).select().single();
     if (error?.code === "23P01") {
-        throw new ReservationError("This room or table is already booked for that time.", 409);
+        const namedConflict = await findNamedAvailabilityConflict([normalized]);
+        throw new ReservationError(namedConflict ?? "This room or table is already booked for that time.", 409);
     }
     if (error) throw error;
 
