@@ -7,6 +7,7 @@ import { applyTheme, readStoredTheme } from "./theme";
 import "./styles.css";
 import "./customer-theme.css";
 import "./light-shared.css";
+import "./light-customer.css";
 
 applyTheme(readStoredTheme());
 
