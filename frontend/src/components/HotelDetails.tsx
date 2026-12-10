@@ -4,14 +4,16 @@ import { apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
 import { loginRequiredTarget } from "../appAccess";
 import { useDirtyForm } from "../dirtyForm";
-import { buildHotelReservationPayload, getAddressCity, isVenueBookable, mergeRoomMedia, refreshRoomMediaOnce } from "../customerData";
+import { buildHotelReservationPayload, isVenueBookable, mergeRoomMedia, refreshRoomMediaOnce } from "../customerData";
 import { getBookingDateTimeBounds, getCheckOutMin, validateHotelBookingDates } from "../reservationStats";
 import { getRoomRequestedForBooking } from "../customerReservationNavigation";
 import { createAvailabilityChecker, emptyAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { MockPaymentStep } from "./MockPaymentStep";
 import { BookingResourceOptions } from "./BookingResourceOptions";
 import { loadRoomAmenities, RoomAmenityChips, type RoomAmenity } from "./RoomAmenityChips";
-import { HotelRoomList } from "./HotelRoomList";
+import { HotelRoomList, roomCountLabel } from "./HotelRoomList";
+import { HotelRestaurantCard, restaurantCountLabel } from "./HotelRestaurantCard";
+import { SectionHeading } from "./SectionHeading";
 import { emptyMockPayment, mockPaymentPayload, roomBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
@@ -20,11 +22,6 @@ import { useLightbox } from "./ImageLightbox";
 
 type Amenity = RoomAmenity;
 const primaryMedia = (items: Media[]) => items.find((item) => item.is_primary) ?? items[0];
-
-export function AvailableRoomsLabel({ rooms }: { rooms: Room[] }) {
-    const availableRoomCount = rooms.filter((room) => room.status.toLowerCase() === "available").length;
-    return <span>{availableRoomCount} {availableRoomCount === 1 ? "room" : "rooms"} available</span>;
-}
 
 export function HotelDetails() {
     const { hotelId } = useParams();
@@ -220,7 +217,6 @@ export function HotelDetails() {
 
     const sideImages = gallery.filter((item) => item.media_id !== mainImage?.media_id).slice(0, 2);
     const venueBookable = isVenueBookable(hotel.status);
-    const hotelCity = getAddressCity(hotel.address);
     const bookingBounds = getBookingDateTimeBounds();
     return <div className="hotel-detail-page">
         <Link to="/home" className="hotel-back-link">← Back to Home</Link>
@@ -229,20 +225,19 @@ export function HotelDetails() {
             {mainImage ? <img className="hotel-detail-main-image" src={mainImage.url} alt={hotel.name} onError={() => void refreshExpiredMedia()} {...hotelLightbox.triggerProps(0)} /> : <div className="customer-detail-placeholder hotel-visual" role="img" aria-label="Hotel image not available"><span>H</span></div>}
             <div className="hotel-detail-side-images">{sideImages.map((item) => <img key={item.media_id} src={item.url} alt={`${hotel.name} gallery`} onError={() => void refreshExpiredMedia()} {...hotelLightbox.triggerProps(gallery.indexOf(item))} />)}{Array.from({ length: 2 - sideImages.length }, (_, index) => <div className="customer-detail-placeholder hotel-visual" aria-hidden="true" key={`empty-${index}`} />)}</div>
         </div>
-        <div className="hotel-detail-heading"><div><p className="eyebrow">HOTEL{hotelCity ? ` · ${hotelCity}` : ""}</p><h1>{hotel.name}</h1><p>📍 {hotel.address}</p>{hotel.contact_number && <p>{hotel.contact_number}{hotel.email ? ` · ${hotel.email}` : ""}</p>}</div></div>
+        <div className="hotel-detail-heading"><div><h1>{hotel.name}</h1><p>📍 {hotel.address}</p>{hotel.contact_number && <p>{hotel.contact_number}{hotel.email ? ` · ${hotel.email}` : ""}</p>}</div></div>
         {paymentSuccess && <SuccessMessage className="customer-alert">Payment successful (mock). Booking pending approval.</SuccessMessage>}
         {hotel.description && <p className="hotel-detail-description">{hotel.description}</p>}
         {amenitiesError ? <div className="customer-form-note" role="status">Hotel amenities are unavailable.</div> : amenities.length > 0 && <div className="hotel-detail-tags" aria-label="Hotel amenities">{amenities.map((amenity) => <span key={amenity.amenity_id}>{amenity.name}</span>)}</div>}
-        <section className="hotel-rooms-section">
-            <div className="hotel-rooms-heading"><div><p className="eyebrow">FIND YOUR PERFECT STAY</p><h2>Available Rooms</h2></div><AvailableRoomsLabel rooms={rooms} /></div>
-            {rooms.length ? <HotelRoomList rooms={rooms} amenities={roomAmenities} bookLabel="Book Room" bookingOpen={venueBookable} onBook={openBooking}
-                renderImage={(room) => { const roomImage = primaryMedia(roomMedia[room.room_id] ?? []); return roomImage ? <img className="hotel-room-image" src={roomImage.url} alt={room.room_type} onError={() => void refreshExpiredRoomMedia(room.room_id)} /> : <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>; }} /> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
+        <section className="hotel-rooms-section" aria-labelledby="hotel-rooms-title">
+            <SectionHeading id="hotel-rooms-title" title="Stay" count={roomCountLabel(rooms)} />
+            {rooms.length ? <HotelRoomList rooms={rooms} amenities={roomAmenities} bookingOpen={venueBookable} onBook={openBooking}
+                photos={(room) => { const items = roomMedia[room.room_id] ?? []; const primary = primaryMedia(items); return primary ? [primary, ...items.filter((item) => item !== primary)].map((item) => item.url) : []; }}
+                onPhotoError={(room) => void refreshExpiredRoomMedia(room.room_id)} /> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
         </section>
         <section className="hotel-restaurants-section" aria-labelledby="hotel-restaurants-title">
-            <div className="hotel-rooms-heading"><div><p className="eyebrow">DINING AT MAISON VALMENT</p><h2 id="hotel-restaurants-title">Restaurants</h2></div><span>{restaurants.length} {restaurants.length === 1 ? "restaurant" : "restaurants"}</span></div>
-            {restaurantsError ? <div className="customer-form-note" role="status">Restaurant information is unavailable.</div> : restaurants.length ? <div className="hotel-restaurant-grid">{restaurants.map((restaurant) => <article className="hotel-restaurant-card" key={restaurant.restaurant_id}>
-                <p className="eyebrow">RESTAURANT · {restaurant.status}</p><h3>{restaurant.name}</h3><p>{restaurant.description || "Explore the menu and reserve a table."}</p><small>{restaurant.address}</small><Link to={`/restaurants/${restaurant.restaurant_id}`}>View restaurant details</Link>
-            </article>)}</div> : <div className="customer-empty-state">No restaurants are listed for Maison Valment.</div>}
+            <SectionHeading id="hotel-restaurants-title" title="Dine" count={restaurantCountLabel(restaurants)} />
+            {restaurantsError ? <div className="customer-form-note" role="status">Restaurant information is unavailable.</div> : restaurants.length ? <div className="dine-grid">{restaurants.map((restaurant) => <HotelRestaurantCard key={restaurant.restaurant_id} restaurant={restaurant} />)}</div> :<div className="customer-empty-state">No restaurants are listed for Maison Valment.</div>}
         </section>
         {!venueBookable && <div className="customer-form-note">This hotel is not active and cannot accept reservation requests.</div>}
         {bookingOpen && <div className="booking-overlay" role="presentation" onClick={closeBooking}>

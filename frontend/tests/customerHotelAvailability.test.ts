@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import path from "node:path";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import test from "node:test";
 import { createServer } from "vite";
 
@@ -12,7 +10,7 @@ const vite = await createServer({
     server: { middlewareMode: true, hmr: false },
     appType: "custom",
 });
-const hotelDetails = await vite.ssrLoadModule("/src/components/HotelDetails.tsx");
+const { roomCountLabel } = await vite.ssrLoadModule("/src/components/HotelRoomList.tsx");
 test.after(async () => { await vite.close(); });
 
 const room = (room_id: number, room_number: string, room_type: string, status: string) => ({
@@ -26,7 +24,7 @@ const room = (room_id: number, room_number: string, room_type: string, status: s
     status,
 });
 
-test("hotel details render the count of Available rooms, not room types or unavailable rooms", () => {
+test("hotel rooms are counted as rooms and room types, including rooms that are not available", () => {
     const rooms = [
         room(9, "101", "Standard", "Available"),
         room(10, "102", "Standard", "Available"),
@@ -37,9 +35,8 @@ test("hotel details render the count of Available rooms, not room types or unava
         room(15, "302", "Suite", "Reserved"),
         room(16, "303", "Suite", "Maintenance"),
     ];
-    const renderLabel = (roomRows: typeof rooms) => renderToStaticMarkup(createElement(hotelDetails.AvailableRoomsLabel, { rooms: roomRows }));
 
-    assert.equal(renderLabel(rooms), "<span>6 rooms available</span>");
-    assert.equal(renderLabel([room(17, "304", "Suite", "Available")]), "<span>1 room available</span>");
-    assert.equal(renderLabel([]), "<span>0 rooms available</span>");
+    assert.equal(roomCountLabel(rooms), "8 rooms in 3 types");
+    assert.equal(roomCountLabel([room(17, "304", "Suite", "Available")]), "1 room in 1 type");
+    assert.equal(roomCountLabel([]), "0 rooms in 0 types");
 });
