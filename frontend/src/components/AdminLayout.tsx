@@ -4,6 +4,7 @@ import { useAuth } from "../auth";
 import { adminTabs } from "../adminTabs";
 import { ThemeToggle } from "./ThemeToggle";
 import "../admin-theme.css";
+import "../light-admin.css";
 
 const role = (user: ReturnType<typeof useAuth>["user"]) => user?.role?.role_name ?? "Staff";
 const userName = (user: ReturnType<typeof useAuth>["user"]) =>
