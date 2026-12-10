@@ -12,7 +12,7 @@ test("customer home presents one hotel and removes the multi-hotel directory and
     assert.match(home, /hotel-detail-heading/);
     assert.match(home, /hotel\.name/);
     assert.match(home, /className="hotel-rooms-section"/);
-    assert.match(home, /className="hotel-room-card"/);
+    assert.match(home, /<HotelRoomList /);
     assert.match(home, /className="hotel-restaurants-section"/);
     assert.match(home, /className="hotel-restaurant-card"/);
     assert.doesNotMatch(home, /className="sample-card customer-resource-card"/);
