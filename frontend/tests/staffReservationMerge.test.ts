@@ -10,6 +10,7 @@ const vite = await createServer({ configFile: false, root: path.resolve(import.m
 const app = await vite.ssrLoadModule("/src/App.tsx");
 const auth = await vite.ssrLoadModule("/src/auth.tsx");
 const { StaffReservationActions } = await vite.ssrLoadModule("/src/components/StaffReservationActions.tsx");
+const { CombinedStaffReservationActions } = await vite.ssrLoadModule("/src/components/StaffReservationActions.tsx");
 test.after(async () => { await vite.close(); });
 
 const staffContext = { user: { user_id: 8, first_name: "Sam", last_name: "Staff", role: { role_name: "Staff" } }, loading: false, error: "", sessionWarning: false, login: async () => {}, register: async () => true, logout: async () => {}, updateProfile: async () => {} };
@@ -79,4 +80,13 @@ test("Staff reservation card retains its status dropdown and Cancel action", () 
     }));
     assert.match(markup, /Status for reservation 31/);
     assert.match(markup, /Cancel/);
+});
+
+test("combined Staff cards render view-only note without controls and keep controls when manageable", () => {
+    const viewOnly = renderToStaticMarkup(createElement(CombinedStaffReservationActions, { item: { combined_booking_id: 50, status: "Pending", can_manage: false }, onStatusChange: () => {}, onCancel: () => {} }));
+    assert.match(viewOnly, /Dining at another restaurant — view only/);
+    assert.doesNotMatch(viewOnly, /<select|>Cancel</);
+    const manageable = renderToStaticMarkup(createElement(CombinedStaffReservationActions, { item: { combined_booking_id: 51, status: "Pending", can_manage: true }, onStatusChange: () => {}, onCancel: () => {} }));
+    assert.match(manageable, /Status for combined booking 51/);
+    assert.match(manageable, />Cancel</);
 });

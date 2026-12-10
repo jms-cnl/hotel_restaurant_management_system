@@ -205,12 +205,12 @@ test("Staff reservation list keeps all hotels and filters restaurant reservation
     }
 });
 
-test("combined booking list scopes Staff to assigned restaurants while preserving Admin and Customer visibility", async () => {
+test("combined booking list includes Hotel children for Staff and marks dining management scope", async () => {
     const customerId = request("Customer").auth.user.id;
     const bookings = [
-        { combined_booking_id: 50, user_id: customerId, reservation: [{ reservation_type: "RESTAURANT", restaurant_table: { restaurant_id: 2 } }] },
-        { combined_booking_id: 51, user_id: "customer-2", reservation: [{ reservation_type: "RESTAURANT", restaurant_table: { restaurant_id: 3 } }] },
-        { combined_booking_id: 52, user_id: customerId, reservation: [{ reservation_type: "RESTAURANT", restaurant_table: { restaurant_id: 3 } }] },
+        { combined_booking_id: 50, user_id: customerId, reservation: [{ reservation_type: "HOTEL" }, { reservation_type: "RESTAURANT", restaurant_table: { restaurant_id: 2 } }] },
+        { combined_booking_id: 51, user_id: "customer-2", reservation: [{ reservation_type: "HOTEL" }, { reservation_type: "RESTAURANT", restaurant_table: { restaurant_id: 6 } }] },
+        { combined_booking_id: 52, user_id: customerId, reservation: [{ reservation_type: "RESTAURANT", restaurant_table: { restaurant_id: 6 } }] },
     ];
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async (input) => {
@@ -232,9 +232,13 @@ test("combined booking list scopes Staff to assigned restaurants while preservin
             results[roleName] = await invokeController(combinedBookingController.getCombinedBookingsController, req);
         }
 
-        assert.deepEqual(results.Staff.body.map((booking) => booking.combined_booking_id), [50]);
-        assert.deepEqual(results.Admin.body.map((booking) => booking.combined_booking_id), [50, 51, 52]);
-        assert.deepEqual(results.Customer.body.map((booking) => booking.combined_booking_id), [50, 52]);
+        assert.deepEqual(results.Staff.body.map(({ combined_booking_id, can_manage }) => [combined_booking_id, can_manage]), [[50, true], [51, false]]);
+        assert.deepEqual(results.Admin.body, bookings);
+        assert.deepEqual(results.Customer.body, [bookings[0], bookings[2]]);
+
+        globalThis.fetch = async (input) => new URL(String(input)).pathname.endsWith("staff_restaurant_assignment") ? jsonResponse([]) : jsonResponse(bookings);
+        const noAssignments = await invokeController(combinedBookingController.getCombinedBookingsController, request("Staff"));
+        assert.deepEqual(noAssignments.body.map(({ combined_booking_id, can_manage }) => [combined_booking_id, can_manage]), [[50, false], [51, false]]);
     } finally { globalThis.fetch = originalFetch; }
 });
 
