@@ -61,7 +61,7 @@ test("Staff cannot upload any entity media", async () => {
     const route = findRoute(mediaRouter, "/:entityType/:entityId", "post");
     assert.ok(route);
     for (const entityType of ["hotel", "restaurant", "room", "table"]) {
-        const result = await invoke(route.stack[0].handle, request("Staff", { entityType, entityId: "5" }));
+        const result = await invoke(route.stack[1].handle, request("Staff", { entityType, entityId: "5" }));
         assert.equal(result.statusCode, 403);
         assert.equal(result.nextCalled, false);
     }

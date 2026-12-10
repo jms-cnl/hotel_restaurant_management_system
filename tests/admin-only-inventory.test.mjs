@@ -28,8 +28,8 @@ const adminOnly = [
     ["table POST", tableRouter, "/", "post", 1], ["table PUT", tableRouter, "/:id", "put", 1], ["table DELETE", tableRouter, "/:id", "delete", 1],
     ["restaurant PUT", restaurantRouter, "/:id", "put", 1],
     ["restaurant amenity POST", restaurantRouter, "/:restaurantId/amenities", "post", 1], ["restaurant amenity DELETE", restaurantRouter, "/:restaurantId/amenities/:amenityId", "delete", 1],
-    ["media POST", mediaRouter, "/:entityType/:entityId", "post", 0], ["media PUT file", mediaRouter, "/:id/file", "put", 0],
-    ["media primary PATCH", mediaRouter, "/:id/primary", "patch", 0], ["media order PATCH", mediaRouter, "/:id/order", "patch", 0], ["media DELETE", mediaRouter, "/:id", "delete", 0],
+    ["media POST", mediaRouter, "/:entityType/:entityId", "post", 1], ["media PUT file", mediaRouter, "/:id/file", "put", 1],
+    ["media primary PATCH", mediaRouter, "/:id/primary", "patch", 1], ["media order PATCH", mediaRouter, "/:id/order", "patch", 1], ["media DELETE", mediaRouter, "/:id", "delete", 1],
 ];
 
 for (const [label, router, path, method, guardIndex] of adminOnly) {
