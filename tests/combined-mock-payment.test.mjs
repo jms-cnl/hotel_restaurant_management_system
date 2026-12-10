@@ -37,6 +37,7 @@ const withDatabase = async (action, { roleName = "Customer", targetUserId = "cus
         const method = (init.method ?? "GET").toUpperCase();
         const body = init.body ? JSON.parse(String(init.body)) : undefined;
         calls.push({ table, method, url, body });
+        if (table === "reservation" && method === "GET" && url.searchParams.get("select") === "reservation_id,reservation_type") return jsonResponse([{ reservation_id: 1, reservation_type: "HOTEL" }]);
         if (table === "reservation" && method === "GET") return jsonResponse([]);
         if (table === "room" && method === "GET") return jsonResponse([{ hotel_id: 8 }]);
         if (table === "restaurant_table" && method === "GET") return jsonResponse([{ restaurant_id: 9 }]);

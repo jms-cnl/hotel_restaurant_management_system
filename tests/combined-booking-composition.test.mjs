@@ -231,9 +231,31 @@ test("generic combined booking accepts exactly one HOTEL and one RESTAURANT rese
             && ["POST", "PATCH", "DELETE"].includes(call.method));
         assert.deepEqual(directWritesToRpcTables, []);
         assert.match(rpcCalls[0].headers.get("authorization") ?? "", /^Bearer request-token$/);
-        assert.deepEqual(calls.filter((call) => call.table === "notification" && call.method === "POST").length, 2);
         const notificationCalls = calls.filter((call) => call.table === "notification" && call.method === "POST");
+        assert.equal(notificationCalls.length, 1);
+        assert.deepEqual(notificationCalls[0].body, {
+            user_id: "customer-1",
+            reservation_id: 101,
+            title: "Combined booking created",
+            message: "Your combined booking #77 (room + table) has been created and is pending confirmation.",
+            type: "RESERVATION_CREATED",
+            is_read: false,
+        });
         assert.ok(notificationCalls.every((call) => calls.indexOf(call) > calls.indexOf(rpcCalls[0])));
+    });
+});
+
+test("Staff guest combined booking sends one notification to the Customer owner", async () => {
+    await withSuccessfulDatabase(async (calls) => {
+        const response = await invoke(createCombinedBookingController, {
+            user_id: "customer-1", reservations: [hotel(), restaurant()], mock_payment: { result: "success" },
+        }, {}, "Staff", "staff-1");
+        assert.equal(response.statusCode, 201);
+        const notifications = calls.filter((call) => call.table === "notification" && call.method === "POST");
+        assert.equal(notifications.length, 1);
+        assert.equal(notifications[0].body.user_id, "customer-1");
+        assert.equal(notifications[0].body.reservation_id, 100);
+        assert.equal(notifications[0].body.title, "Combined booking created");
     });
 });
 

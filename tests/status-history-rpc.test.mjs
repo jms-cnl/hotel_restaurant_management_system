@@ -51,6 +51,7 @@ test("combined status and child history writes use one RPC and preserve parent r
     const originalFetch = globalThis.fetch;
     const calls = [];
     const parent = { combined_booking_id: 50, status: "Cancelled", user_id: "owner-1" };
+    let currentStatus = "Cancelled";
     globalThis.fetch = async (input, init = {}) => {
         const url = new URL(String(input));
         const method = String(init.method ?? "GET").toUpperCase();
@@ -58,27 +59,50 @@ test("combined status and child history writes use one RPC and preserve parent r
         calls.push({ url, method, body });
         if (url.pathname.endsWith("/rpc/change_combined_booking_status_with_history")) {
             return jsonResponse({
-                combined_booking: parent,
+                combined_booking: { ...parent, status: currentStatus },
                 reservations: [{ reservation_id: 61, user_id: "owner-1" }, { reservation_id: 62, user_id: "owner-2" }],
             });
         }
+        if (url.pathname === "/rest/v1/combined_booking" && method === "GET") {
+            return new Response(JSON.stringify({ status: "Confirmed", reservation: [
+                { reservation_id: 61, reservation_type: "HOTEL", check_out_date: "2026-12-01" },
+                { reservation_id: 62, reservation_type: "RESTAURANT", reservation_date: "2026-12-01", end_time: "18:00:00" },
+            ] }), { status: 200, headers: { "Content-Type": "application/vnd.pgrst.object+json" } });
+        }
+        if (url.pathname === "/rest/v1/reservation" && method === "GET") return jsonResponse([
+            { reservation_id: 61, reservation_type: "HOTEL", room_id: 4, user_id: "owner-1" },
+            { reservation_id: 62, reservation_type: "RESTAURANT", table_id: 9, user_id: "owner-2" },
+        ]);
         if (url.pathname === "/rest/v1/notification" && method === "POST") return new Response(null, { status: 201 });
         throw new Error(`Unexpected ${method} ${url.pathname}`);
     };
     try {
-        const result = await changeCombinedBookingStatus(50, { status: "Cancelled", remarks: "requested" }, "staff-1");
-        assert.deepEqual(result, parent);
-        const rpcCalls = calls.filter((call) => call.url.pathname.endsWith("/rpc/change_combined_booking_status_with_history"));
-        assert.equal(rpcCalls.length, 1);
-        assert.deepEqual(rpcCalls[0].body, {
-            p_combined_booking_id: 50,
-            p_status: "Cancelled",
-            p_remarks: "requested",
-            p_changed_by: "staff-1",
-        });
-        assert.equal(calls.some((call) => ["/rest/v1/combined_booking", "/rest/v1/reservation", "/rest/v1/reservation_status_history"].includes(call.url.pathname)
-            && ["PATCH", "POST", "GET"].includes(call.method)), false);
-        assert.equal(calls.filter((call) => call.url.pathname === "/rest/v1/notification" && call.method === "POST").length, 2);
+        for (const [status, statusType] of [["Confirmed", "RESERVATION_CONFIRMED"], ["Rejected", "RESERVATION_REJECTED"], ["Cancelled", "RESERVATION_CANCELLED"], ["Completed", "RESERVATION_COMPLETED"]]) {
+            currentStatus = status;
+            calls.length = 0;
+            const result = await changeCombinedBookingStatus(50, { status, remarks: "requested" }, "staff-1");
+            assert.deepEqual(result, { ...parent, status });
+            const rpcCalls = calls.filter((call) => call.url.pathname.endsWith("/rpc/change_combined_booking_status_with_history"));
+            assert.equal(rpcCalls.length, 1);
+            assert.deepEqual(rpcCalls[0].body, {
+                p_combined_booking_id: 50,
+                p_status: status,
+                p_remarks: "requested",
+                p_changed_by: "staff-1",
+            });
+            assert.equal(calls.some((call) => ["/rest/v1/combined_booking", "/rest/v1/reservation", "/rest/v1/reservation_status_history"].includes(call.url.pathname)
+                && ["PATCH", "POST", "DELETE"].includes(call.method)), false);
+            const notifications = calls.filter((call) => call.url.pathname === "/rest/v1/notification" && call.method === "POST");
+            assert.equal(notifications.length, 1);
+            assert.deepEqual(notifications[0].body, {
+                user_id: "owner-1",
+                reservation_id: 61,
+                title: `Combined booking ${status.toLowerCase()}`,
+                message: `Your combined booking #50 has been ${status.toLowerCase()}.`,
+                type: statusType,
+                is_read: false,
+            });
+        }
     } finally {
         globalThis.fetch = originalFetch;
     }
@@ -132,7 +156,7 @@ const withCompletionFetch = async ({ reservation, combined, rpcError }, run) => 
         if (url.pathname.endsWith("/rpc/change_combined_booking_status_with_history")) {
             return rpcError ? jsonResponse({ code: "22023", message: "Invalid reservation status transition" }, 400) : jsonResponse({ combined_booking: { combined_booking_id: 50, status: "Completed" }, reservations: [{ reservation_id: 61, user_id: "owner-1" }, { reservation_id: 62, user_id: "owner-1" }] });
         }
-        if (url.pathname.endsWith("/reservation")) return jsonResponse(reservation);
+        if (url.pathname.endsWith("/reservation")) return jsonResponse(reservation ?? combined?.reservation ?? []);
         if (url.pathname.endsWith("/combined_booking")) return jsonResponse(combined);
         if (url.pathname.endsWith("/notification")) return new Response(null, { status: 201 });
         throw new Error(`Unexpected ${method} ${url.pathname}`);

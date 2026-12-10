@@ -13,6 +13,7 @@ type ReservationNotificationEvent = {
     userId: string;
     reservationId: number;
     type: ReservationNotificationType;
+    combinedBookingId?: number;
 };
 
 export class NotificationError extends Error {
@@ -22,16 +23,27 @@ export class NotificationError extends Error {
     }
 }
 
-const notificationContent: Record<ReservationNotificationType, { title: string; message: string }> = {
-    RESERVATION_CREATED: { title: "Reservation created", message: "Your reservation has been created and is pending confirmation." },
-    RESERVATION_CONFIRMED: { title: "Reservation confirmed", message: "Your reservation has been confirmed." },
-    RESERVATION_REJECTED: { title: "Reservation rejected", message: "Your reservation has been rejected." },
-    RESERVATION_CANCELLED: { title: "Reservation cancelled", message: "Your reservation has been cancelled." },
-    RESERVATION_COMPLETED: { title: "Reservation completed", message: "Your reservation has been completed." }
+type NotificationContent = { title: string; message: string };
+const notificationContent: Record<ReservationNotificationType, (combinedBookingId?: number) => NotificationContent> = {
+    RESERVATION_CREATED: (combinedBookingId) => combinedBookingId === undefined
+        ? { title: "Reservation created", message: "Your reservation has been created and is pending confirmation." }
+        : { title: "Combined booking created", message: `Your combined booking #${combinedBookingId} (room + table) has been created and is pending confirmation.` },
+    RESERVATION_CONFIRMED: (combinedBookingId) => combinedBookingId === undefined
+        ? { title: "Reservation confirmed", message: "Your reservation has been confirmed." }
+        : { title: "Combined booking confirmed", message: `Your combined booking #${combinedBookingId} has been confirmed.` },
+    RESERVATION_REJECTED: (combinedBookingId) => combinedBookingId === undefined
+        ? { title: "Reservation rejected", message: "Your reservation has been rejected." }
+        : { title: "Combined booking rejected", message: `Your combined booking #${combinedBookingId} has been rejected.` },
+    RESERVATION_CANCELLED: (combinedBookingId) => combinedBookingId === undefined
+        ? { title: "Reservation cancelled", message: "Your reservation has been cancelled." }
+        : { title: "Combined booking cancelled", message: `Your combined booking #${combinedBookingId} has been cancelled.` },
+    RESERVATION_COMPLETED: (combinedBookingId) => combinedBookingId === undefined
+        ? { title: "Reservation completed", message: "Your reservation has been completed." }
+        : { title: "Combined booking completed", message: `Your combined booking #${combinedBookingId} has been completed.` }
 };
 
-export const createReservationNotification = async ({ userId, reservationId, type }: ReservationNotificationEvent) => {
-    const content = notificationContent[type];
+export const createReservationNotification = async ({ userId, reservationId, type, combinedBookingId }: ReservationNotificationEvent) => {
+    const content = notificationContent[type](combinedBookingId);
     await new InAppNotificationCreator().deliver({ userId, reservationId, ...content, type });
 };
 
