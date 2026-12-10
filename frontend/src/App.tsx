@@ -36,6 +36,7 @@ import { LoadingIndicator } from "./components/LoadingIndicator";
 import { Reservations, StaffReservationsViewToggle } from "./components/StaffReservationsPage";
 import { Profile } from "./components/ProfilePage";
 import { PasswordRequirements } from "./components/PasswordRequirements";
+import { AuthCollage } from "./components/AuthCollage";
 
 export { Reservations, StaffReservationsViewToggle };
 
@@ -83,7 +84,10 @@ function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
             else { await login(form.email, form.password); navigate(postLoginPath(location.state?.from, user)); }
         } catch (caught) { setError(caught instanceof Error ? caught.message : "Request failed"); }
     };
-    return <main className="auth-page customer-auth-page"><form className="auth-card" onSubmit={submit}>
+    return <main className="auth-page customer-auth-page"><div className="auth-split">
+        <AuthCollage />
+        <form className="auth-card" onSubmit={submit}>
+        <p className="auth-switch auth-switch-top">{registerMode ? "Already have an account? " : "Don't have an account? "}<Link to={registerMode ? "/login" : "/register"}>{registerMode ? "Log in" : "Sign up"}</Link></p>
         <Link to="/login" className="auth-brand" aria-label={`${BRAND_NAME} home`}><BrandLogo size={44} /></Link>
         <p className="auth-eyebrow">{registerMode ? "START YOUR NEXT GETAWAY" : "WELCOME BACK"}</p>
         <h1>{registerMode ? "Create your account" : "Log in"}</h1>
@@ -97,8 +101,7 @@ function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
             {!registerMode && <Link to="/forgot-password" className="auth-home-link">Forgot password?</Link>}
             <button className="auth-button" type="submit">{registerMode ? "Create account" : "Log in"}</button>
         </div>
-        <p className="auth-switch">{registerMode ? "Already registered? " : "Need an account? "}<Link to={registerMode ? "/login" : "/register"}>{registerMode ? "Sign in" : "Register"}</Link></p>
-    </form></main>;
+    </form></div></main>;
 }
 
 function PropertyDetailsRoute() {
