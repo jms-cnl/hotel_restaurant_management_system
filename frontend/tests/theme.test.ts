@@ -45,13 +45,31 @@ const users = [
 ];
 
 for (const { path: route, role } of users) {
-    test(`${role} layout renders the dark-default theme toggle`, () => {
+    test(`${role} layout renders accessible icon navigation`, () => {
         const user = { user_id: `${role}-1`, role: { role_name: role } };
         const authValue = { user, loading: false, error: "", sessionWarning: false, login: async () => {}, register: async () => true, logout: async () => {}, updateProfile: async () => {} };
         const markup = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [route] },
             createElement(auth.AuthContext.Provider, { value: authValue }, createElement(app.App)),
         ));
-        assert.match(markup, /<button[^>]*aria-label="Switch to light mode"[^>]*aria-pressed="false"/);
+        assert.match(markup, /<button(?=[^>]*aria-label="Switch to light mode")(?=[^>]*aria-pressed="false")(?=[^>]*title="Switch to light mode")[^>]*><svg/);
+        assert.doesNotMatch(markup, /Light mode/);
+        const profileLabel = role === "Customer" ? "My Profile" : `Profile for ${role === "Staff" ? "Staff Member" : "Administrator"} (${role})`;
+        assert.match(markup, new RegExp(`<a(?=[^>]*href="/profile")(?=[^>]*aria-label="${profileLabel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}")(?=[^>]*title="${profileLabel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}")[^>]*>`));
+        if (role === "Staff") assert.equal([...markup.matchAll(/href="\/profile"/g)].length, 1);
+        if (role !== "Admin") {
+            assert.match(markup, /<a(?=[^>]*href="\/notifications")(?=[^>]*aria-label="Notifications")(?=[^>]*title="Notifications")[^>]*><svg[^>]*>[\s\S]*?<\/svg><\/a>/);
+            assert.doesNotMatch(markup, /🔔|>Notifications</);
+        } else {
+            assert.match(markup, /<a(?=[^>]*href="\/notifications")(?=[^>]*aria-label="Notifications")[^>]*><svg/);
+        }
+        const activeMarkup = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ["/notifications"] },
+            createElement(auth.AuthContext.Provider, { value: authValue }, createElement(app.App)),
+        ));
+        assert.match(activeMarkup, /<a(?=[^>]*href="\/notifications")(?=[^>]*class="[^"]*active")[^>]*aria-label="Notifications"/);
+        const profileMarkup = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ["/profile"] },
+            createElement(auth.AuthContext.Provider, { value: authValue }, createElement(app.App)),
+        ));
+        assert.match(profileMarkup, /<a(?=[^>]*href="\/profile")(?=[^>]*class="[^"]*active")/);
     });
 }
 
@@ -60,5 +78,8 @@ test("logged-out public customer page renders the theme toggle", () => {
     const markup = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ["/home"] },
         createElement(auth.AuthContext.Provider, { value: authValue }, createElement(app.App)),
     ));
-    assert.match(markup, /<button[^>]*aria-label="Switch to light mode"[^>]*aria-pressed="false"/);
+    assert.match(markup, /<button(?=[^>]*aria-label="Switch to light mode")(?=[^>]*aria-pressed="false")(?=[^>]*title="Switch to light mode")[^>]*><svg/);
+    assert.match(markup, />Login</);
+    assert.match(markup, />Register</);
+    assert.doesNotMatch(markup, /Light mode/);
 });

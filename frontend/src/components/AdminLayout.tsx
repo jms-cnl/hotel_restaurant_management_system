@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import { adminTabs } from "../adminTabs";
+import { NotificationsIcon, ProfileIcon } from "./NavIcons";
 import { ThemeToggle } from "./ThemeToggle";
 import "../admin-theme.css";
 import "../light-admin.css";
@@ -34,9 +35,8 @@ export function AdminLayout({ children, warning }: { children: ReactNode; warnin
 
                 <div className="customer-nav-actions">
                     <ThemeToggle />
-                    <NavLink to="/profile" className="customer-profile-link" aria-label={`Profile for ${userName(user)}`} title={userName(user)}>
-                        {userName(user)}<span className="staff-role-label">{role(user)}</span>
-                    </NavLink>
+                    <NavLink to="/notifications" className={({ isActive }) => `customer-profile-link notification-link${isActive ? " active" : ""}`} aria-label="Notifications" title="Notifications"><NotificationsIcon /></NavLink>
+                    <NavLink to="/profile" className={({ isActive }) => `customer-profile-link${isActive ? " active" : ""}`} aria-label={`Profile for ${userName(user)} (${role(user)})`} title={`Profile for ${userName(user)} (${role(user)})`}><ProfileIcon /></NavLink>
                     <button type="button" className="customer-signout-button" onClick={() => void signOut()}>
                         Sign Out
                     </button>
