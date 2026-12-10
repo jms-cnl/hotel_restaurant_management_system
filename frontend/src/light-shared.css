@@ -1,0 +1,194 @@
+html[data-theme="light"] {
+  --light-bg: #f5f7fa;
+  --light-surface: #ffffff;
+  --light-surface-2: #edf1f6;
+  --light-text: #172033;
+  --light-text-muted: #526174;
+  --light-border: #7b8796;
+  --light-accent: #70500b;
+  --light-accent-bg: #f4e7c7;
+  --light-overlay: rgb(23 32 51 / 48%);
+  --light-success-text: #17623b;
+  --light-success-bg: #e4f4eb;
+  --light-warning-text: #704500;
+  --light-warning-bg: #fff0c2;
+  --light-danger-text: #9b1c27;
+  --light-danger-bg: #fde8e8;
+  --light-info-text: #164e78;
+  --light-info-bg: #e4f1fb;
+}
+
+html[data-theme="light"] { color: var(--light-text); background-color: var(--light-bg); }
+html[data-theme="light"] body { color: var(--light-text); background-color: var(--light-bg); }
+html[data-theme="light"] button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] button:hover { background-color: var(--light-surface-2); }
+html[data-theme="light"] .topbar { color: var(--light-text); background-color: var(--light-surface-2); }
+html[data-theme="light"] .topbar .brand { color: var(--light-text); }
+html[data-theme="light"] .nav { background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .nav a { color: var(--light-accent); }
+
+html[data-theme="light"] .manager-app .staff-dashboard-page { color: var(--light-text); }
+html[data-theme="light"] .manager-app .staff-manage-description,
+html[data-theme="light"] .manager-app .staff-status-item small { color: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .staff-dashboard-badge { color: var(--light-accent); background-color: var(--light-accent-bg); border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .staff-dashboard-stat,
+html[data-theme="light"] .manager-app .staff-dashboard-panel { background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .staff-inventory-status-cards h3,
+html[data-theme="light"] .manager-app .staff-dashboard-panel h2,
+html[data-theme="light"] .manager-app .staff-activity-list strong,
+html[data-theme="light"] .manager-app .staff-status-label strong { color: var(--light-text); }
+html[data-theme="light"] .manager-app .staff-dashboard-stat .staff-inventory-status-counts p,
+html[data-theme="light"] .manager-app .staff-dashboard-stat p,
+html[data-theme="light"] .manager-app .staff-activity-list p,
+html[data-theme="light"] .manager-app .staff-status-label { color: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .staff-dashboard-stat .staff-inventory-status-counts p,
+html[data-theme="light"] .manager-app .staff-activity-icon { background-color: var(--light-surface-2); }
+html[data-theme="light"] .manager-app .staff-dashboard-stat strong { color: var(--light-success-text); }
+html[data-theme="light"] .manager-app .staff-dashboard-stat strong.orange-stat { color: var(--light-warning-text); }
+html[data-theme="light"] .manager-app .staff-dashboard-stat strong.gold-stat { color: var(--light-accent); }
+html[data-theme="light"] .manager-app .staff-dashboard-stat small { color: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .staff-status.confirmed,
+html[data-theme="light"] .manager-app .staff-status.completed { color: var(--light-success-text); background-color: var(--light-success-bg); }
+html[data-theme="light"] .manager-app .staff-status.pending { color: var(--light-warning-text); background-color: var(--light-warning-bg); }
+html[data-theme="light"] .manager-app .staff-status.rejected,
+html[data-theme="light"] .manager-app .staff-status.cancelled { color: var(--light-danger-text); background-color: var(--light-danger-bg); }
+html[data-theme="light"] .manager-app .staff-status-track { background-color: var(--light-surface-2); }
+html[data-theme="light"] .manager-app .staff-status-track .confirmed,
+html[data-theme="light"] .manager-app .staff-status-track .completed { background-color: var(--light-success-text); }
+html[data-theme="light"] .manager-app .staff-status-track .pending { background-color: var(--light-warning-text); }
+html[data-theme="light"] .manager-app .staff-status-track .cancelled { background-color: var(--light-danger-text); }
+
+html[data-theme="light"] .manager-app .staff-manage-tabs { border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .staff-manage-tab { color: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .staff-manage-tab.active { color: var(--light-accent); border-color: var(--light-accent); }
+html[data-theme="light"] .manager-app .staff-manage-tab span { color: var(--light-text); background-color: var(--light-surface-2); }
+html[data-theme="light"] .manager-app .staff-manage-toolbar { color: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .staff-manage-toolbar input,
+html[data-theme="light"] .manager-app .staff-table-wrap,
+html[data-theme="light"] .manager-app .staff-manage-panel { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .staff-reservations-table th { color: var(--light-text); background-color: var(--light-surface-2); }
+html[data-theme="light"] .manager-app .staff-reservations-table td { color: var(--light-text); border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .staff-reservations-table td small { color: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .staff-status-select,
+html[data-theme="light"] .manager-app .staff-view-toggle { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .staff-status-select.confirmed,
+html[data-theme="light"] .manager-app .staff-status-select.completed { border-color: var(--light-success-text); }
+html[data-theme="light"] .manager-app .staff-status-select.pending { border-color: var(--light-warning-text); }
+html[data-theme="light"] .manager-app .staff-status-select.cancelled { border-color: var(--light-danger-text); }
+html[data-theme="light"] .manager-app .staff-view-toggle button { color: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .staff-view-toggle button.active { color: var(--light-accent); background-color: var(--light-surface-2); }
+html[data-theme="light"] .manager-app .staff-view-toggle button:hover { color: var(--light-accent); }
+html[data-theme="light"] .manager-app .staff-table-actions button,
+html[data-theme="light"] .manager-app .staff-secondary-button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .staff-table-actions button:hover,
+html[data-theme="light"] .manager-app .staff-secondary-button:hover { background-color: var(--light-surface-2); border-color: var(--light-accent); }
+html[data-theme="light"] .manager-app .staff-empty-state { color: var(--light-text-muted) !important; }
+html[data-theme="light"] .manager-app .staff-manage-panel h2 { color: var(--light-accent); }
+html[data-theme="light"] .manager-app .staff-manage-panel p { color: var(--light-text); }
+html[data-theme="light"] .manager-app .staff-combined-wizard { color: var(--light-text); }
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-wizard { color: var(--light-text); background-color: var(--light-surface); }
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-wizard-header h1,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-wizard-progress > strong,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-wizard-review p,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-room-copy strong { color: var(--light-text); }
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-wizard-header > p:last-child,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-step small,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-room-option > small,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-room-copy small,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-wizard-review small { color: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-step.active,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-step.completed,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-wizard-progress > span,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-wizard-review h3 { color: var(--light-accent); }
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-step > span,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-wizard-review section { color: var(--light-text); background-color: var(--light-surface-2); border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-room-option.selected { border-color: var(--light-accent); }
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-primary-button { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-accent); }
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-secondary-button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-room-option,
+html[data-theme="light"] .manager-app .staff-combined-wizard .combined-table-option { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+
+html[data-theme="light"] .form-panel,
+html[data-theme="light"] .stat,
+html[data-theme="light"] .detail,
+html[data-theme="light"] .report-block,
+html[data-theme="light"] .media-manager { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] label { color: var(--light-text); }
+html[data-theme="light"] input,
+html[data-theme="light"] select,
+html[data-theme="light"] textarea { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder { color: var(--light-text-muted); }
+html[data-theme="light"] input:disabled,
+html[data-theme="light"] select:disabled,
+html[data-theme="light"] textarea:disabled { color: var(--light-text-muted); background-color: var(--light-surface-2); border-color: var(--light-border); }
+html[data-theme="light"] option:disabled { color: var(--light-text-muted); }
+html[data-theme="light"] input:focus,
+html[data-theme="light"] select:focus,
+html[data-theme="light"] textarea:focus,
+html[data-theme="light"] button:focus-visible,
+html[data-theme="light"] a:focus-visible { outline-color: var(--light-accent); }
+html[data-theme="light"] input:focus,
+html[data-theme="light"] select:focus,
+html[data-theme="light"] textarea:focus { border-color: var(--light-accent); }
+html[data-theme="light"] .table-wrap { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] table { color: var(--light-text); }
+html[data-theme="light"] th { color: var(--light-text); background-color: var(--light-surface-2); }
+html[data-theme="light"] td { color: var(--light-text); border-color: var(--light-border); }
+html[data-theme="light"] .alert { color: var(--light-text); background-color: var(--light-info-bg); border-color: var(--light-info-text); }
+html[data-theme="light"] .alert.error { color: var(--light-danger-text); background-color: var(--light-danger-bg); border-color: var(--light-danger-text); }
+html[data-theme="light"] .alert.success { color: var(--light-success-text); background-color: var(--light-success-bg); border-color: var(--light-success-text); }
+html[data-theme="light"] .media-item span,
+html[data-theme="light"] .empty,
+html[data-theme="light"] .password-guidance { color: var(--light-text-muted); }
+html[data-theme="light"] .requirement-missing { color: var(--light-danger-text); }
+html[data-theme="light"] .requirement-met { color: var(--light-success-text); }
+
+html[data-theme="light"] .customer-app { color: var(--light-text); background-color: var(--light-bg); }
+html[data-theme="light"] .customer-navbar { background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .customer-logo { color: var(--light-text); }
+html[data-theme="light"] .customer-app .customer-logo-icon { color: var(--light-text); background-color: var(--light-accent-bg); }
+html[data-theme="light"] .customer-app .customer-nav-links a,
+html[data-theme="light"] .customer-app .customer-profile-link { color: var(--light-text-muted); }
+html[data-theme="light"] .customer-app .customer-nav-links a.active,
+html[data-theme="light"] .customer-app .customer-nav-links a:hover,
+html[data-theme="light"] .customer-app .customer-profile-link.active,
+html[data-theme="light"] .customer-app .customer-profile-link:hover,
+html[data-theme="light"] .customer-app .customer-nav-actions .customer-profile-link { color: var(--light-accent); }
+html[data-theme="light"] .customer-signout-button { color: var(--light-accent); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .customer-signout-button:hover { border-color: var(--light-accent); background-color: var(--light-surface-2); }
+html[data-theme="light"] .customer-footer { color: var(--light-text-muted); border-color: var(--light-border); }
+html[data-theme="light"] .staff-role-label { color: var(--light-text-muted); }
+html[data-theme="light"] .customer-app .page-heading { color: var(--light-text); }
+html[data-theme="light"] .customer-app .form-panel,
+html[data-theme="light"] .customer-app .detail,
+html[data-theme="light"] .customer-app .report-block,
+html[data-theme="light"] .customer-app .media-manager { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .customer-app label { color: var(--light-text); }
+html[data-theme="light"] .customer-app input,
+html[data-theme="light"] .customer-app select,
+html[data-theme="light"] .customer-app textarea { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .customer-app input::placeholder,
+html[data-theme="light"] .customer-app textarea::placeholder { color: var(--light-text-muted); }
+html[data-theme="light"] .customer-app input:disabled,
+html[data-theme="light"] .customer-app select:disabled,
+html[data-theme="light"] .customer-app textarea:disabled { color: var(--light-text-muted); background-color: var(--light-surface-2); border-color: var(--light-border); }
+html[data-theme="light"] .customer-app option:disabled { color: var(--light-text-muted); }
+html[data-theme="light"] .customer-app input:focus,
+html[data-theme="light"] .customer-app select:focus,
+html[data-theme="light"] .customer-app textarea:focus { outline-color: var(--light-accent); border-color: var(--light-accent); }
+html[data-theme="light"] .customer-app .table-wrap { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .customer-app table { color: var(--light-text); }
+html[data-theme="light"] .customer-app th { color: var(--light-text); background-color: var(--light-surface-2); }
+html[data-theme="light"] .customer-app td { color: var(--light-text); border-color: var(--light-border); }
+html[data-theme="light"] .customer-app .table-wrap button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .customer-app .table-wrap button:hover { background-color: var(--light-surface-2); border-color: var(--light-accent); }
+html[data-theme="light"] .customer-app .empty,
+html[data-theme="light"] .customer-app .password-guidance { color: var(--light-text-muted); }
+html[data-theme="light"] .booking-overlay { background-color: var(--light-overlay); }
+html[data-theme="light"] .booking-modal { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); box-shadow: 0 24px 80px var(--light-overlay); }
+html[data-theme="light"] .booking-modal h2,
+html[data-theme="light"] .booking-room-preview h3 { color: var(--light-text); }
+html[data-theme="light"] .booking-modal-subtitle,
+html[data-theme="light"] .booking-modal-close { color: var(--light-text-muted); }
+html[data-theme="light"] .booking-modal-close:hover { color: var(--light-accent); }
