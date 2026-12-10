@@ -15,7 +15,7 @@ export const runWithRequest = (req: Request, callback: () => void) => {
 export const supabase = new Proxy(baseSupabase, {
     get(target, property, receiver) {
         const req = requestStorage.getStore();
-        const token = req?.auth?.accessToken ?? (req ? getBearerToken(req) : null);
+        const token = req?.auth?.accessToken ?? null;
         const client = token ? getRequestSupabase(req!) : target;
         const value = Reflect.get(client, property, receiver);
 
@@ -23,18 +23,8 @@ export const supabase = new Proxy(baseSupabase, {
     }
 });
 
-export const getBearerToken = (req: Request) => {
-    const header = req.headers.authorization;
-
-    if (!header?.startsWith("Bearer ")) {
-        return null;
-    }
-
-    return header.slice("Bearer ".length);
-};
-
 export const getRequestSupabase = (req: Request, accessToken?: string) => {
-    const token = accessToken ?? req.auth?.accessToken ?? getBearerToken(req);
+    const token = accessToken ?? req.auth?.accessToken;
 
     if (!token) {
         return baseSupabase;

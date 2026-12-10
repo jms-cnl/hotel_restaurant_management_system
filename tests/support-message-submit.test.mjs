@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
 
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_KEY = "sb_publishable_test-business-data";
+process.env.SUPABASE_SESSION_STORE_SERVICE_ROLE_KEY = "sb_secret_test-session-store";
+process.env.HRMS_SESSION_ENCRYPTION_KEY = Buffer.alloc(32, 3).toString("base64");
+process.env.HRMS_SESSION_ENCRYPTION_KEY_VERSION = "1";
 
-const [{ default: supportMessageRouter }, { runWithRequest }] = await Promise.all([
+const [{ default: supportMessageRouter }, { runWithRequest }, { sessionService }] = await Promise.all([
     import("../dist/routes/support-message.routes.js"),
     import("../dist/config/supabase.js"),
+    import("../dist/services/session.service.js"),
 ]);
 
 const roleId = { Customer: 1, Staff: 2, Admin: 3 };
@@ -22,7 +27,9 @@ const invokeSubmit = async ({ roleName, authenticated = true, databaseFailure = 
     const authLayer = supportMessageRouter.stack.find((layer) => !layer.route);
     assert.ok(authLayer, "router authentication middleware exists");
     const accessToken = "support-test-access-token";
-    const headers = authenticated ? { authorization: `Bearer ${accessToken}` } : {};
+    const csrfToken = Buffer.alloc(32, 6).toString("base64url");
+    const csrfTokenHash = createHash("sha256").update(Buffer.from(csrfToken, "base64url")).digest();
+    const headers = authenticated ? { cookie: "hrm_session=support-session", "x-csrf-token": csrfToken } : {};
     const req = {
         method: "POST",
         originalUrl: "/api/support-messages",
@@ -44,6 +51,10 @@ const invokeSubmit = async ({ roleName, authenticated = true, databaseFailure = 
         clearCookie() { return this; },
     };
     const calls = [];
+    const originalResolve = sessionService.resolveSession;
+    const originalActivity = sessionService.recordMeaningfulActivity;
+    sessionService.resolveSession = async () => ({ session: { sessionId: "support-session", userId: "customer-123", purpose: "app", scope: "application", lastActivityAt: new Date().toISOString() }, credentials: { accessToken, refreshToken: "server-only" }, csrfTokenHash });
+    sessionService.recordMeaningfulActivity = async () => true;
     const previousFetch = globalThis.fetch;
     globalThis.fetch = async (input, init = {}) => {
         const url = new URL(String(input));
@@ -78,26 +89,25 @@ const invokeSubmit = async ({ roleName, authenticated = true, databaseFailure = 
     };
 
     const handlers = [authLayer.handle, ...route.stack.map((layer) => layer.handle)];
-    const run = async (index = 0) => {
-        if (index >= handlers.length) return;
+    const run = (index = 0) => new Promise((resolve, reject) => {
+        const handler = handlers[index];
+        if (!handler) { resolve(); return; }
         let advanced = false;
-        await new Promise((resolve, reject) => {
-            try {
-                Promise.resolve(handlers[index](req, res, () => {
-                    advanced = true;
-                    resolve();
-                })).then(() => { if (!advanced) resolve(); }, reject);
-            } catch (error) {
-                reject(error);
-            }
-        });
-        if (advanced) await run(index + 1);
-    };
+        const next = (error) => {
+            if (error) { reject(error); return; }
+            advanced = true;
+            void run(index + 1).then(resolve, reject);
+        };
+        try { Promise.resolve(handler(req, res, next)).then(() => setTimeout(() => { if (!advanced) resolve(); }, 0), reject); }
+        catch (error) { reject(error); }
+    });
 
     try {
         await new Promise((resolve, reject) => runWithRequest(req, () => run().then(resolve, reject)));
     } finally {
         globalThis.fetch = previousFetch;
+        sessionService.resolveSession = originalResolve;
+        sessionService.recordMeaningfulActivity = originalActivity;
     }
     return { response: res, calls };
 };

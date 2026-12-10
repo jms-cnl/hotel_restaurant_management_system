@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_KEY = "sb_publishable_test-business-data";
-const [{ default: supportMessageRouter }, { runWithRequest }] = await Promise.all([
+process.env.SUPABASE_SESSION_STORE_SERVICE_ROLE_KEY = "sb_secret_test-session-store";
+process.env.HRMS_SESSION_ENCRYPTION_KEY = Buffer.alloc(32, 3).toString("base64");
+process.env.HRMS_SESSION_ENCRYPTION_KEY_VERSION = "1";
+const [{ default: supportMessageRouter }, { runWithRequest }, { sessionService }] = await Promise.all([
     import("../dist/routes/support-message.routes.js"),
     import("../dist/config/supabase.js"),
+    import("../dist/services/session.service.js"),
 ]);
 const roleId = { Customer: 1, Staff: 2, Admin: 3 };
 const customer = { first_name: "Ada", last_name: "Customer", email: "ada@example.test" };
@@ -16,13 +21,19 @@ const invoke = async ({ method = "GET", path = "/", roleName = "Admin", authenti
     assert.ok(layer, `${method} ${path} support message route exists`);
     const authLayer = supportMessageRouter.stack.find((entry) => !entry.route);
     assert.ok(authLayer, "router authentication middleware exists");
-    const headers = authenticated ? { authorization: "Bearer support-admin-test-token" } : {};
+    const csrfToken = Buffer.alloc(32, 5).toString("base64url");
+    const csrfTokenHash = createHash("sha256").update(Buffer.from(csrfToken, "base64url")).digest();
+    const headers = authenticated ? { cookie: "hrm_session=support-session", "x-csrf-token": csrfToken } : {};
     const req = {
         method, originalUrl: `/api/support-messages${path === "/" ? "" : path}`, baseUrl: "/api/support-messages", path,
         headers, body: status === undefined ? {} : { status }, query: {}, params: path === "/" ? {} : { id: "23" }, get(name) { return headers[name.toLowerCase()]; },
     };
     const res = { statusCode: 200, body: undefined, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; }, set() { return this; }, cookie() { return this; }, clearCookie() { return this; } };
     const calls = [];
+    const originalResolve = sessionService.resolveSession;
+    const originalActivity = sessionService.recordMeaningfulActivity;
+    sessionService.resolveSession = async () => ({ session: { sessionId: "support-session", userId: `${roleName.toLowerCase()}-123`, purpose: "app", scope: "application", lastActivityAt: new Date().toISOString() }, credentials: { accessToken: "support-admin-test-token", refreshToken: "server-only" }, csrfTokenHash });
+    sessionService.recordMeaningfulActivity = async () => true;
     const previousFetch = globalThis.fetch;
     globalThis.fetch = async (input, init = {}) => {
         const url = new URL(String(input));
@@ -42,17 +53,20 @@ const invoke = async ({ method = "GET", path = "/", roleName = "Admin", authenti
         throw new Error(`Unexpected backend request: ${requestMethod} ${url.pathname}`);
     };
     const handlers = [authLayer.handle, ...layer.route.stack.map((entry) => entry.handle)];
-    const run = async (index = 0) => {
-        if (index >= handlers.length) return;
+    const run = (index = 0) => new Promise((resolve, reject) => {
+        const handler = handlers[index];
+        if (!handler) { resolve(); return; }
         let advanced = false;
-        await new Promise((resolve, reject) => {
-            try { Promise.resolve(handlers[index](req, res, () => { advanced = true; resolve(); })).then(() => { if (!advanced) resolve(); }, reject); }
-            catch (error) { reject(error); }
-        });
-        if (advanced) await run(index + 1);
-    };
+        const next = (error) => {
+            if (error) { reject(error); return; }
+            advanced = true;
+            void run(index + 1).then(resolve, reject);
+        };
+        try { Promise.resolve(handler(req, res, next)).then(() => setTimeout(() => { if (!advanced) resolve(); }, 0), reject); }
+        catch (error) { reject(error); }
+    });
     try { await new Promise((resolve, reject) => runWithRequest(req, () => run().then(resolve, reject))); }
-    finally { globalThis.fetch = previousFetch; }
+    finally { globalThis.fetch = previousFetch; sessionService.resolveSession = originalResolve; sessionService.recordMeaningfulActivity = originalActivity; }
     return { response: res, calls };
 };
 test("Admin can list support messages with customer identity from the existing user relationship", async () => {

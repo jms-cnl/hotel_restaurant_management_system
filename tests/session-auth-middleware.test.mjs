@@ -6,7 +6,7 @@ process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_KEY = "test-publishable-key";
 process.env.SUPABASE_SESSION_STORE_SERVICE_ROLE_KEY = "sb_secret_test-credential";
 
-const { createAuthenticationMiddleware, requireRecoverySession } = await import("../dist/middleware/auth.middleware.js");
+const { createAuthenticationMiddleware, optionalAuthenticate, authenticateLogout, requireRecoverySession, requireRecoveryToken } = await import("../dist/middleware/auth.middleware.js");
 const { SessionRefreshPendingError } = await import("../dist/services/session.service.js");
 const { requireSessionCsrf } = await import("../dist/middleware/csrf.middleware.js");
 const userId = "123e4567-e89b-42d3-a456-426614174001";
@@ -28,7 +28,8 @@ function makeResponse() {
         set(name, value) { this.headers[name.toLowerCase()] = value; return this; },
         json(body) { this.body = body; return this; },
         cookie(...args) { this.cookies.push(args); return this; },
-        clearCookie(...args) { this.clearedCookies.push(args); return this; }
+        clearCookie(...args) { this.clearedCookies.push(args); return this; },
+        send() { return this; }
     };
 }
 
@@ -197,18 +198,37 @@ test("enforces the current profile role's idle timeout and revokes expired sessi
     assert.equal(res.clearedCookies[0][0], "hrm_session");
 });
 
-test("permits legacy bearer requests temporarily when no session cookie is present", async () => {
+test("a protected request with only a bearer header is unauthenticated", async () => {
     const { dependencies, calls } = makeDependencies();
     const middleware = createAuthenticationMiddleware({}, dependencies);
     const req = makeReq({ cookie: null, authorization: "Bearer legacy-access-token" });
     const res = makeResponse();
+    await middleware(req, res, () => assert.fail("bearer-only request must not authenticate"));
+
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.message, "Authentication required");
+    assert.equal(calls.supabaseToken, undefined);
+});
+
+test("logout with only a bearer header follows the logged-out 204 behavior", async () => {
+    const req = makeReq({ cookie: null, authorization: "Bearer legacy-access-token", path: "/api/auth/logout" });
+    const res = makeResponse();
+    const previousFetch = globalThis.fetch;
+    globalThis.fetch = async () => new Response(JSON.stringify({ message: "Invalid token" }), { status: 401, headers: { "Content-Type": "application/json" } });
+    try { await authenticateLogout(req, res, () => assert.fail("logged-out request should finish")); }
+    finally { globalThis.fetch = previousFetch; }
+    assert.equal(res.statusCode, 204);
+    assert.equal(res.clearedCookies[0][0], "hrm_session");
+});
+
+test("recovery token guard requires a recovery cookie session", () => {
+    const recoveryClaims = Buffer.from(JSON.stringify({ amr: ["recovery"] })).toString("base64url");
+    const req = makeReq({ cookie: null, authorization: `Bearer e30.${recoveryClaims}.signature` });
+    const res = makeResponse();
     let continued = false;
-
-    await middleware(req, res, () => { continued = true; });
-
-    assert.equal(continued, true);
-    assert.equal(calls.supabaseToken, "legacy-access-token");
-    assert.equal(req.auth.authMethod, "legacy_bearer");
+    requireRecoveryToken(req, res, () => { continued = true; });
+    assert.equal(continued, false);
+    assert.equal(res.statusCode, 403);
 });
 
 test("rejects recovery sessions from ordinary routes without clearing or revoking them", async () => {

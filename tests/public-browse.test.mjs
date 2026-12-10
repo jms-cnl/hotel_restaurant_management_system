@@ -124,8 +124,15 @@ test("anonymous writes on all five routers stop at authenticate with 401", async
     }
 });
 
-test("credentialed GET still authenticates and returns data", async () => {
+test("cookie-authenticated GET still authenticates and returns data", async () => {
+    const { sessionService } = await import("../dist/services/session.service.js");
+    const originalResolve = sessionService.resolveSession;
     const previousFetch = globalThis.fetch;
+    sessionService.resolveSession = async () => ({
+        session: { sessionId: "app-session", userId: "00000000-0000-4000-8000-000000000003", purpose: "app", scope: "application", lastActivityAt: new Date().toISOString() },
+        credentials: { accessToken: "customer-token", refreshToken: "server-only" },
+        csrfTokenHash: Buffer.alloc(32, 1),
+    });
     globalThis.fetch = async (input, init = {}) => {
         const url = new URL(String(input));
         if (url.pathname.endsWith("/auth/v1/user")) return response({ id: "00000000-0000-4000-8000-000000000003" });
@@ -142,7 +149,7 @@ test("credentialed GET still authenticates and returns data", async () => {
     };
     try {
         const route = routeFor(hotelRouter, "get", "/");
-        const req = makeRequest({}, {}, { authorization: "Bearer customer-token" });
+        const req = makeRequest({}, {}, { cookie: "hrm_session=app-cookie" });
         const res = makeResponse();
         let controllerResult;
         await route.stack[0].handle(req, res, (error) => {
@@ -153,24 +160,16 @@ test("credentialed GET still authenticates and returns data", async () => {
         assert.equal(req.auth.roleName, "Customer");
         assert.equal(res.statusCode, 200);
         assert.deepEqual(res.body, [hotel]);
-    } finally { globalThis.fetch = previousFetch; }
+    } finally { sessionService.resolveSession = originalResolve; globalThis.fetch = previousFetch; }
 });
 
-test("optional auth still rejects invalid bearer tokens but ignores malformed cookies", async () => {
+test("optional auth ignores bearer-only credentials and malformed cookies", async () => {
     const previousFetch = globalThis.fetch;
-    globalThis.fetch = async () => response({ message: "Invalid token", code: "invalid_token" }, 401);
+    globalThis.fetch = dbFetch;
     try {
-        const invalidBearer = async (middleware) => {
-            const req = makeRequest({}, {}, { authorization: "Bearer invalid-token" });
-            const res = makeResponse();
-            await middleware(req, res, () => assert.fail("invalid bearer was accepted"));
-            return res;
-        };
-        const expected = await invalidBearer(authMiddleware.authenticate);
-        const actual = await invalidBearer(authMiddleware.optionalAuthenticate);
-        assert.equal(expected.statusCode, 401);
-        assert.equal(actual.statusCode, expected.statusCode);
-        assert.deepEqual(actual.body, expected.body);
+        const { req: bearerReq, res: bearerRes } = await dispatchOptionalGet(hotelRouter, "/", {}, {}, { authorization: "Bearer invalid-token" });
+        assert.equal(bearerReq.auth, undefined);
+        assert.equal(bearerRes.statusCode, 200);
 
         const authReq = makeRequest({}, {}, { cookie: `${authConfig.SESSION_COOKIE_NAME}=%E0%A4%A` });
         const authRes = makeResponse();

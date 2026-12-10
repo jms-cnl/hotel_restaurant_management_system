@@ -129,15 +129,11 @@ test("POST /auth/logout succeeds with a valid cookie session and CSRF token", as
     });
 });
 
-test("POST /auth/logout keeps invalid bearer authentication at 401", async () => {
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = async () => jsonResponse({ message: "Invalid token" }, 401);
-    try {
-        const req = makeRequest({ path: "/logout", cookie: null });
-        req.headers.authorization = "Bearer invalid-token";
-        const res = makeResponse();
-        await invokeRoute("/logout", req, res);
-        assert.equal(res.statusCode, 401);
-        assert.deepEqual(res.clearedCookies, []);
-    } finally { globalThis.fetch = originalFetch; }
+test("POST /auth/logout treats bearer-only requests as logged out", async () => {
+    const req = makeRequest({ path: "/logout", cookie: null });
+    req.headers.authorization = "Bearer invalid-token";
+    const res = makeResponse();
+    await invokeRoute("/logout", req, res);
+    assert.equal(res.statusCode, 204);
+    assert.equal(res.clearedCookies[0][0], "hrm_session");
 });
