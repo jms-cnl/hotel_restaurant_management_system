@@ -7,7 +7,9 @@ import { useDirtyForm } from "../dirtyForm";
 import { buildRestaurantReservationPayload, getAddressCity, isVenueBookable, refreshMediaOnce } from "../customerData";
 import { mediaImageOrFallback } from "../mediaDisplay";
 import { getBookingDateTimeBounds, getEndTimeMin, getStartTimeMin, validateDiningBooking } from "../reservationStats";
+import { createAvailabilityChecker, emptyAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { MockPaymentStep } from "./MockPaymentStep";
+import { BookingResourceOptions } from "./BookingResourceOptions";
 import { emptyMockPayment, mockPaymentPayload, tableBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import type { Media, Restaurant, RestaurantTable } from "../types";
 
@@ -27,6 +29,8 @@ export function RestaurantDetails() {
     const [amenities, setAmenities] = useState<Amenity[]>([]);
     const [amenitiesError, setAmenitiesError] = useState(false);
     const [form, setForm] = useState({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
+    const [availability, setAvailability] = useState<AvailabilityState>(emptyAvailability);
+    const [selectionMessage, setSelectionMessage] = useState("");
     const [bookingOpen, setBookingOpen] = useState(false);
     const [paymentStep, setPaymentStep] = useState(false);
     const [paymentValue, setPaymentValue] = useState<MockPaymentValue>(emptyMockPayment);
@@ -37,6 +41,22 @@ export function RestaurantDetails() {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const attemptedMediaRefreshes = useRef(new Set<number>());
+    const availabilityChecker = useRef(createAvailabilityChecker(apiGet<AvailabilityResult>));
+
+    useEffect(() => {
+        let active = true;
+        setAvailability({ ...emptyAvailability, loading: !!form.date && !!form.startTime && !!form.endTime });
+        void availabilityChecker.current.check({ reservation_date: form.date, start_time: form.startTime, end_time: form.endTime }).then((state) => {
+            if (active) setAvailability(state);
+        });
+        return () => { active = false; };
+    }, [form.date, form.startTime, form.endTime]);
+
+    useEffect(() => {
+        if (!form.tableId || !availability.unavailableTableIds.includes(Number(form.tableId))) return;
+        setForm((current) => ({ ...current, tableId: "" }));
+        setSelectionMessage("Your selected table is no longer available for this time. Choose another table.");
+    }, [availability.unavailableTableIds, form.tableId]);
 
     useEffect(() => {
         let active = true;
@@ -92,6 +112,8 @@ export function RestaurantDetails() {
             return;
         }
         setForm({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
+        setAvailability(emptyAvailability);
+        setSelectionMessage("");
         bookingDirty.reset({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "", paymentStarted: false });
         setPaymentStep(false);
         setPaymentValue(emptyMockPayment);
@@ -112,6 +134,7 @@ export function RestaurantDetails() {
     const reserve = async (event: FormEvent) => {
         event.preventDefault();
         setError("");
+        if (availability.loading) return;
         if (!form.tableId) { setError("Choose a table first."); return; }
         const validationError = validateDiningBooking(form.date, form.startTime, form.endTime);
         if (validationError) { setError(validationError); return; }
@@ -168,12 +191,14 @@ export function RestaurantDetails() {
                         <div><h3>{form.tableId ? `Table ${availableTables.find((table) => String(table.table_id) === form.tableId)?.table_number ?? ""}` : "Table reservation"}</h3><p>{form.tableId ? restaurant.name : "Choose a table for your visit."}</p></div>
                     </div>
                     {error && <p className="booking-error" role="alert">{error}</p>}
+                    {selectionMessage && <p className="booking-error" role="status">{selectionMessage}</p>}
+                    {availability.error && <p className="customer-form-note" role="status">Availability could not be checked. You can still submit; availability is checked again when booking.</p>}
                     <form className="booking-form" onSubmit={reserve}>
-                        <label>Table<select required value={form.tableId} onChange={(event) => setForm({ ...form, tableId: event.target.value })}><option value="">Choose a table</option>{availableTables.map((table) => <option key={table.table_id} value={table.table_id}>Table {table.table_number} · seats {table.capacity}</option>)}</select></label>
-                        <div className="booking-form-row"><label>Reservation date<input type="date" min={bookingBounds.today} required value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /></label><label>Reservation time<input type="time" min={getStartTimeMin(form.date, bookingBounds.today, bookingBounds.currentTime)} required value={form.startTime} onChange={(event) => setForm({ ...form, startTime: event.target.value })} /></label></div>
-                        <label>End time<input type="time" min={getEndTimeMin(form.startTime)} required value={form.endTime} onChange={(event) => setForm({ ...form, endTime: event.target.value })} /></label>
+                        <label>Table<BookingResourceOptions kind="table" items={availableTables} unavailableIds={availability.unavailableTableIds} value={form.tableId} onChange={(tableId) => { setForm({ ...form, tableId }); setSelectionMessage(""); }} /></label>
+                        <div className="booking-form-row"><label>Reservation date<input type="date" min={bookingBounds.today} required value={form.date} onChange={(event) => { setForm({ ...form, date: event.target.value, tableId: "" }); setSelectionMessage(""); }} /></label><label>Reservation time<input type="time" min={getStartTimeMin(form.date, bookingBounds.today, bookingBounds.currentTime)} required value={form.startTime} onChange={(event) => { setForm({ ...form, startTime: event.target.value, tableId: "" }); setSelectionMessage(""); }} /></label></div>
+                        <label>End time<input type="time" min={getEndTimeMin(form.startTime)} required value={form.endTime} onChange={(event) => { setForm({ ...form, endTime: event.target.value, tableId: "" }); setSelectionMessage(""); }} /></label>
                         <label>Special Requests (optional)<textarea rows={3} value={form.specialRequest} onChange={(event) => setForm({ ...form, specialRequest: event.target.value })} placeholder="Seating preferences or special occasions" /></label>
-                        <button type="submit" className="booking-submit-button" disabled={!availableTables.length}>Confirm Reservation</button>
+                        <button type="submit" className="booking-submit-button" disabled={!availableTables.length || availability.loading || !form.tableId}>Confirm Reservation</button>
                     </form>
                 </>}
             </section>
