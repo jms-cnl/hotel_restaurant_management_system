@@ -6,6 +6,7 @@ import { App } from "./App";
 import { applyTheme, readStoredTheme } from "./theme";
 import "./styles.css";
 import "./customer-theme.css";
+import "./light-shared.css";
 
 applyTheme(readStoredTheme());
 
