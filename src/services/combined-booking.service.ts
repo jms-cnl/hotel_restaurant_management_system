@@ -6,6 +6,7 @@ import {
     rejectDirectPaymentFields,
     ReservationError,
     ReservationPaymentError,
+    hasReservationEnded,
     validateReservation,
     type ReservationInput
 } from "./reservation.service.js";
@@ -191,7 +192,21 @@ export const updateCombinedBooking = async (id: number, combinedBooking: { user_
 
 export const deleteCombinedBooking = async (id: number, changedBy: string) => changeCombinedBookingStatus(id, { status: "Cancelled", remarks: "Combined booking cancelled" }, changedBy);
 
-export const changeCombinedBookingStatus = async (id: number, payload: { status: string; remarks?: string }, changedBy: string) => {
+export const changeCombinedBookingStatus = async (id: number, payload: { status: string; remarks?: string }, changedBy: string, now = new Date()) => {
+    if (payload.status === "Completed") {
+        const { data: current, error: currentError } = await supabase.from("combined_booking")
+            .select("status, reservation(*)")
+            .eq("combined_booking_id", id).maybeSingle();
+        if (currentError) throw currentError;
+        if (current?.status === "Confirmed") {
+            const children = current.reservation ?? [];
+            const hotel = children.find((reservation: ReservationInput) => reservation.reservation_type?.toUpperCase() === "HOTEL");
+            const dining = children.find((reservation: ReservationInput) => reservation.reservation_type?.toUpperCase() === "RESTAURANT");
+            if (!hotel || !dining || !hasReservationEnded(hotel, now) || !hasReservationEnded(dining, now)) {
+                throw new ReservationError("Combined booking can only be completed after both reservations end.");
+            }
+        }
+    }
     const { data, error } = await supabase.rpc("change_combined_booking_status_with_history", {
         p_combined_booking_id: id,
         p_status: payload.status,
