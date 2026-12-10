@@ -7,7 +7,9 @@ import { useDirtyForm } from "../dirtyForm";
 import { buildHotelReservationPayload, getAddressCity, isVenueBookable, mergeRoomMedia, refreshRoomMediaOnce } from "../customerData";
 import { getBookingDateTimeBounds, getCheckOutMin, validateHotelBookingDates } from "../reservationStats";
 import { getRoomRequestedForBooking } from "../customerReservationNavigation";
+import { createAvailabilityChecker, emptyAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { MockPaymentStep } from "./MockPaymentStep";
+import { BookingResourceOptions } from "./BookingResourceOptions";
 import { loadRoomAmenities, RoomAmenityChips, type RoomAmenity } from "./RoomAmenityChips";
 import { emptyMockPayment, mockPaymentPayload, roomBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import type { Hotel, Media, Restaurant, Room } from "../types";
@@ -36,6 +38,9 @@ export function HotelDetails() {
     const [amenities, setAmenities] = useState<Amenity[]>([]);
     const [amenitiesError, setAmenitiesError] = useState(false);
     const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
+    const [bookingOpen, setBookingOpen] = useState(false);
+    const [availability, setAvailability] = useState<AvailabilityState>(emptyAvailability);
+    const [selectionMessage, setSelectionMessage] = useState("");
     const [dates, setDates] = useState({ checkIn: "", checkOut: "" });
     const [specialRequest, setSpecialRequest] = useState("");
     const [paymentStep, setPaymentStep] = useState(false);
@@ -50,6 +55,22 @@ export function HotelDetails() {
     const refreshedMedia = useRef(false);
     const refreshingMedia = useRef(false);
     const attemptedRoomMediaRefreshes = useRef(new Set<number>());
+    const availabilityChecker = useRef(createAvailabilityChecker(apiGet<AvailabilityResult>));
+
+    useEffect(() => {
+        let active = true;
+        setAvailability({ ...emptyAvailability, loading: !!dates.checkIn && !!dates.checkOut });
+        void availabilityChecker.current.check({ check_in_date: dates.checkIn, check_out_date: dates.checkOut }).then((state) => {
+            if (active) setAvailability(state);
+        });
+        return () => { active = false; };
+    }, [dates.checkIn, dates.checkOut]);
+
+    useEffect(() => {
+        if (!selectedRoom || !availability.unavailableRoomIds.includes(selectedRoom.room_id)) return;
+        setSelectedRoom(null);
+        setSelectionMessage("Your selected room is no longer available for these dates. Choose another room.");
+    }, [availability.unavailableRoomIds, selectedRoom]);
 
     useEffect(() => {
         let active = true;
@@ -129,6 +150,9 @@ export function HotelDetails() {
             return;
         }
         setSelectedRoom(room);
+        setBookingOpen(true);
+        setAvailability(emptyAvailability);
+        setSelectionMessage("");
         setDates(roomRequestInitial.dates);
         setSpecialRequest("");
         bookingDirty.reset(roomRequestInitial);
@@ -141,6 +165,7 @@ export function HotelDetails() {
     const closeBooking = () => {
         if (!bookingDirty.confirmDiscard()) return;
         setSelectedRoom(null);
+        setBookingOpen(false);
         setDates(roomRequestInitial.dates);
         setSpecialRequest("");
         setPaymentStep(false);
@@ -151,6 +176,7 @@ export function HotelDetails() {
     const book = async (event: FormEvent) => {
         event.preventDefault();
         setError("");
+        if (availability.loading) return;
         if (!selectedRoom) return;
         const validationError = validateHotelBookingDates(dates.checkIn, dates.checkOut);
         if (validationError) {
@@ -167,6 +193,7 @@ export function HotelDetails() {
         try {
             await apiPost("/reservations", { ...buildHotelReservationPayload(selectedRoom.room_id, dates.checkIn, dates.checkOut, specialRequest), ...mockPaymentPayload(result) });
             setSelectedRoom(null);
+            setBookingOpen(false);
             setDates(roomRequestInitial.dates);
             setSpecialRequest("");
             setPaymentValue(emptyMockPayment);
@@ -217,22 +244,25 @@ export function HotelDetails() {
             </article>)}</div> : <div className="customer-empty-state">No restaurants are listed for Maison Valment.</div>}
         </section>
         {!venueBookable && <div className="customer-form-note">This hotel is not active and cannot accept reservation requests.</div>}
-        {selectedRoom && <div className="booking-overlay" role="presentation" onClick={closeBooking}>
+        {bookingOpen && <div className="booking-overlay" role="presentation" onClick={closeBooking}>
             <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="hotel-booking-title" onClick={(event) => event.stopPropagation()}>
                 <button type="button" className="booking-modal-close" aria-label="Close booking form" onClick={closeBooking}>×</button>
-                {paymentStep ? <><button type="button" className="combined-secondary-button" onClick={() => setPaymentStep(false)}>Back</button><MockPaymentStep amount={roomBookingAmount(dates.checkIn, dates.checkOut, selectedRoom.price_per_night)} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} /></> : <>
+                {paymentStep && selectedRoom ? <><button type="button" className="combined-secondary-button" onClick={() => setPaymentStep(false)}>Back</button><MockPaymentStep amount={roomBookingAmount(dates.checkIn, dates.checkOut, selectedRoom.price_per_night)} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} /></> : <>
                     <h2 id="hotel-booking-title">Book a Room</h2>
                     <p className="booking-modal-subtitle">{hotel.name} · {hotel.address}</p>
-                    <div className="booking-room-preview">
+                    {selectedRoom && <div className="booking-room-preview">
                         {primaryMedia(roomMedia[selectedRoom.room_id] ?? []) ? <img src={primaryMedia(roomMedia[selectedRoom.room_id] ?? [])!.url} alt={selectedRoom.room_type} onError={() => void refreshExpiredRoomMedia(selectedRoom.room_id)} /> : <div className="customer-room-placeholder booking-room-preview-fallback" aria-hidden="true">{selectedRoom.room_type.slice(0, 1)}</div>}
                         <div><h3>{selectedRoom.room_type}</h3><p>Room {selectedRoom.room_number}</p><strong>₱{Number(selectedRoom.price_per_night).toLocaleString("en-PH")} / night</strong></div>
-                    </div>
-                    <RoomAmenityChips amenities={roomAmenities[selectedRoom.room_id] ?? []} />
+                    </div>}
+                    {selectedRoom && <RoomAmenityChips amenities={roomAmenities[selectedRoom.room_id] ?? []} />}
                     <form className="booking-form" onSubmit={book}>
                         {error && <p className="booking-error" role="alert">{error}</p>}
-                        <div className="booking-form-row"><label>Check-in<input type="date" min={bookingBounds.today} required value={dates.checkIn} onChange={(event) => setDates({ ...dates, checkIn: event.target.value })} /></label><label>Check-out<input type="date" min={getCheckOutMin(dates.checkIn, bookingBounds.today)} required value={dates.checkOut} onChange={(event) => setDates({ ...dates, checkOut: event.target.value })} /></label></div>
+                        {selectionMessage && <p className="booking-error" role="status">{selectionMessage}</p>}
+                        {availability.error && <p className="customer-form-note" role="status">Availability could not be checked. You can still submit; availability is checked again when booking.</p>}
+                        <label>Room<BookingResourceOptions kind="room" items={rooms.filter((room) => room.status.toLowerCase() === "available")} unavailableIds={availability.unavailableRoomIds} value={selectedRoom ? String(selectedRoom.room_id) : ""} onChange={(roomId) => { setSelectedRoom(rooms.find((room) => String(room.room_id) === roomId) ?? null); setSelectionMessage(""); }} /></label>
+                        <div className="booking-form-row"><label>Check-in<input type="date" min={bookingBounds.today} required value={dates.checkIn} onChange={(event) => { setDates({ ...dates, checkIn: event.target.value }); setSelectedRoom(null); setSelectionMessage(""); }} /></label><label>Check-out<input type="date" min={getCheckOutMin(dates.checkIn, bookingBounds.today)} required value={dates.checkOut} onChange={(event) => { setDates({ ...dates, checkOut: event.target.value }); setSelectedRoom(null); setSelectionMessage(""); }} /></label></div>
                         <label>Special Requests (optional)<textarea rows={3} value={specialRequest} onChange={(event) => setSpecialRequest(event.target.value)} placeholder="Anything we should know before your stay?" /></label>
-                        <button type="submit" className="booking-submit-button" disabled={saving}>Confirm Reservation</button>
+                        <button type="submit" className="booking-submit-button" disabled={saving || availability.loading || !selectedRoom}>Confirm Reservation</button>
                     </form>
                 </>}
             </section>
