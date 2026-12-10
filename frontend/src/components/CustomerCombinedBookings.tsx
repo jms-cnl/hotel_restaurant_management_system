@@ -9,6 +9,7 @@ import { MockPaymentStep } from "./MockPaymentStep";
 import { combinedBookingAmount, emptyMockPayment, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import { buildCustomerCombinedPaymentPayload, customerCombinedPaymentFlow, initialCustomerCombinedPaymentFlow } from "../customerCombinedPayment";
 import { PaymentPill } from "./PaymentPill";
+import { useDirtyForm } from "../dirtyForm";
 import { canContinue, createAvailabilityChecker, emptyAvailability, resolveAvailability, type AvailabilityState, type AvailabilityResult } from "../combinedAvailability";
 import type { CombinedBooking, RestaurantTable, Room, User } from "../types";
 
@@ -26,6 +27,7 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
     const [activeStep, setActiveStep] = useState<WizardStep>(() => createCombinedWizardSteps());
     const [paymentFlow, dispatchPaymentFlow] = useReducer(customerCombinedPaymentFlow, initialCustomerCombinedPaymentFlow);
     const [paymentValue, setPaymentValue] = useState<MockPaymentValue>(emptyMockPayment);
+    const bookingDirty = useDirtyForm({ ...form, paymentStarted: Object.values(paymentValue).some(Boolean) });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [optionsError, setOptionsError] = useState("");
@@ -104,6 +106,7 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
             }, result));
             setMessage("Payment successful (mock). Booking pending approval.");
             setForm(initialForm);
+            bookingDirty.reset({ ...initialForm, paymentStarted: false });
             setActiveStep(createCombinedWizardSteps());
             dispatchPaymentFlow({ type: "success" });
             setPaymentValue(emptyMockPayment);

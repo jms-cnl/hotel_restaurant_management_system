@@ -6,6 +6,7 @@ import { shouldSubmitCombinedBooking } from "../combinedWizardSteps";
 import { getBookingDateTimeBounds, getCheckOutMin, getDiningDateBounds, getEndTimeMin, getStartTimeMin, validateCombinedBookingDates, validateHotelBookingDates } from "../reservationStats";
 import type { RestaurantTable, Room, User } from "../types";
 import { createAvailabilityChecker, emptyAvailability, resolveAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
+import { useDirtyForm } from "../dirtyForm";
 
 type WizardForm = {
     room_id: string;
@@ -16,6 +17,7 @@ type WizardForm = {
     start_time: string;
     end_time: string;
 };
+const initialWizardForm: WizardForm = { room_id: "", check_in_date: "", check_out_date: "", table_id: "", reservation_date: "", start_time: "", end_time: "" };
 
 type CombinedStayDiningStepProps = {
     restaurantIds: number[];
@@ -82,8 +84,11 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
     const isStaff = user?.role?.role_name === "Staff";
     const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [step, setStep] = useState(1); const [inventoryLoading, setInventoryLoading] = useState(true); const [selectedHotelId, setSelectedHotelId] = useState(""); const [selectedRestaurantId, setSelectedRestaurantId] = useState(""); const [form, setForm] = useState({ room_id: "", check_in_date: "", check_out_date: "", table_id: "", reservation_date: "", start_time: "", end_time: "" });
     const [guestQuery, setGuestQuery] = useState(""); const [guests, setGuests] = useState<Array<{ id: string; full_name: string; email: string }>>([]); const [selectedGuest, setSelectedGuest] = useState<{ id: string; full_name: string; email: string } | null>(null);
+    const dirtyValues = { form, selectedHotelId, selectedRestaurantId, guestQuery, guestId: selectedGuest?.id ?? "" };
+    const bookingDirty = useDirtyForm(dirtyValues);
     const checker = useRef(createAvailabilityChecker(apiGet<AvailabilityResult>)); const [availability, setAvailability] = useState<AvailabilityState>(emptyAvailability); const [selectionMessage, setSelectionMessage] = useState("");
     useEffect(() => { Promise.all([apiGet<Room[]>("/rooms"), apiGet<RestaurantTable[]>("/tables")]).then(([roomData, tableData]) => { setRooms(roomData); setTables(tableData); if (roomData[0]) setSelectedHotelId(String(roomData[0].hotel_id)); if (tableData[0]) setSelectedRestaurantId(String(tableData[0].restaurant_id)); }).catch(e => setError(e instanceof Error ? e.message : "Unable to load rooms and tables")).finally(() => setInventoryLoading(false)); }, []);
+    useEffect(() => { if (!inventoryLoading) bookingDirty.reset({ form: initialWizardForm, selectedHotelId, selectedRestaurantId, guestQuery: "", guestId: "" }); }, [inventoryLoading]);
     useEffect(() => {
         if (!isStaff) return;
         let current = true;
@@ -110,7 +115,7 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
         event.preventDefault(); if (!shouldSubmitCombinedBooking("submit", String(step), String(reviewStep)) || (isStaff && !selectedGuest)) return; setError(""); setMessage("");
         const validationError = validateCombinedBookingDates(form.check_in_date, form.check_out_date, form.reservation_date, form.start_time, form.end_time);
         if (validationError) { setError(validationError); return; }
-        try { await apiPost("/combined-bookings/hotel-restaurant", buildCombinedWizardBookingPayload(form, isStaff ? selectedGuest?.id : undefined)); setMessage("Combined booking created"); onCreated(); setStep(1); } catch (e) { setError(e instanceof Error ? e.message : "Combined booking failed"); }
+        try { await apiPost("/combined-bookings/hotel-restaurant", buildCombinedWizardBookingPayload(form, isStaff ? selectedGuest?.id : undefined)); setMessage("Combined booking created"); bookingDirty.reset(dirtyValues); onCreated(); setStep(1); } catch (e) { setError(e instanceof Error ? e.message : "Combined booking failed"); }
     };
     const hotelIds = Array.from(new Set(rooms.map(room => room.hotel_id)));
     const restaurantIds = Array.from(new Set(tables.map(table => table.restaurant_id)));

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
 import { loginRequiredTarget } from "../appAccess";
+import { useDirtyForm } from "../dirtyForm";
 import { buildHotelReservationPayload, getAddressCity, isVenueBookable, mergeRoomMedia, refreshRoomMediaOnce } from "../customerData";
 import { getBookingDateTimeBounds, getCheckOutMin, validateHotelBookingDates } from "../reservationStats";
 import { getRoomRequestedForBooking } from "../customerReservationNavigation";
@@ -41,6 +42,8 @@ export function HotelDetails() {
     const [paymentValue, setPaymentValue] = useState<MockPaymentValue>(emptyMockPayment);
     const [paymentError, setPaymentError] = useState("");
     const [paymentSuccess, setPaymentSuccess] = useState(false);
+    const roomRequestInitial = { dates: { checkIn: "", checkOut: "" }, specialRequest: "", paymentStarted: false };
+    const bookingDirty = useDirtyForm({ dates, specialRequest, paymentStarted: Object.values(paymentValue).some(Boolean) });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -126,12 +129,23 @@ export function HotelDetails() {
             return;
         }
         setSelectedRoom(room);
-        setDates({ checkIn: "", checkOut: "" });
+        setDates(roomRequestInitial.dates);
         setSpecialRequest("");
+        bookingDirty.reset(roomRequestInitial);
         setPaymentStep(false);
         setPaymentValue(emptyMockPayment);
         setPaymentError("");
         setError("");
+    };
+
+    const closeBooking = () => {
+        if (!bookingDirty.confirmDiscard()) return;
+        setSelectedRoom(null);
+        setDates(roomRequestInitial.dates);
+        setSpecialRequest("");
+        setPaymentStep(false);
+        setPaymentValue(emptyMockPayment);
+        bookingDirty.reset(roomRequestInitial);
     };
 
     const book = async (event: FormEvent) => {
@@ -153,6 +167,10 @@ export function HotelDetails() {
         try {
             await apiPost("/reservations", { ...buildHotelReservationPayload(selectedRoom.room_id, dates.checkIn, dates.checkOut, specialRequest), ...mockPaymentPayload(result) });
             setSelectedRoom(null);
+            setDates(roomRequestInitial.dates);
+            setSpecialRequest("");
+            setPaymentValue(emptyMockPayment);
+            bookingDirty.reset(roomRequestInitial);
             setPaymentSuccess(true);
         } catch (caught) {
             setPaymentError(caught instanceof Error && (caught.message === "Payment failed" || (caught as { status?: number }).status === 402)
@@ -199,9 +217,9 @@ export function HotelDetails() {
             </article>)}</div> : <div className="customer-empty-state">No restaurants are listed for Maison Valment.</div>}
         </section>
         {!venueBookable && <div className="customer-form-note">This hotel is not active and cannot accept reservation requests.</div>}
-        {selectedRoom && <div className="booking-overlay" role="presentation" onClick={() => setSelectedRoom(null)}>
+        {selectedRoom && <div className="booking-overlay" role="presentation" onClick={closeBooking}>
             <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="hotel-booking-title" onClick={(event) => event.stopPropagation()}>
-                <button type="button" className="booking-modal-close" aria-label="Close booking form" onClick={() => setSelectedRoom(null)}>×</button>
+                <button type="button" className="booking-modal-close" aria-label="Close booking form" onClick={closeBooking}>×</button>
                 {paymentStep ? <><button type="button" className="combined-secondary-button" onClick={() => setPaymentStep(false)}>Back</button><MockPaymentStep amount={roomBookingAmount(dates.checkIn, dates.checkOut, selectedRoom.price_per_night)} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} /></> : <>
                     <h2 id="hotel-booking-title">Book a Room</h2>
                     <p className="booking-modal-subtitle">{hotel.name} · {hotel.address}</p>
