@@ -12,7 +12,7 @@ declare global {
                 roleName: string;
                 /** Internal server-only token for user-scoped Supabase requests. Never serialize req.auth. */
                 accessToken: string;
-                authMethod: "session_cookie" | "legacy_bearer";
+                authMethod: "session_cookie";
                 sessionId?: string;
                 sessionPurpose?: "app" | "recovery";
                 sessionScope?: "application" | "password_reset";

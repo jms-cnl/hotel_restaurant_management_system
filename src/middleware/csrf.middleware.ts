@@ -16,12 +16,6 @@ export const requireSessionCsrf = (req: Request, res: Response, next: NextFuncti
         return;
     }
 
-    // Preserve the legacy bearer path until the frontend is migrated to cookie sessions.
-    if (auth.authMethod === "legacy_bearer") {
-        next();
-        return;
-    }
-
     const token = req.get("X-CSRF-Token") ?? "";
     if (!auth.csrfTokenHash || !verifySessionCsrfToken(auth.csrfTokenHash, token)) {
         res.status(403).json({ message: "Invalid or missing CSRF token" });

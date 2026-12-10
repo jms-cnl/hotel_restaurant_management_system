@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import type { User } from "@supabase/supabase-js";
-import { getBearerToken, getRequestSupabase, runWithRequest } from "../config/supabase.js";
+import { getRequestSupabase, runWithRequest } from "../config/supabase.js";
 import { SESSION_COOKIE_NAME, sessionCookieOptions } from "../config/session-cookie.js";
 import type { ResolveSessionOptions, ResolvedSession } from "../services/session.service.js";
 import { isSessionIdleExpiredForRole, sessionIdleTimeoutForRoleMs } from "../services/session-policy.js";
@@ -87,21 +87,6 @@ export const readSessionCookie = (req: Request): SessionCookieResult => {
 
 const clearSessionCookie = (res: Response) => res.clearCookie(SESSION_COOKIE_NAME, sessionCookieOptions());
 
-const hasRecoveryAmr = (token: string): boolean => {
-    try {
-        const payload = token.split(".")[1];
-        if (!payload) return false;
-        const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
-            amr?: Array<string | { method?: string }>;
-        };
-        return claims.amr?.some((entry) =>
-            typeof entry === "string" ? entry === "recovery" : entry.method === "recovery"
-        ) ?? false;
-    } catch {
-        return false;
-    }
-};
-
 export const createAuthenticationMiddleware = (
     options: { allowRecovery?: boolean; requireCsrf?: boolean; invalidCookieBehavior?: "reject" | "anonymous" | "logged-out" } = {},
     overrides: Partial<AuthenticationDependencies> = {}
@@ -129,50 +114,38 @@ export const createAuthenticationMiddleware = (
             handleInvalidCookie(req, res, next, "Invalid or expired session");
             return;
         }
+        if (!cookie.present) {
+            res.status(401).json({ message: "Authentication required" });
+            return;
+        }
 
         const now = dependencies.now();
         let resolved: ResolvedSession | null = null;
-        let accessToken: string | null = null;
-        let authMethod: "session_cookie" | "legacy_bearer";
+        let accessToken: string;
 
         try {
-            if (cookie.present) {
-                resolved = await dependencies.resolveSession(cookie.value!, now, { allowRecovery: true });
-                if (!resolved) {
-                    handleInvalidCookie(req, res, next, "Invalid or expired session");
-                    return;
-                }
-                accessToken = resolved.credentials.accessToken;
-                authMethod = "session_cookie";
-            } else {
-                accessToken = getBearerToken(req);
-                if (!accessToken) {
-                    res.status(401).json({ message: "Authentication required" });
-                    return;
-                }
-                authMethod = "legacy_bearer";
+            resolved = await dependencies.resolveSession(cookie.value!, now, { allowRecovery: true });
+            if (!resolved) {
+                handleInvalidCookie(req, res, next, "Invalid or expired session");
+                return;
             }
+            accessToken = resolved.credentials.accessToken;
 
             const client = dependencies.getRequestSupabase(req, accessToken);
             const { data: authData, error: authError } = await client.auth.getUser(accessToken);
             if (authError || !authData.user) {
-                if (resolved) {
-                    await dependencies.revokeCurrentSession(resolved.session.sessionId, now);
-                    handleInvalidCookie(req, res, next, "Invalid or expired access token");
-                } else {
-                    res.status(401).json({ message: "Invalid or expired access token" });
-                }
+                await dependencies.revokeCurrentSession(resolved.session.sessionId, now);
+                handleInvalidCookie(req, res, next, "Invalid or expired access token");
                 return;
             }
 
-            if (resolved && resolved.session.userId !== authData.user.id) {
+            if (resolved.session.userId !== authData.user.id) {
                 await dependencies.revokeCurrentSession(resolved.session.sessionId, now);
                 handleInvalidCookie(req, res, next, "Session identity mismatch");
                 return;
             }
 
-            const isRecoverySession = resolved?.session.purpose === "recovery"
-                || (!resolved && authMethod === "legacy_bearer" && hasRecoveryAmr(accessToken));
+            const isRecoverySession = resolved.session.purpose === "recovery";
             if (isRecoverySession && !options.allowRecovery) {
                 if (invalidCookieBehavior === "anonymous" && resolved?.session.purpose === "recovery") {
                     delete req.auth;
@@ -185,8 +158,7 @@ export const createAuthenticationMiddleware = (
 
             const { profile, error: profileError } = await dependencies.getProfile(client, authData.user.id);
             if (profileError || !profile) {
-                if (resolved) handleInvalidCookie(req, res, next, "Authenticated user profile not found");
-                else res.status(401).json({ message: "Authenticated user profile not found" });
+                handleInvalidCookie(req, res, next, "Authenticated user profile not found");
                 return;
             }
 
@@ -196,46 +168,41 @@ export const createAuthenticationMiddleware = (
                 return;
             }
 
-            if (resolved) {
-                let roleIdleExpired: boolean;
-                try {
-                    roleIdleExpired = isSessionIdleExpiredForRole(resolved.session.lastActivityAt, role.role_name, now);
-                } catch {
-                    await dependencies.revokeCurrentSession(resolved.session.sessionId, now);
-                    res.status(403).json({ message: "Authenticated user has an unsupported application role" });
-                    return;
-                }
-                if (roleIdleExpired) {
-                    await dependencies.revokeCurrentSession(resolved.session.sessionId, now);
-                    handleInvalidCookie(req, res, next, "Session expired due to inactivity");
-                    return;
-                }
+            let roleIdleExpired: boolean;
+            try {
+                roleIdleExpired = isSessionIdleExpiredForRole(resolved.session.lastActivityAt, role.role_name, now);
+            } catch {
+                await dependencies.revokeCurrentSession(resolved.session.sessionId, now);
+                res.status(403).json({ message: "Authenticated user has an unsupported application role" });
+                return;
+            }
+            if (roleIdleExpired) {
+                await dependencies.revokeCurrentSession(resolved.session.sessionId, now);
+                handleInvalidCookie(req, res, next, "Session expired due to inactivity");
+                return;
             }
 
             const authContext = {
                 user: authData.user,
                 profile: { user_id: profile.user_id, role_id: profile.role_id },
                 roleName: role.role_name,
-                authMethod,
-                ...(resolved ? {
-                    sessionId: resolved.session.sessionId,
-                    sessionPurpose: resolved.session.purpose,
-                    sessionScope: resolved.session.scope,
-                    sessionLastActivityAt: resolved.session.lastActivityAt
-                } : {})
+                authMethod: "session_cookie",
+                sessionId: resolved.session.sessionId,
+                sessionPurpose: resolved.session.purpose,
+                sessionScope: resolved.session.scope,
+                sessionLastActivityAt: resolved.session.lastActivityAt
             } as NonNullable<Request["auth"]>;
             Object.defineProperty(authContext, "accessToken", { value: accessToken, enumerable: false });
-            if (resolved) {
-                Object.defineProperty(authContext, "csrfTokenHash", { value: resolved.csrfTokenHash, enumerable: false });
-            }
+            Object.defineProperty(authContext, "csrfTokenHash", { value: resolved.csrfTokenHash, enumerable: false });
             req.auth = authContext;
+            const sessionId = resolved.session.sessionId;
 
             dependencies.runWithRequest(req, () => {
                 const afterCsrf = (error?: unknown) => {
                     if (error) { next(error); return; }
                     const changesState = ["POST", "PUT", "PATCH", "DELETE"].includes(req.method.toUpperCase());
-                    if (!resolved || !changesState || authMethod !== "session_cookie" || isSessionRevocationRequest(req)) { next(); return; }
-                    void dependencies.recordMeaningfulActivity(resolved.session.sessionId, role.role_name!, now)
+                    if (!changesState || isSessionRevocationRequest(req)) { next(); return; }
+                    void dependencies.recordMeaningfulActivity(sessionId, role.role_name!, now)
                         .then((updated) => {
                             if (!updated) { handleInvalidCookie(req, res, next, "Session expired"); return; }
                             res.cookie(SESSION_COOKIE_NAME, cookie.value!, sessionCookieOptions(sessionIdleTimeoutForRoleMs(role.role_name!)));
@@ -260,12 +227,8 @@ export const authenticate = createAuthenticationMiddleware();
 const optionalCookieAuthenticate = createAuthenticationMiddleware({ invalidCookieBehavior: "anonymous" });
 export const optionalAuthenticate = (req: Request, res: Response, next: NextFunction) => {
     const cookie = readSessionCookie(req);
-    const bearerToken = getBearerToken(req);
-    if ((cookie.present || cookie.invalid) && bearerToken === null) {
+    if (cookie.present || cookie.invalid) {
         return optionalCookieAuthenticate(req, res, next);
-    }
-    if (cookie.present || cookie.invalid || bearerToken !== null) {
-        return authenticate(req, res, next);
     }
     runWithRequest(req, next);
 };
@@ -273,7 +236,6 @@ export const authenticateRecovery = createAuthenticationMiddleware({ allowRecove
 const logoutAuthenticate = createAuthenticationMiddleware({ allowRecovery: true, invalidCookieBehavior: "logged-out" });
 export const authenticateLogout = (req: Request, res: Response, next: NextFunction) => {
     const cookie = readSessionCookie(req);
-    if (getBearerToken(req) !== null) return authenticateRecovery(req, res, next);
     if (!cookie.present && !cookie.invalid) {
         clearSessionCookie(res);
         res.status(204).send();
@@ -292,39 +254,7 @@ export const requireRecoverySession = (req: Request, res: Response, next: NextFu
     res.status(403).json({ message: "A restricted recovery session is required" });
 };
 
-export const requireRecoveryToken = (req: Request, res: Response, next: NextFunction) => {
-    if (req.auth?.sessionPurpose) {
-        if (req.auth.sessionPurpose === "recovery" && req.auth.sessionScope === "password_reset") {
-            next();
-            return;
-        }
-        res.status(403).json({ message: "Password reset requires a recovery session" });
-        return;
-    }
-
-    const token = getBearerToken(req);
-
-    try {
-        const payload = token?.split(".")[1];
-        if (!payload) throw new Error("Invalid token");
-
-        const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
-            amr?: Array<string | { method?: string }>;
-        };
-        const isRecovery = claims.amr?.some((entry) =>
-            typeof entry === "string" ? entry === "recovery" : entry.method === "recovery"
-        );
-
-        if (isRecovery) {
-            next();
-            return;
-        }
-    } catch {
-        // Reject malformed tokens; authenticate must run first to verify valid tokens.
-    }
-
-    res.status(403).json({ message: "Password reset requires a recovery link" });
-};
+export const requireRecoveryToken = requireRecoverySession;
 
 export const requireRole = (...allowedRoles: string[]) => {
     const allowed = new Set(allowedRoles.map((role) => role.toLowerCase()));
