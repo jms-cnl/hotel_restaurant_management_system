@@ -9,12 +9,12 @@ test("customer home presents one hotel and removes the multi-hotel directory and
 
     assert.doesNotMatch(home, /Explore Places to Stay/);
     assert.doesNotMatch(home, /Location<select|\[location, setLocation\]|getAddressLocations|\n\s*location,/);
-    assert.match(home, /hotel-detail-heading/);
+    assert.match(home, /home-hero/);
     assert.match(home, /hotel\.name/);
     assert.match(home, /className="hotel-rooms-section"/);
     assert.match(home, /<HotelRoomList /);
     assert.match(home, /className="hotel-restaurants-section"/);
-    assert.match(home, /className="hotel-restaurant-card"/);
+    assert.match(home, /<HotelRestaurantCard /);
     assert.doesNotMatch(home, /className="sample-card customer-resource-card"/);
     assert.doesNotMatch(home, /filterHotels|BUDGET_TIERS|budgetTier|setAvailability|setSearch/);
 });

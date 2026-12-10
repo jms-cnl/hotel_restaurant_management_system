@@ -1,17 +1,30 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { apiGet } from "../api";
 import { useAuth } from "../auth";
 import { loginRequiredTarget } from "../appAccess";
 import { refreshMediaOnce } from "../customerData";
-import { mediaImageOrFallback } from "../mediaDisplay";
 import { getHomeRoomBookingNavigation } from "../customerReservationNavigation";
 import { loadRoomAmenities, type RoomAmenity } from "./RoomAmenityChips";
-import { HotelRoomList } from "./HotelRoomList";
+import { HotelRoomList, roomCountLabel } from "./HotelRoomList";
+import { HotelRestaurantCard, restaurantCountLabel } from "./HotelRestaurantCard";
+import { SectionHeading } from "./SectionHeading";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
 
 const primaryImageUrl = (media: Media[]) => media.find((item) => item.is_primary)?.url ?? media[0]?.url;
+
+const scrollToSection = (event: MouseEvent<HTMLAnchorElement>) => {
+    const target = document.getElementById(event.currentTarget.hash.slice(1));
+    if (!target) return;
+    event.preventDefault();
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
+};
+
+const PinIcon = () => <svg className="home-hero-pin" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
+</svg>;
 
 export function CustomerHome() {
     const navigate = useNavigate();
@@ -95,27 +108,38 @@ export function CustomerHome() {
     const hotelRooms = hotel ? rooms.filter((room) => room.hotel_id === hotel.hotel_id) : [];
     return <div className="customer-home">
         {loading ? <section className="hero customer-hero"><LoadingIndicator className="customer-empty-state" label="Loading hotel details…" /></section>
-            : hotel ? <section className="hero customer-hero hotel-detail-heading">
-                <div className="hotel-detail-gallery">
-                    {mediaImageOrFallback(hotelImage, url => <img className="hotel-detail-main-image" src={url} alt={hotel.name} onError={() => void refreshImage("hotel", hotel.hotel_id, setHotelImage)} />, <div className="customer-detail-placeholder hotel-visual" role="img" aria-label="Hotel image not available"><span>H</span></div>)}
-                </div>
-                <div><p className="eyebrow">MAISON VALMENT · {hotel.status}</p><h1>{hotel.name}</h1><p className="hero-description">📍 {hotel.address}</p>{hotel.description && <p>{hotel.description}</p>}{hotel.contact_number && <p>{hotel.contact_number}{hotel.email ? ` · ${hotel.email}` : ""}</p>}</div>
-            </section> : <section className="hero customer-hero"><p className="eyebrow">MAISON VALMENT</p><h1>Hotel details unavailable</h1><p className="hero-description">{hotelError || "Maison Valment is not available right now. Please check back later."}</p></section>}
+            : hotel ? <>
+                <section className="home-hero">
+                    {hotelImage && <img className="home-hero-photo" src={hotelImage} alt="" onError={() => void refreshImage("hotel", hotel.hotel_id, setHotelImage)} />}
+                    <div className="home-hero-content">
+                        <h1>{hotel.name}</h1>
+                        {hotel.description && <p className="home-hero-description">{hotel.description}</p>}
+                        <p className="home-hero-address"><PinIcon />{hotel.address}</p>
+                        <div className="home-hero-actions">
+                            <a className="home-hero-primary" href="#home-rooms" onClick={scrollToSection}>Book a room</a>
+                            <a className="home-hero-secondary" href="#home-dining" onClick={scrollToSection}>Reserve a table</a>
+                        </div>
+                    </div>
+                </section>
+                {(hotel.contact_number || hotel.email) && <p className="home-contact-strip">
+                    {hotel.contact_number && <a href={`tel:${hotel.contact_number.replace(/[^\d+]/g, "")}`}>{hotel.contact_number}</a>}
+                    {hotel.email && <a href={`mailto:${hotel.email}`}>{hotel.email}</a>}
+                </p>}
+            </> : <section className="hero customer-hero"><p className="eyebrow">MAISON VALMENT</p><h1>Hotel details unavailable</h1><p className="hero-description">{hotelError || "Maison Valment is not available right now. Please check back later."}</p></section>}
 
         {hotelError && hotel && <div className="alert error customer-alert" role="alert">Hotel details could not be loaded: {hotelError}</div>}
-        {hotel && <section className="hotel-rooms-section">
-            <div className="hotel-rooms-heading"><div><p className="eyebrow">FIND YOUR PERFECT STAY</p><h2>Available Rooms</h2></div><span>{hotelRooms.filter((room) => room.status.toLowerCase() === "available").length} available</span></div>
-            {roomError ? <div className="customer-form-note" role="status">Hotel room information is unavailable.</div> : hotelRooms.length ? <HotelRoomList rooms={hotelRooms} amenities={roomAmenities} bookLabel="Book a Room"
-                renderImage={(room) => mediaImageOrFallback(roomImages[room.room_id], url => <img className="hotel-room-image" src={url} alt={room.room_type} onError={() => void refreshImage("room", room.room_id, (freshUrl) => setRoomImages(current => ({ ...current, [room.room_id]: freshUrl })))} />, <div className="hotel-room-image customer-room-placeholder" aria-hidden="true">{room.room_type.slice(0, 1)}</div>)}
+        {hotel && <section className="hotel-rooms-section" id="home-rooms" aria-labelledby="home-rooms-title">
+            <SectionHeading id="home-rooms-title" title="Stay" count={roomError ? "" : roomCountLabel(hotelRooms)} />
+            {roomError ? <div className="customer-form-note" role="status">Hotel room information is unavailable.</div> : hotelRooms.length ? <HotelRoomList rooms={hotelRooms} amenities={roomAmenities}
+                photos={(room) => roomImages[room.room_id] ? [roomImages[room.room_id]] : []}
+                onPhotoError={(room) => void refreshImage("room", room.room_id, (freshUrl) => setRoomImages(current => ({ ...current, [room.room_id]: freshUrl })))}
                 onBook={(room) => { if (!user) { const target = loginRequiredTarget(location); navigate(target.pathname, { state: target.state }); return; } const target = getHomeRoomBookingNavigation(hotel.hotel_id, room.room_id); navigate(target.pathname, { state: target.state }); }} /> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}
         </section>}
 
-        <section className="hotel-restaurants-section" aria-labelledby="hotel-restaurants-title">
-            <div className="hotel-rooms-heading"><div><p className="eyebrow">DINING AT MAISON VALMENT</p><h2 id="hotel-restaurants-title">Restaurants</h2></div><span>{restaurants.length} {restaurants.length === 1 ? "restaurant" : "restaurants"}</span></div>
-            {loading ? <div className="customer-empty-state"><LoadingIndicator label="Loading restaurants…" /></div> : restaurantError ? <div className="customer-form-note" role="status">Restaurant information is unavailable.</div> : restaurants.length ? <div className="hotel-restaurant-grid">{restaurants.map((restaurant) => <article className="hotel-restaurant-card" key={restaurant.restaurant_id}>
-                {mediaImageOrFallback(restaurantImages[restaurant.restaurant_id], url => <img src={url} alt={restaurant.name} onError={() => void refreshImage("restaurant", restaurant.restaurant_id, (freshUrl) => setRestaurantImages(current => ({ ...current, [restaurant.restaurant_id]: freshUrl })))} />, null)}
-                <p className="eyebrow">RESTAURANT · {restaurant.status}</p><h3>{restaurant.name}</h3><p>{restaurant.description || "Explore the menu and reserve a table."}</p><small>{restaurant.address}</small><Link to={`/restaurants/${restaurant.restaurant_id}`}>View restaurant details</Link>
-            </article>)}</div> : <div className="customer-empty-state">No restaurants are listed for Maison Valment.</div>}
+        <section className="hotel-restaurants-section" id="home-dining" aria-labelledby="hotel-restaurants-title">
+            <SectionHeading id="hotel-restaurants-title" title="Dine" count={restaurantCountLabel(restaurants)} />
+            {loading ? <div className="customer-empty-state"><LoadingIndicator label="Loading restaurants…" /></div> : restaurantError ? <div className="customer-form-note" role="status">Restaurant information is unavailable.</div> : restaurants.length ? <div className="dine-grid">{restaurants.map((restaurant) => <HotelRestaurantCard key={restaurant.restaurant_id} restaurant={restaurant} image={restaurantImages[restaurant.restaurant_id]}
+                onImageError={() => void refreshImage("restaurant", restaurant.restaurant_id, (freshUrl) => setRestaurantImages(current => ({ ...current, [restaurant.restaurant_id]: freshUrl })))} />)}</div> :<div className="customer-empty-state">No restaurants are listed for Maison Valment.</div>}
         </section>
     </div>;
 }

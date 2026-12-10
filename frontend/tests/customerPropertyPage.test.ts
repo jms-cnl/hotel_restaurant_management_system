@@ -12,7 +12,7 @@ test("hotel property page loads existing room, restaurant, and amenity resources
     assert.match(page, /apiGet<Amenity\[]>\(`/);
     assert.match(page, /className="hotel-restaurants-section"/);
     assert.match(page, /restaurants\.map\(\(restaurant\)/);
-    assert.match(page, /to=\{`\/restaurants\/\$\{restaurant\.restaurant_id\}`\}/);
+    assert.match(page, /<HotelRestaurantCard /);
 });
 
 test("hotel property page keeps the hotel-load failure state", async () => {
@@ -41,7 +41,7 @@ test("customer navigation and home search use singular establishment wording", a
     ]);
 
     assert.match(layout, /\["Hotel & Restaurant", "\/home"\]/);
-    assert.match(home, /hotel-detail-heading/);
+    assert.match(home, /home-hero/);
     assert.match(home, /hotel-rooms-section/);
     assert.match(home, /hotel-restaurants-section/);
     assert.doesNotMatch(home, /Search hotel or restaurant|Budget<select|Availability<select/);
