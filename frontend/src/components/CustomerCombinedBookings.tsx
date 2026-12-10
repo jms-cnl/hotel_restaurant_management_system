@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
 import { isVenueBookable } from "../customerData";
@@ -9,6 +9,7 @@ import { MockPaymentStep } from "./MockPaymentStep";
 import { combinedBookingAmount, emptyMockPayment, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import { buildCustomerCombinedPaymentPayload, customerCombinedPaymentFlow, initialCustomerCombinedPaymentFlow } from "../customerCombinedPayment";
 import { PaymentPill } from "./PaymentPill";
+import { canContinue, createAvailabilityChecker, emptyAvailability, resolveAvailability, type AvailabilityState, type AvailabilityResult } from "../combinedAvailability";
 import type { CombinedBooking, RestaurantTable, Room, User } from "../types";
 
 const initialForm: CombinedWizardForm = { roomId: "", checkIn: "", checkOut: "", tableId: "", date: "", startTime: "", endTime: "" };
@@ -29,6 +30,9 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
     const [error, setError] = useState("");
     const [optionsError, setOptionsError] = useState("");
     const [message, setMessage] = useState("");
+    const checker = useRef(createAvailabilityChecker(apiGet<AvailabilityResult>));
+    const [availability, setAvailability] = useState<AvailabilityState>(emptyAvailability);
+    const [selectionMessage, setSelectionMessage] = useState("");
 
     const load = () => {
         setLoading(true);
@@ -43,6 +47,21 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
         return Promise.all([bookings, options]).finally(() => setLoading(false));
     };
     useEffect(() => { void load(); }, []);
+    useEffect(() => {
+        let current = true;
+        setAvailability(state => ({ ...state, loading: !!(form.checkIn && form.checkOut || form.date && form.startTime && form.endTime), error: "" }));
+        checker.current.check({ check_in_date: form.checkIn, check_out_date: form.checkOut, reservation_date: form.date, start_time: form.startTime, end_time: form.endTime }).then(result => {
+            if (!current) return;
+            setAvailability(result);
+            const room = resolveAvailability({ selectedId: form.roomId, kind: "room", result });
+            const table = resolveAvailability({ selectedId: form.tableId, kind: "table", result });
+            if (room.selectionMessage || table.selectionMessage) {
+                setForm(value => ({ ...value, roomId: room.selectedId, tableId: table.selectedId }));
+                setSelectionMessage(room.selectionMessage || table.selectionMessage);
+            }
+        });
+        return () => { current = false; };
+    }, [form.checkIn, form.checkOut, form.date, form.startTime, form.endTime]);
 
     const availableRooms = rooms.filter((room) => room.status.toLowerCase() === "available" && isVenueBookable(room.hotel?.status));
     const availableTables = tables.filter((table) => table.status.toLowerCase() === "available" && isVenueBookable(table.restaurant?.status));
@@ -52,6 +71,7 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
         tables: availableTables,
         user,
         update: (field: keyof CombinedWizardForm, value: string) => setForm((current) => ({ ...current, [field]: value })),
+        availability,
     };
     const advance = () => {
         if (activeStep.id === "review") {
@@ -63,6 +83,7 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
         }
         const validationError = getCombinedWizardStepError(activeStep.id, form);
         if (validationError) { setError(validationError); return; }
+        if (!canContinue(true, availability)) return;
         const next = activeStep.next();
         if (next) { setActiveStep(next); setError(""); }
     };
@@ -98,6 +119,7 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
     return <section className="customer-combined-bookings">
         <div className="reservations-heading"><div><p className="eyebrow">STAY AND DINE</p><h1>Combined bookings</h1><p>Request one room and one restaurant table together.</p></div><Link to="/hotels" className="combined-stay-button">Browse Maison Valment</Link></div>
         {error && <div className="alert error customer-alert" role="alert">{error}</div>}
+        {availability.loading && <p role="status">Checking availability…</p>}{availability.error && <p className="customer-form-note" role="status">{availability.error}</p>}{selectionMessage && <p className="customer-form-note" role="status">{selectionMessage}</p>}
         {optionsError && <div className="alert error customer-alert" role="alert">{optionsError}. Your existing combined bookings are still shown.</div>}
         {message && <div className="alert success customer-alert" role="status">{message}</div>}
         <div className="combined-booking-list">
@@ -111,10 +133,10 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
             <p className="eyebrow">MAKE A REQUEST</p><h2>Plan a stay and a meal</h2>
             <div className="combined-wizard-progress"><span>STEP {paymentFlow.step === "payment" ? 4 : activeStep.position} OF 4 · PAYMENT</span><strong>{paymentFlow.step === "payment" ? "Payment" : activeStep.title}</strong><progress max={4} value={paymentFlow.step === "payment" ? 4 : activeStep.position} aria-label="Combined booking progress" /></div>
             {paymentFlow.step === "payment" ? <MockPaymentStep amount={combinedBookingAmount(form.checkIn, form.checkOut, availableRooms.find((room) => String(room.room_id) === form.roomId)?.price_per_night ?? 0)} value={paymentValue} error={paymentFlow.error} onChange={setPaymentValue} onPay={pay} /> : activeStep.render(wizardContext)}
-            {paymentFlow.step !== "payment" && (!availableRooms.length || !availableTables.length) && <p className="customer-form-note">The system needs an available room and table before a combined request can be submitted.</p>}
+                {paymentFlow.step !== "payment" && (!availableRooms.length || !availableTables.length) && <p className="customer-form-note">The system needs an available room and table before a combined request can be submitted.</p>}
             <div className="combined-wizard-actions">
                 {(paymentFlow.step === "payment" || activeStep.previous()) && <button className="combined-secondary-button" type="button" onClick={goBack}>Back</button>}
-                {paymentFlow.step !== "payment" && <button key="continue" className="combined-primary-button" type="button" disabled={!availableRooms.length || !availableTables.length} onClick={advance}>{activeStep.id === "review" ? "Continue to Payment" : "Continue"}</button>}
+                {paymentFlow.step !== "payment" && <button key="continue" className="combined-primary-button" type="button" disabled={!availableRooms.length || !availableTables.length || availability.loading || !!(activeStep.id === "room" && availability.unavailableRoomIds.includes(Number(form.roomId))) || !!(activeStep.id === "table" && availability.unavailableTableIds.includes(Number(form.tableId)))} onClick={advance}>{activeStep.id === "review" ? "Continue to Payment" : "Continue"}</button>}
             </div>
         </form>
     </section>;
