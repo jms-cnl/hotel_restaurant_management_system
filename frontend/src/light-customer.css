@@ -396,3 +396,5 @@ html[data-theme="light"] .auth-collage-stat.gold { color: var(--light-text); bac
 html[data-theme="light"] .auth-collage-stat.gold strong { color: var(--light-accent); }
 html[data-theme="light"] .auth-collage-stat.navy { color: var(--light-surface); background-color: var(--light-text); border-color: var(--light-text); }
 html[data-theme="light"] .auth-collage-stat.navy strong { color: var(--light-accent-bg); }
+/* H97: ivory veil over the blurred auth background photo */
+html[data-theme="light"] .customer-auth-page::before { --light-auth-veil: color-mix(in srgb, color-mix(in srgb, var(--light-bg) 70%, var(--light-accent-bg)) 78%, transparent); background: linear-gradient(var(--light-auth-veil), var(--light-auth-veil)), var(--auth-bg, none) center / cover no-repeat var(--light-bg); }

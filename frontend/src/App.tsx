@@ -37,6 +37,7 @@ import { Reservations, StaffReservationsViewToggle } from "./components/StaffRes
 import { Profile } from "./components/ProfilePage";
 import { PasswordRequirements } from "./components/PasswordRequirements";
 import { AuthCollage } from "./components/AuthCollage";
+import { CustomerAuthPage } from "./components/CustomerAuthPage";
 
 export { Reservations, StaffReservationsViewToggle };
 
@@ -84,10 +85,9 @@ function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
             else { await login(form.email, form.password); navigate(postLoginPath(location.state?.from, user)); }
         } catch (caught) { setError(caught instanceof Error ? caught.message : "Request failed"); }
     };
-    return <main className="auth-page customer-auth-page"><div className="auth-split">
+    return <CustomerAuthPage><div className="auth-split">
         <AuthCollage />
         <form className="auth-card" onSubmit={submit}>
-        <p className="auth-switch auth-switch-top">{registerMode ? "Already have an account? " : "Don't have an account? "}<Link to={registerMode ? "/login" : "/register"}>{registerMode ? "Log in" : "Sign up"}</Link></p>
         <Link to="/login" className="auth-brand" aria-label={`${BRAND_NAME} home`}><BrandLogo size={44} /></Link>
         <p className="auth-eyebrow">{registerMode ? "START YOUR NEXT GETAWAY" : "WELCOME BACK"}</p>
         <h1>{registerMode ? "Create your account" : "Log in"}</h1>
@@ -100,8 +100,9 @@ function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
             {registerMode && <PasswordRequirements password={form.password} />}
             {!registerMode && <Link to="/forgot-password" className="auth-home-link">Forgot password?</Link>}
             <button className="auth-button" type="submit">{registerMode ? "Create account" : "Log in"}</button>
+            <p className="auth-switch">{registerMode ? "Already have an account? " : "Don't have an account? "}<Link to={registerMode ? "/login" : "/register"}>{registerMode ? "Log in" : "Sign up"}</Link></p>
         </div>
-    </form></div></main>;
+    </form></div></CustomerAuthPage>;
 }
 
 function PropertyDetailsRoute() {
@@ -271,7 +272,7 @@ function ManagerPlaceholder({ title, description }: { title: string; description
 function ForgotPassword() {
     const [email, setEmail] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [loading, setLoading] = useState(false);
     const submit = async (event: FormEvent) => { event.preventDefault(); setLoading(true); setError(""); setMessage(""); try { const result = await apiPost<{ message: string }>("/auth/forgot-password", { email }); setMessage(result.message); } catch (e) { setError(e instanceof Error ? e.message : "Unable to request password reset"); } finally { setLoading(false); } };
-    return <main className="auth-page customer-auth-page"><form className="auth-card" onSubmit={submit}><Link to="/login" className="auth-brand" aria-label={`${BRAND_NAME} home`}><BrandLogo size={44} /></Link><p className="auth-eyebrow">ACCOUNT RECOVERY</p><h1>Forgot password?</h1><p className="auth-description">Enter your account email and we’ll send a recovery link.</p>{error && <div className="alert error" role="alert">{error}</div>}{message && <div className="alert success" role="status">{message}</div>}<div className="auth-form"><label>Email address<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label><button className="auth-button" disabled={loading} type="submit">{loading ? "Sending…" : "Send reset link"}</button><Link className="auth-home-link" to="/login">Back to login</Link></div></form></main>;
+    return <CustomerAuthPage><form className="auth-card" onSubmit={submit}><Link to="/login" className="auth-brand" aria-label={`${BRAND_NAME} home`}><BrandLogo size={44} /></Link><p className="auth-eyebrow">ACCOUNT RECOVERY</p><h1>Forgot password?</h1><p className="auth-description">Enter your account email and we’ll send a recovery link.</p>{error && <div className="alert error" role="alert">{error}</div>}{message && <div className="alert success" role="status">{message}</div>}<div className="auth-form"><label>Email address<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label><button className="auth-button" disabled={loading} type="submit">{loading ? "Sending…" : "Send reset link"}</button><Link className="auth-home-link" to="/login">Back to login</Link></div></form></CustomerAuthPage>;
 }
 
 function ResetPassword() {
@@ -338,7 +339,7 @@ function ResetPassword() {
         };
     }, [recoveryRole]);
     const submit = async (event: FormEvent) => { event.preventDefault(); setError(""); if (passwordErrors(newPassword).length) { setError(`Password does not meet the requirements: ${passwordErrors(newPassword).join(", ")}`); return; } if (newPassword !== confirmPassword) { setError("Password confirmation does not match"); return; } setLoading(true); try { const result = await apiPost<{ message: string }>("/auth/reset-password", { new_password: newPassword }); setMessage(result.message); } catch (e) { setError(e instanceof Error ? e.message : "Reset session is invalid or expired"); } finally { setLoading(false); } };
-    return <main className="auth-page customer-auth-page"><form className="auth-card" onSubmit={submit}><Link to="/login" className="auth-brand" aria-label={`${BRAND_NAME} home`}><BrandLogo size={44} /></Link><p className="auth-eyebrow">ACCOUNT RECOVERY</p><h1>Set a new password</h1>{sessionWarning && <div className="alert error" role="status">Your recovery session will expire in two minutes. Save your work.</div>}{error && <div className="alert error" role="alert">{error}</div>}{message ? <><div className="alert success" role="status">{message}</div><button className="auth-button" type="button" onClick={() => navigate("/login")}>Back to login</button></> : <>{!loading && <div className="auth-form"><label>New password<input type="password" autoComplete="new-password" required value={newPassword} onChange={e => setNewPassword(e.target.value)} /></label><PasswordRequirements password={newPassword} /><label>Confirm password<input type="password" autoComplete="new-password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label><button className="auth-button" disabled={loading} type="submit">Update password</button></div>}</>}</form></main>;
+    return <CustomerAuthPage><form className="auth-card" onSubmit={submit}><Link to="/login" className="auth-brand" aria-label={`${BRAND_NAME} home`}><BrandLogo size={44} /></Link><p className="auth-eyebrow">ACCOUNT RECOVERY</p><h1>Set a new password</h1>{sessionWarning && <div className="alert error" role="status">Your recovery session will expire in two minutes. Save your work.</div>}{error && <div className="alert error" role="alert">{error}</div>}{message ? <><div className="alert success" role="status">{message}</div><button className="auth-button" type="button" onClick={() => navigate("/login")}>Back to login</button></> : <>{!loading && <div className="auth-form"><label>New password<input type="password" autoComplete="new-password" required value={newPassword} onChange={e => setNewPassword(e.target.value)} /></label><PasswordRequirements password={newPassword} /><label>Confirm password<input type="password" autoComplete="new-password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label><button className="auth-button" disabled={loading} type="submit">Update password</button></div>}</>}</form></CustomerAuthPage>;
 }
 
 type ResourceConfig = { title: string; endpoint: string; id: string; fields: string[]; search?: string };
