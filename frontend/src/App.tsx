@@ -38,6 +38,7 @@ import { Profile } from "./components/ProfilePage";
 import { PasswordRequirements } from "./components/PasswordRequirements";
 import { AuthCollage } from "./components/AuthCollage";
 import { CustomerAuthPage } from "./components/CustomerAuthPage";
+import { isValidPhone, PHONE_ERROR_MESSAGE } from "./phonePolicy";
 
 export { Reservations, StaffReservationsViewToggle };
 
@@ -80,6 +81,7 @@ function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
     const submit = async (event: FormEvent) => {
         event.preventDefault(); setError("");
         try {
+            if (registerMode && !isValidPhone(form.phone)) throw new Error(PHONE_ERROR_MESSAGE);
             if (registerMode && passwordErrors(form.password).length) throw new Error(`Password does not meet the requirements: ${passwordErrors(form.password).join(", ")}`);
             if (registerMode) { await register(form); navigate(postLoginPath(location.state?.from, user)); }
             else { await login(form.email, form.password); navigate(postLoginPath(location.state?.from, user)); }
@@ -94,7 +96,7 @@ function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
         <p className="auth-description">{registerMode ? "Book rooms and tables, and keep every stay in one place." : "Access your reservations and account."}</p>
         {error && <div className="alert error" role="alert">{error}</div>}
         <div className="auth-form">
-            {registerMode && <><div className="auth-name-row"><label>First name<input autoComplete="given-name" required value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} /></label><label>Last name<input autoComplete="family-name" required value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} /></label></div><label>Phone<input autoComplete="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label></>}
+            {registerMode && <><div className="auth-name-row"><label>First name<input autoComplete="given-name" required value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} /></label><label>Last name<input autoComplete="family-name" required value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} /></label></div><label>Phone<input type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label></>}
             <label>Email address<input type="email" autoComplete="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></label>
             {registerMode
                 ? <label>Password<input type="password" autoComplete="new-password" required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} /></label>

@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { getCurrentUserProfile, updateCurrentUserProfile } from "../services/user.service.js";
+import { isValidPhone, PHONE_ERROR_MESSAGE } from "../services/phone-policy.js";
 
 const profileFieldLimits = { first_name: 100, last_name: 100, phone: 30 } as const;
 type ProfileField = keyof typeof profileFieldLimits;
@@ -24,6 +25,7 @@ const validateProfileUpdate = (body: unknown): { profile?: Record<ProfileField, 
         if ((field === "first_name" || field === "last_name") && trimmed.length === 0) {
             return { error: `Profile field '${field}' cannot be empty` };
         }
+        if (field === "phone" && !isValidPhone(trimmed)) return { error: PHONE_ERROR_MESSAGE };
         if (trimmed.length > profileFieldLimits[field]) {
             return { error: `Profile field '${field}' must be ${profileFieldLimits[field]} characters or fewer` };
         }

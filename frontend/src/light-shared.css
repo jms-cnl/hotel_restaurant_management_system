@@ -242,3 +242,11 @@ html[data-theme="light"] .customer-app textarea:-webkit-autofill,
 html[data-theme="light"] .auth-page input:-webkit-autofill,
 html[data-theme="light"] .auth-page input:-webkit-autofill:hover,
 html[data-theme="light"] .auth-page input:-webkit-autofill:focus { -webkit-text-fill-color: var(--light-text); caret-color: var(--light-text); -webkit-box-shadow: 0 0 0 1000px var(--light-surface) inset; box-shadow: 0 0 0 1000px var(--light-surface) inset; }
+
+/* H100: theme toggle stays a bare icon in light mode; focus ring on keyboard focus only. */
+html[data-theme="light"] .theme-icon-button,
+html[data-theme="light"] .theme-icon-button:hover,
+html[data-theme="light"] .theme-icon-button:focus,
+html[data-theme="light"] .theme-icon-button:active { color: var(--light-accent); border-color: transparent; background-color: transparent; box-shadow: none; outline: none; }
+html[data-theme="light"] .theme-icon-button:hover { color: var(--light-text); }
+html[data-theme="light"] .theme-icon-button:focus-visible { outline: 2px solid var(--light-accent); outline-offset: 4px; }

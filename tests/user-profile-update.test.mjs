@@ -61,7 +61,7 @@ test("profile update accepts allowed fields and preserves returned profile shape
     let updatePayload;
     const updatedProfile = { user_id: "user-1", first_name: "Ada", last_name: "Lovelace", phone: "555", role_id: 3 };
     const response = await invokeController(
-        { first_name: "  Ada  ", last_name: " Lovelace ", phone: " 555 " },
+        { first_name: "  Ada  ", last_name: " Lovelace ", phone: " 555 0100 " },
         async (input, init = {}) => {
             const url = String(input);
             if (url.endsWith("/auth/v1/user")) {
@@ -76,6 +76,6 @@ test("profile update accepts allowed fields and preserves returned profile shape
     );
 
     assert.equal(response.statusCode, 200);
-    assert.deepEqual(updatePayload, { first_name: "Ada", last_name: "Lovelace", phone: "555" });
+    assert.deepEqual(updatePayload, { first_name: "Ada", last_name: "Lovelace", phone: "555 0100" });
     assert.deepEqual(response.body, updatedProfile);
 });

@@ -3086,3 +3086,20 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
 .customer-nav-auth-link,
 .customer-nav-register { font-family: var(--font-family-body); text-decoration: none; white-space: nowrap; }
 .customer-nav-register { display: inline-flex; align-items: center; line-height: 1.2; }
+
+/* H100: theme toggle is a bare icon everywhere: no box on hover or click, focus ring for keyboard only. */
+.theme-icon-button,
+.theme-icon-button:hover,
+.theme-icon-button:focus,
+.theme-icon-button:active { border: 0; background: transparent; box-shadow: none; outline: none; -webkit-tap-highlight-color: transparent; }
+.theme-icon-button:focus-visible { outline: 2px solid #e4bd70; outline-offset: 4px; border-radius: 4px; }
+
+/* H100: theme toggle at the top-right of the customer auth pages, above the blurred photo and clear of the card. */
+.customer-auth-page { padding-top: 52px; }
+.auth-theme-toggle { position: absolute; top: 12px; right: 12px; z-index: 1; }
+.auth-theme-toggle .theme-icon-button { min-height: 0; padding: 4px; color: #e4bd70; line-height: 0; cursor: pointer; }
+.auth-theme-toggle .theme-icon-button:hover { color: #f0d194; }
+
+/* H100: one marker per password rule (• idle, ✓ met, ! unmet) instead of list bullets. */
+.password-guidance ul { list-style: none; padding-left: 0; }
+.password-guidance .requirement-mark { display: inline-block; min-width: 1.2em; font-weight: var(--font-weight-bold); }

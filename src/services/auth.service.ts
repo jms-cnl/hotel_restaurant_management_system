@@ -3,6 +3,7 @@ import { createSupabaseAuthClient, createUserScopedSupabase } from "../config/su
 import type { SessionMetadata } from "./session.service.js";
 import { sessionService } from "./session.service.js";
 import { assertPasswordPolicy } from "./password-policy.js";
+import { assertPhonePolicy } from "./phone-policy.js";
 
 type SafeProfile = { user_id: string; role_id: number; role_name: string };
 export type RecoveryExchangeStage = "missing_fields" | "amr_check" | "get_user" | "profile_lookup" | "expiry" | "session_create";
@@ -82,6 +83,7 @@ export const registerUser = async (payload: {
     email: string; password: string; first_name: string; last_name: string; phone?: string;
 }): Promise<AuthResult> => {
     assertPasswordPolicy(payload.password);
+    assertPhonePolicy(payload.phone);
     const { data, error } = await createSupabaseAuthClient().auth.signUp({
         email: payload.email,
         password: payload.password,
