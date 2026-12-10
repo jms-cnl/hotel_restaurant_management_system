@@ -479,7 +479,7 @@
   gap: 20px;
 }
 
-.customer-nav-links a, .customer-profile-link {
+.customer-nav-links a, .customer-profile-link, .customer-nav-auth-link {
   color: #b9c2d2;
   font-size: 0.78rem;
   text-transform: uppercase;
@@ -488,7 +488,9 @@
 .customer-nav-links a.active,
 .customer-nav-links a:hover,
 .customer-profile-link.active,
-.customer-profile-link:hover {
+.customer-profile-link:hover,
+.customer-nav-auth-link.active,
+.customer-nav-auth-link:hover {
   color: #e4bd70;
 }
 
@@ -503,7 +505,8 @@
   font-size: 0.8rem;
 }
 
-.customer-signout-button:hover { border-color: #e4bd70; }
+.customer-signout-button:hover,
+.customer-nav-register.active { border-color: #e4bd70; }
 
 .customer-main {
   width: 100%;
@@ -2118,6 +2121,7 @@
   .customer-navbar > .customer-nav-links { grid-column: 1 / -1; grid-row: 2; width: 100%; justify-content: center; flex-wrap: wrap; }
   .customer-navbar > .customer-nav-actions { grid-column: 2; grid-row: 1; gap: 6px; }
   .customer-nav-actions .theme-icon-button { padding: 6px; }
+  .customer-nav-register { padding: 7px 10px; }
 }
 
 @media (max-width: 650px) {
@@ -2352,7 +2356,7 @@
 
   .customer-nav-links, .customer-nav-actions { gap: 12px; }
 
-  .customer-nav-links a, .customer-profile-link { font-size: 0.68rem; }
+  .customer-nav-links a, .customer-profile-link, .customer-nav-auth-link { font-size: 0.68rem; }
 
   .customer-signout-button {
     padding: 8px;
@@ -3065,3 +3069,8 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
   .auth-collage { grid-template-rows: 88px; }
   .auth-collage-tile:nth-child(n + 5), .auth-collage-stat { display: none; }
 }
+
+/* H98: logged-out navbar Login / Register links (colours shared with the nav links and Sign out button above) */
+.customer-nav-auth-link,
+.customer-nav-register { font-family: var(--font-family-body); text-decoration: none; white-space: nowrap; }
+.customer-nav-register { display: inline-flex; align-items: center; line-height: 1.2; }
