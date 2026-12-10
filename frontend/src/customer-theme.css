@@ -2057,6 +2057,12 @@
   background: #111b2d;
   color: #f5f5f5;
 }
+.customer-app .media-dropzone { border-color: #44536c; background: #0c1525; }
+.customer-app .media-dropzone.is-dragging { border-color: #e4bd70; background: #e4bd701a; }
+.customer-app .media-dropzone-button, .customer-app .media-dropzone-button:hover { border: 0; background: transparent; color: #f5f5f5; }
+.customer-app .media-dropzone-button span { color: #c1c8d4; }
+.customer-app .media-dropzone-button:focus-visible { outline: 2px solid #e4bd70; outline-offset: 2px; }
+.customer-app .media-dropzone-button:disabled { opacity: 0.7; cursor: progress; }
 .customer-app .form-panel { max-width: 760px; }
 .customer-app label { color: #c1c8d4; }
 .customer-app input, .customer-app select, .customer-app textarea {
