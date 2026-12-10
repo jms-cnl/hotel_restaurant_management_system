@@ -12,7 +12,7 @@ test("Admin navigation has one Bookings tab in place of Manage, Reservations, an
 });
 
 test("Bookings workspace keeps existing reservation actions, details, and history screens reachable", async () => {
-    const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+    const app = (await Promise.all(["../src/App.tsx", "../src/components/StaffReservationsPage.tsx"].map(path => readFile(new URL(path, import.meta.url), "utf8")))).join("\n");
 
     assert.match(app, /function AdminBookingsWorkspace/);
     assert.match(app, /<AdminManage\s*\/>/);

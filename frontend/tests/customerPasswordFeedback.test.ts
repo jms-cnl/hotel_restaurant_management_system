@@ -6,7 +6,7 @@ const source = (path: string) => readFile(new URL(path, import.meta.url), "utf8"
 
 test("Customer password changes keep wrong-current-password feedback on the password tab", async () => {
     const [app, api, auth] = await Promise.all([
-        source("../src/App.tsx"),
+        Promise.all(["../src/App.tsx", "../src/components/ProfilePage.tsx"].map(source)).then(parts => parts.join("\n")),
         source("../src/api.ts"),
         source("../src/auth.tsx"),
     ]);

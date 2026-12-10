@@ -37,7 +37,7 @@ test("all standalone and combined booking forms use shared bounds and validation
     const [hotel, restaurant, app, customerCombined, staffCombined, customerSteps] = await Promise.all([
         source("../src/components/HotelDetails.tsx"),
         source("../src/components/RestaurantDetails.tsx"),
-        source("../src/App.tsx"),
+        Promise.all(["../src/App.tsx", "../src/components/StaffReservationsPage.tsx"].map(source)).then(parts => parts.join("\n")),
         source("../src/components/CustomerCombinedBookings.tsx"),
         source("../src/components/CombinedStayWizard.tsx"),
         source("../src/combinedWizardSteps.ts"),

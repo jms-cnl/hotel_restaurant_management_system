@@ -69,7 +69,7 @@ test("unavailable reservation data is distinct from an empty history", () => {
 });
 
 test("customer profile has tabs, booking statistics, and preserves profile APIs and manager tabs", async () => {
-    const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+    const app = (await Promise.all(["../src/App.tsx", "../src/components/ProfilePage.tsx"].map(path => readFile(new URL(path, import.meta.url), "utf8")))).join("\n");
 
     assert.match(app, /Profile Info/);
     assert.match(app, /Change Password/);

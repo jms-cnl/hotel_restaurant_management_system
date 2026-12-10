@@ -28,7 +28,7 @@ test("Completed status stays on one line in the Combined Bookings table", async 
 
 test("Staff combined cards use the same Pending and Confirmed cancellation rule as Customer cards", async () => {
     const [app, customerCards] = await Promise.all([
-        readFile(new URL("../src/App.tsx", import.meta.url), "utf8"),
+        readFile(new URL("../src/components/StaffReservationsPage.tsx", import.meta.url), "utf8"),
         readFile(new URL("../src/components/CustomerReservations.tsx", import.meta.url), "utf8"),
     ]);
     assert.match(app, /manager && canCancelCombinedBooking\(item\.status\).*className="cancel-reservation-button"/);
