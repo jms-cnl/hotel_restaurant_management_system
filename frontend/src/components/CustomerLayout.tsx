@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import { customerSupportNavigationLink } from "../customerSupportForm";
+import { BrandLogo } from "./BrandLogo";
 import { NotificationsIcon, ProfileIcon } from "./NavIcons";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -21,7 +22,7 @@ export function CustomerLayout({ children }: { children: ReactNode }) {
 
     return <div className="customer-app">
         <header className="customer-navbar">
-            <Link className="customer-logo" to="/home"><span className="customer-logo-icon">L</span><span>StayEase</span></Link>
+            <Link className="customer-logo" to="/home"><BrandLogo /></Link>
             <nav className="customer-nav-links" aria-label="Customer navigation">
                 {customerLinks.map(([label, path]) => <NavLink key={path} to={path} end>{label}</NavLink>)}
                 {user && <NavLink to="/reservations">My Reservations</NavLink>}

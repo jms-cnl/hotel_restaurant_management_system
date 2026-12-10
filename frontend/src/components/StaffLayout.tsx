@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import { staffAccountLinks, staffNavigationItems } from "../staffNavigation";
+import { BrandLogo } from "./BrandLogo";
 import { NotificationsIcon, ProfileIcon } from "./NavIcons";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -21,8 +22,7 @@ export function StaffLayout({ children, warning }: { children: ReactNode; warnin
     return <div className="manager-app customer-app">
         <header className="customer-navbar">
             <Link to="/dashboard" className="customer-logo">
-                <span className="customer-logo-icon">L</span>
-                <span>StayEase</span>
+                <BrandLogo />
             </Link>
             <nav className="customer-nav-links" aria-label="Staff navigation">
                 {staffNavigationItems.map((item) => <NavLink key={item.to} to={item.to}>{item.label}</NavLink>)}

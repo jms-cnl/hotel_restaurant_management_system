@@ -12,6 +12,9 @@ export const formatStaffInventoryValue = (field: string, value: unknown) => {
     return value === null || value === undefined ? "" : String(value);
 };
 
+const NUMERIC_INVENTORY_FIELDS = new Set(["capacity", "grace_period_minutes", "price_per_night"]);
+export const staffInventoryCellClass = (field: string) => NUMERIC_INVENTORY_FIELDS.has(field) ? "num" : undefined;
+
 export const staffInventoryFieldLabel = (field: string) =>
     field === "capacity" ? "No. of pax" : field === "grace_period_minutes" ? "Grace period" : field;
 

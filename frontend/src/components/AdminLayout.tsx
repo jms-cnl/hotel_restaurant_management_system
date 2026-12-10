@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
-import { adminTabs } from "../adminTabs";
+import { AdminTabGroup, adminTabs } from "../adminTabs";
+import { AdminNavDropdown } from "./AdminNavDropdown";
+import { BrandLogo } from "./BrandLogo";
 import { NotificationsIcon, ProfileIcon } from "./NavIcons";
 import { ThemeToggle } from "./ThemeToggle";
 import "../admin-theme.css";
@@ -25,12 +27,13 @@ export function AdminLayout({ children, warning }: { children: ReactNode; warnin
         <div className="customer-app admin-app">
             <header className="customer-navbar">
                 <Link to="/dashboard" className="customer-logo">
-                    <span className="customer-logo-icon">S</span>
-                    <span>StayEase</span>
+                    <BrandLogo />
                 </Link>
 
                 <nav className="customer-nav-links admin-nav-links" aria-label="Admin navigation">
-                    {adminTabs.map(tab => tab.render())}
+                    {adminTabs.map(tab => tab instanceof AdminTabGroup
+                        ? <AdminNavDropdown key={`group:${tab.label}`} label={tab.label} items={tab.tabs} />
+                        : tab.render())}
                 </nav>
 
                 <div className="customer-nav-actions">

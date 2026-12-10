@@ -8,7 +8,7 @@ test("login retains accessible labels, autocomplete, alert, and submit behavior"
     const app = await source("../src/App.tsx");
     const authPage = app.slice(app.indexOf("function AuthPage"), app.indexOf("function Dashboard"));
 
-    assert.match(authPage, /className=\{registerMode \? "auth-page" : "auth-page customer-auth-page"\}/);
+    assert.match(authPage, /<main className="auth-page customer-auth-page">/);
     assert.match(authPage, /<label>Email address<input type="email" autoComplete="email" required/);
     assert.match(authPage, /<label>Password<input type="password" autoComplete=\{registerMode \? "new-password" : "current-password"\} required/);
     assert.match(authPage, /className="alert error" role="alert"/);

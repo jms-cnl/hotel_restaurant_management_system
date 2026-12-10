@@ -7,6 +7,8 @@ import { getBookingDateTimeBounds, getCheckOutMin, getDiningDateBounds, getEndTi
 import type { RestaurantTable, Room, User } from "../types";
 import { createAvailabilityChecker, emptyAvailability, resolveAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { useDirtyForm } from "../dirtyForm";
+import { LoadingIndicator } from "./LoadingIndicator";
+import { SuccessMessage } from "./SuccessMessage";
 
 type WizardForm = {
     room_id: string;
@@ -134,9 +136,9 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
     return <section className={`combined-wizard${isStaff ? " staff-combined-wizard" : ""}`}>
         <div className="combined-wizard-container">
             <header className="combined-wizard-header"><p className="eyebrow">YOUR COMPLETE GETAWAY</p><h1>Plan Your Complete Stay</h1><p>Select a room, then choose a table and dining time.</p></header>
-            {message && <p className="alert success" role="status">{message}</p>}{error && <p className="combined-error" role="alert">{error}</p>}
+            {message && <SuccessMessage as="p">{message}</SuccessMessage>}{error && <p className="combined-error" role="alert">{error}</p>}
             {availability.loading && <p role="status">Checking availability…</p>}{availability.error && <p className="customer-form-note" role="status">{availability.error}</p>}{selectionMessage && <p className="customer-form-note" role="status">{selectionMessage}</p>}
-            {inventoryLoading && <p>Loading rooms and tables...</p>}
+            {inventoryLoading && <LoadingIndicator label="Loading rooms and tables…" />}
             <div className={`combined-steps${isStaff ? " four-step" : ""}`}>{[...(isStaff ? [{ number: 1, label: "Guest" }] : []), { number: roomStep, label: "Hotel & Room" }, { number: restaurantStep, label: "Restaurant" }, { number: reviewStep, label: "Review" }].map(item => <div key={item.number} className={`combined-step ${step === item.number ? "active" : ""} ${step > item.number ? "completed" : ""}`}><span>{step > item.number ? "✓" : item.number}</span><small>{item.label}</small></div>)}</div>
             <form className="combined-wizard-form" onSubmit={submit}>
                 {isStaff && step === 1 && <section className="combined-fields"><p className="eyebrow">CHOOSE A GUEST</p><label>Guest<input type="search" value={guestQuery} onChange={event => setGuestQuery(event.target.value)} placeholder="Search customers by name or email" required={!selectedGuest} /></label>{selectedGuest && <p>Selected: {selectedGuest.full_name} · {selectedGuest.email}</p>}<div className="combined-room-list">{guests.map(guest => <button type="button" key={guest.id} className="combined-room-option" aria-pressed={selectedGuest?.id === guest.id} onClick={() => setSelectedGuest(guest)}><strong>{guest.full_name}</strong><small>{guest.email}</small></button>)}</div></section>}

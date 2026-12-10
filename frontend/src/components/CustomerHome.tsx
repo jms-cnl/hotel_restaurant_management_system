@@ -9,6 +9,7 @@ import { getHomeRoomBookingNavigation } from "../customerReservationNavigation";
 import { loadRoomAmenities, type RoomAmenity } from "./RoomAmenityChips";
 import { HotelRoomList } from "./HotelRoomList";
 import type { Hotel, Media, Restaurant, Room } from "../types";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 const primaryImageUrl = (media: Media[]) => media.find((item) => item.is_primary)?.url ?? media[0]?.url;
 
@@ -93,7 +94,7 @@ export function CustomerHome() {
 
     const hotelRooms = hotel ? rooms.filter((room) => room.hotel_id === hotel.hotel_id) : [];
     return <div className="customer-home">
-        {loading ? <section className="hero customer-hero"><p className="customer-empty-state">Loading hotel details…</p></section>
+        {loading ? <section className="hero customer-hero"><LoadingIndicator className="customer-empty-state" label="Loading hotel details…" /></section>
             : hotel ? <section className="hero customer-hero hotel-detail-heading">
                 <div className="hotel-detail-gallery">
                     {mediaImageOrFallback(hotelImage, url => <img className="hotel-detail-main-image" src={url} alt={hotel.name} onError={() => void refreshImage("hotel", hotel.hotel_id, setHotelImage)} />, <div className="customer-detail-placeholder hotel-visual" role="img" aria-label="Hotel image not available"><span>H</span></div>)}
@@ -111,7 +112,7 @@ export function CustomerHome() {
 
         <section className="hotel-restaurants-section" aria-labelledby="hotel-restaurants-title">
             <div className="hotel-rooms-heading"><div><p className="eyebrow">DINING AT MAISON VALMENT</p><h2 id="hotel-restaurants-title">Restaurants</h2></div><span>{restaurants.length} {restaurants.length === 1 ? "restaurant" : "restaurants"}</span></div>
-            {loading ? <div className="customer-empty-state">Loading restaurants…</div> : restaurantError ? <div className="customer-form-note" role="status">Restaurant information is unavailable.</div> : restaurants.length ? <div className="hotel-restaurant-grid">{restaurants.map((restaurant) => <article className="hotel-restaurant-card" key={restaurant.restaurant_id}>
+            {loading ? <div className="customer-empty-state"><LoadingIndicator label="Loading restaurants…" /></div> : restaurantError ? <div className="customer-form-note" role="status">Restaurant information is unavailable.</div> : restaurants.length ? <div className="hotel-restaurant-grid">{restaurants.map((restaurant) => <article className="hotel-restaurant-card" key={restaurant.restaurant_id}>
                 {mediaImageOrFallback(restaurantImages[restaurant.restaurant_id], url => <img src={url} alt={restaurant.name} onError={() => void refreshImage("restaurant", restaurant.restaurant_id, (freshUrl) => setRestaurantImages(current => ({ ...current, [restaurant.restaurant_id]: freshUrl })))} />, null)}
                 <p className="eyebrow">RESTAURANT · {restaurant.status}</p><h3>{restaurant.name}</h3><p>{restaurant.description || "Explore the menu and reserve a table."}</p><small>{restaurant.address}</small><Link to={`/restaurants/${restaurant.restaurant_id}`}>View restaurant details</Link>
             </article>)}</div> : <div className="customer-empty-state">No restaurants are listed for Maison Valment.</div>}

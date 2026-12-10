@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiDelete, apiGet, apiPost, apiPut } from "../api";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 type HotelRecord = { hotel_id: number; name: string };
 type AmenityRecord = { amenity_id: number; hotel_id: number; name: string; description?: string | null };
@@ -18,7 +19,7 @@ export function AdminAmenitiesTable({ amenities, onEdit, onDelete, deletingId, s
     deletingId: number | null;
     saving: boolean;
 }) {
-    return <table className="admin-crud-table"><thead><tr><th>Name</th><th>Description</th><th className="admin-crud-actions-heading">Actions</th></tr></thead>
+    return <table className="admin-crud-table data-table"><thead><tr><th>Name</th><th>Description</th><th className="admin-crud-actions-heading">Actions</th></tr></thead>
         <tbody>{amenities.map((amenity) => <tr key={amenity.amenity_id}><td>{amenity.name}</td><td>{amenity.description || "—"}</td><td><div className="admin-crud-row-actions"><button className="admin-crud-edit" type="button" disabled={deletingId !== null || saving} onClick={() => onEdit(amenity)}>Edit</button><button className="admin-crud-delete" type="button" disabled={deletingId !== null || saving} onClick={() => onDelete(amenity)}>{deletingId === amenity.amenity_id ? "Deleting…" : "Delete"}</button></div></td></tr>)}</tbody>
     </table>;
 }
@@ -133,8 +134,8 @@ export function AdminAmenitiesPage() {
                 </div>
                 <div className="admin-crud-form-actions"><button type="button" className="admin-crud-cancel" disabled={saving} onClick={() => { setEditing(null); setFormOpen(false); setForm(emptyForm); setError(""); }}>Cancel</button><button type="submit" className="admin-crud-add" disabled={loading || saving || deletingId !== null || (!editing && hotels.length === 0)}>{saving ? "Saving…" : editing ? "Save Changes" : "Add Amenity"}</button></div>
             </form>}
-            <div className="admin-crud-table-wrap">
-                {loading ? <div className="admin-crud-empty" role="status"><h3>Loading amenities…</h3></div> : amenities.length === 0 ? <div className="admin-crud-empty"><span aria-hidden="true">⌕</span><h3>No amenities found</h3><p>Add an amenity to make it available for rooms and restaurants.</p></div> : <AdminAmenitiesTable amenities={amenities} onEdit={openEdit} onDelete={amenity => void remove(amenity)} deletingId={deletingId} saving={saving} />}
+            <div className="admin-crud-table-wrap data-table-wrap">
+                {loading ? <div className="admin-crud-empty"><LoadingIndicator label="Loading amenities…" /></div> : amenities.length === 0 ? <div className="admin-crud-empty"><span aria-hidden="true">⌕</span><h3>No amenities found</h3><p>Add an amenity to make it available for rooms and restaurants.</p></div> : <AdminAmenitiesTable amenities={amenities} onEdit={openEdit} onDelete={amenity => void remove(amenity)} deletingId={deletingId} saving={saving} />}
             </div>
         </div>
         <p className="admin-crud-disclaimer">Changes are saved to the hotel management system.</p>

@@ -4,6 +4,7 @@ import { apiGet } from "../api";
 import { filterRestaurants, refreshMediaOnce } from "../customerData";
 import { mediaImageOrFallback } from "../mediaDisplay";
 import type { Hotel, Media, Restaurant, RestaurantTable } from "../types";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 const primaryImageUrl = (media: Media[]) => media.find((item) => item.is_primary)?.url ?? media[0]?.url;
 
@@ -73,7 +74,7 @@ export function RestaurantDiscovery() {
         {tableSummaryUnavailable && !loading && restaurants.length > 0 && <p className="customer-form-note">Table counts and availability are unavailable right now. You can still browse restaurant records; the related filter is disabled.</p>}
         <section className="listing-section customer-listing-section">
             <div className="section-heading"><div><p className="eyebrow">MAISON VALMENT</p><h2>{loading ? "Loading restaurants…" : "Restaurants at Maison Valment"}</h2></div></div>
-            {loading ? <div className="customer-empty-state">Loading restaurant records…</div> : visibleRestaurants.length ? <div className="sample-listings">
+            {loading ? <div className="customer-empty-state"><LoadingIndicator label="Loading restaurant records…" /></div> : visibleRestaurants.length ? <div className="sample-listings">
                 {visibleRestaurants.map((restaurant) => {
                     const tableCount = tables.filter((table) => table.restaurant_id === restaurant.restaurant_id).length;
                     return <Link className="sample-card customer-resource-card" key={restaurant.restaurant_id} to={`/restaurants/${restaurant.restaurant_id}`}>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { createAdminSupportInboxModel, supportMessageCustomerLabel } from "../adminSupportInbox";
 import type { SupportMessageStatus } from "../adminSupportInbox";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 type InboxModel = NonNullable<ReturnType<typeof createAdminSupportInboxModel>>;
 const formatDate = (value: string) => new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -17,9 +18,9 @@ export function AdminSupportInbox({ model }: { model?: InboxModel }) {
                 <label className="support-inbox-filter">Status<select aria-label="Filter by status" value={inbox.statusFilter} onChange={event => inbox.setStatusFilter(event.target.value as "all" | SupportMessageStatus)}>
                     <option value="all">All statuses</option><option value="open">Open</option><option value="resolved">Resolved</option>
                 </select></label>
-                {inbox.isLoading ? <p role="status">Loading support messages…</p> : inbox.filteredMessages.length === 0
+                {inbox.isLoading ? <LoadingIndicator label="Loading support messages…" /> : inbox.filteredMessages.length === 0
                     ? <div className="support-inbox-empty"><h2>No messages</h2><p>{inbox.emptyMessage}</p></div>
-                    : <div className="admin-crud-table-wrap"><table className="admin-crud-table"><thead><tr><th>Subject</th><th>Customer</th><th>Status</th><th>Created</th></tr></thead><tbody>{inbox.filteredMessages.map(message => <tr key={message.support_message_id}><td><button type="button" className="support-inbox-subject" onClick={() => void inbox.selectMessage(message.support_message_id)}>{message.subject}</button></td><td>{supportMessageCustomerLabel(message)}</td><td><span className={`admin-crud-status ${message.status}`}>{message.status}</span></td><td>{formatDate(message.created_at)}</td></tr>)}</tbody></table></div>}
+                    : <div className="admin-crud-table-wrap data-table-wrap"><table className="admin-crud-table data-table"><thead><tr><th>Subject</th><th>Customer</th><th>Status</th><th>Created</th></tr></thead><tbody>{inbox.filteredMessages.map(message => <tr key={message.support_message_id}><td><button type="button" className="support-inbox-subject" onClick={() => void inbox.selectMessage(message.support_message_id)}>{message.subject}</button></td><td>{supportMessageCustomerLabel(message)}</td><td><span className={`admin-crud-status ${message.status}`}>{message.status}</span></td><td>{formatDate(message.created_at)}</td></tr>)}</tbody></table></div>}
             </section>
             <section className="support-inbox-detail" aria-label="Message detail">
                 {inbox.selectedMessage ? <><div className="support-inbox-detail-heading"><span className={`admin-crud-status ${inbox.selectedMessage.status}`}>{inbox.selectedMessage.status}</span><button type="button" className="support-inbox-action" disabled={inbox.actionDisabled} onClick={() => void inbox.changeStatus()}>{inbox.isPending ? "Updating…" : inbox.selectedMessage.status === "open" ? "Resolve" : "Reopen"}</button></div>

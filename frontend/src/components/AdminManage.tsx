@@ -4,6 +4,7 @@ import { displayGuestCount } from "../adminBookings";
 import { useAuth } from "../auth";
 import { RESERVATION_STATUSES, type CombinedBooking, type Reservation, type RestaurantTable, type Room } from "../types";
 import { PaymentPill } from "./PaymentPill";
+import { LoadingIndicator } from "./LoadingIndicator";
 
 type SectionKey = "roomReservations" | "tableReservations" | "combinedBookings";
 type ChildReservation = Reservation & { room?: Room; restaurant_table?: RestaurantTable };
@@ -179,8 +180,8 @@ export function AdminManage() {
                 </select>
                 <span className="admin-crud-result-count">{filteredRecords.length} record{filteredRecords.length === 1 ? "" : "s"}</span>
             </div>
-            <div className="admin-crud-table-wrap">
-                {loading ? <div className="admin-crud-empty"><h3>Loading {section.label.toLowerCase()}...</h3></div> : visibleRecords.length === 0 ? <div className="admin-crud-empty"><span aria-hidden="true">⌕</span><h3>No records found</h3><p>{records.length === 0 ? `There are no ${section.label.toLowerCase()} yet.` : "Try changing your search or status filter."}</p></div> : <table className="admin-crud-table">
+            <div className="admin-crud-table-wrap data-table-wrap">
+                {loading ? <div className="admin-crud-empty"><LoadingIndicator label={`Loading ${section.label.toLowerCase()}…`} /></div> : visibleRecords.length === 0 ? <div className="admin-crud-empty"><span aria-hidden="true">⌕</span><h3>No records found</h3><p>{records.length === 0 ? `There are no ${section.label.toLowerCase()} yet.` : "Try changing your search or status filter."}</p></div> : <table className="admin-crud-table data-table">
                     <thead><tr>{section.columns.map(column => <th key={column}>{column}</th>)}<th className="admin-crud-actions-heading">Actions</th></tr></thead>
                     <tbody>{visibleRecords.map(record => <tr key={record.id}>{record.values.map((value, index) => <td key={`${record.id}-${index}`}>{index === record.values.length - 1 ? <><span className={`admin-crud-status ${statusClass(value)}`}>{value}</span><PaymentPill status={record.paymentStatus} /></> : value}</td>)}<td><div className="admin-crud-row-actions"><button type="button" className="admin-crud-view" onClick={() => void openRecord(record)}>View</button></div></td></tr>)}</tbody>
                 </table>}
@@ -192,7 +193,7 @@ export function AdminManage() {
         {selected && <div className="admin-crud-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelected(null); }}>
             <section className="admin-crud-modal" role="dialog" aria-modal="true" aria-labelledby="admin-manage-modal-title">
                 <div className="admin-crud-modal-head"><div><p className="eyebrow">ADMIN MANAGEMENT</p><h2 id="admin-manage-modal-title">{activeSection === "combinedBookings" ? "Combined Booking Details" : `${section.label.replace(/s$/, "")} Details`}</h2></div><button type="button" aria-label="Close dialog" onClick={() => setSelected(null)}>×</button></div>
-                {detailLoading ? <div className="admin-crud-empty" role="status">Loading booking details…</div> : <div className="admin-crud-details">
+                {detailLoading ? <div className="admin-crud-empty"><LoadingIndicator label="Loading booking details…" /></div> : <div className="admin-crud-details">
                     {"reservation_id" in selected ? <>
                         <DetailRow label="Reservation ID" value={selected.reservation_id} />
                         <DetailRow label="Customer" value={guestName(selected)} />

@@ -1,6 +1,7 @@
 import { useMemo, useReducer, type FormEvent } from "react";
 import { createCustomerSupportFormModel, type CustomerSupportField } from "../customerSupportForm";
 import { useDirtyForm } from "../dirtyForm";
+import { SuccessMessage } from "./SuccessMessage";
 
 export function CustomerSupportForm({ roleName = "Customer" }: { roleName?: string }) {
     const form = useMemo(() => createCustomerSupportFormModel(roleName), [roleName]);
@@ -25,7 +26,7 @@ export function CustomerSupportForm({ roleName = "Customer" }: { roleName?: stri
             <label htmlFor="support-message">Message</label>
             <textarea id="support-message" name="message" required maxLength={5000} rows={7} value={form.values.message} aria-invalid={Boolean(form.errors.message)} aria-describedby={form.errors.message ? "support-message-error" : undefined} onChange={event => change("message", event.target.value)} />
             {form.errors.message && <p id="support-message-error" className="customer-support-field-error" role="alert">{form.errors.message}</p>}
-            {form.successMessage && <p className="customer-support-success" role="status">{form.successMessage}</p>}
+            {form.successMessage && <SuccessMessage as="p" className="customer-support-success">{form.successMessage}</SuccessMessage>}
             {form.errorMessage && <p className="customer-support-error" role="alert">{form.errorMessage}</p>}
             <button className="customer-support-submit" type="submit" disabled={form.submitDisabled}>{form.isSubmitting ? "Sending…" : "Send message"}</button>
         </form>

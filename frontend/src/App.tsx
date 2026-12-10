@@ -34,18 +34,21 @@ import { StaffLayout } from "./components/StaffLayout";
 import { Dashboard, Home, LandingRedirect, PublicCustomerRoute } from "./components/AppRolePages";
 import { staffBookingRouteTarget, staffRedirectForPath } from "./staffNavigation";
 import { InventoryAmenityDetails } from "./components/InventoryAmenityDetails";
-import { formatStaffInventoryValue, loadStaffAmenities, staffInventoryFieldLabel, type StaffAmenityState } from "./staffInventory";
+import { formatStaffInventoryValue, loadStaffAmenities, staffInventoryCellClass, staffInventoryFieldLabel, type StaffAmenityState } from "./staffInventory";
 import { ReservationCreateForm } from "./components/ReservationCreateForm";
 import { refreshStaffReservationLists } from "./staffBookingRefresh";
 import { CombinedStaffReservationActions, StaffReservationActions } from "./components/StaffReservationActions";
 import { PaymentPill } from "./components/PaymentPill";
 import { SessionWarning } from "./components/SessionWarning";
+import { BRAND_NAME, BrandLogo } from "./components/BrandLogo";
+import { LoadingIndicator } from "./components/LoadingIndicator";
+import { SuccessMessage } from "./components/SuccessMessage";
 import { useDirtyForm } from "./dirtyForm";
 
 function Protected({ children }: { children: ReactNode }) {
     const { user, loading } = useAuth();
     const location = useLocation();
-    if (loading) return <main className="center customer-app">Loading session...</main>;
+    if (loading) return <main className="center customer-app"><LoadingIndicator label="Loading session…" /></main>;
     if (user) return <>{children}</>;
     const target = loginRequiredTarget(location);
     return <Navigate to={target.pathname} state={target.state} replace />;
@@ -91,10 +94,10 @@ function AuthPage({ registerMode = false }: { registerMode?: boolean }) {
             else { await login(form.email, form.password); navigate(postLoginPath(location.state?.from, user)); }
         } catch (caught) { setError(caught instanceof Error ? caught.message : "Request failed"); }
     };
-    return <main className={registerMode ? "auth-page" : "auth-page customer-auth-page"}><form className="auth-card" onSubmit={submit}>
-        <Link to="/login" className="auth-brand">StayEase</Link>
+    return <main className="auth-page customer-auth-page"><form className="auth-card" onSubmit={submit}>
+        <Link to="/login" className="auth-brand" aria-label={`${BRAND_NAME} home`}><BrandLogo size={44} /></Link>
         <p className="auth-eyebrow">{registerMode ? "START YOUR NEXT GETAWAY" : "WELCOME BACK"}</p>
-        <h1>{registerMode ? "Create your account" : "Log in to StayEase"}</h1>
+        <h1>{registerMode ? "Create your account" : `Log in to ${BRAND_NAME}`}</h1>
         <p className="auth-description">{registerMode ? "Create an account to manage reservations." : "Access your reservations and account."}</p>
         {error && <div className="alert error" role="alert">{error}</div>}
         <div className="auth-form">
@@ -133,7 +136,7 @@ function StaffPropertyDetails({ restaurantMode = false }: { restaurantMode?: boo
     const propertyTables = tables.filter(table => table.restaurant_id === id);
     return <section className="restaurant-detail-page">
         <Link to={restaurantMode ? "/restaurants" : "/hotels"}>{restaurantMode ? "← Back to restaurants" : "← Back to hotel settings"}</Link>
-        {loading ? <p>Loading property...</p> : error ? <div className="alert error" role="alert">{error}</div> : property && <>
+        {loading ? <LoadingIndicator label="Loading property…" /> : error ? <div className="alert error" role="alert">{error}</div> : property && <>
             <div className="restaurant-detail-heading"><div><p className="eyebrow">{restaurantMode ? "RESTAURANT" : "HOTEL"} · {property.status}</p><h1>{property.name}</h1><p>{property.address}</p></div></div>
             {property.description && <p className="restaurant-detail-description">{property.description}</p>}
             <p className="restaurant-detail-description">{property.contact_number}{property.email ? ` · ${property.email}` : ""}</p>
@@ -208,7 +211,7 @@ function ManagerNotifications() {
     return <section className="listing-section">
         <h1>Notifications</h1>
         {error && <div className="alert error">{error}</div>}
-        {loading ? <p>Loading...</p> : items.length ? <div className="reservation-list">{items.map(item => <article className="reservation-card" key={String(item.notification_id)}>
+        {loading ? <LoadingIndicator /> : items.length ? <div className="reservation-list">{items.map(item => <article className="reservation-card" key={String(item.notification_id)}>
             <div className="reservation-details">
                 <div className="reservation-card-heading"><div><h2>{String(item.title)}</h2><p>{String(item.message)}</p></div><span className={`reservation-status ${Boolean(item.is_read) ? "confirmed" : ""}`}>{Boolean(item.is_read) ? "Read" : "Unread"}</span></div>
                 <div className="reservation-meta"><div><span>DATE</span><strong>{item.created_at ? new Date(String(item.created_at)).toLocaleString() : "—"}</strong></div></div>
@@ -230,7 +233,7 @@ function CustomerNotifications() {
             <p>Updates about your reservations and account.</p>
         </header>
         {error && <div className="alert error" role="alert">{error}</div>}
-        {loading ? <p className="customer-notifications-state" role="status">Loading notifications…</p> : items.length ? <div className="customer-notification-list">
+        {loading ? <LoadingIndicator className="customer-notifications-state" label="Loading notifications…" /> : items.length ? <div className="customer-notification-list">
             {items.map(item => {
                 const isRead = Boolean(item.is_read);
                 const createdAt = typeof item.created_at === "string" ? item.created_at : "";
@@ -276,7 +279,7 @@ function ManagerPlaceholder({ title, description }: { title: string; description
 function ForgotPassword() {
     const [email, setEmail] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [loading, setLoading] = useState(false);
     const submit = async (event: FormEvent) => { event.preventDefault(); setLoading(true); setError(""); setMessage(""); try { const result = await apiPost<{ message: string }>("/auth/forgot-password", { email }); setMessage(result.message); } catch (e) { setError(e instanceof Error ? e.message : "Unable to request password reset"); } finally { setLoading(false); } };
-    return <main className="auth-page"><form className="auth-card" onSubmit={submit}><Link to="/login" className="auth-brand">StayEase</Link><p className="auth-eyebrow">ACCOUNT RECOVERY</p><h1>Forgot password?</h1><p className="auth-description">Enter your account email and we’ll send a recovery link.</p>{error && <div className="alert error" role="alert">{error}</div>}{message && <div className="alert success" role="status">{message}</div>}<div className="auth-form"><label>Email address<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label><button className="auth-button" disabled={loading} type="submit">{loading ? "Sending…" : "Send reset link"}</button><Link className="auth-home-link" to="/login">Back to login</Link></div></form></main>;
+    return <main className="auth-page customer-auth-page"><form className="auth-card" onSubmit={submit}><Link to="/login" className="auth-brand" aria-label={`${BRAND_NAME} home`}><BrandLogo size={44} /></Link><p className="auth-eyebrow">ACCOUNT RECOVERY</p><h1>Forgot password?</h1><p className="auth-description">Enter your account email and we’ll send a recovery link.</p>{error && <div className="alert error" role="alert">{error}</div>}{message && <div className="alert success" role="status">{message}</div>}<div className="auth-form"><label>Email address<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label><button className="auth-button" disabled={loading} type="submit">{loading ? "Sending…" : "Send reset link"}</button><Link className="auth-home-link" to="/login">Back to login</Link></div></form></main>;
 }
 
 function ResetPassword() {
@@ -343,7 +346,7 @@ function ResetPassword() {
         };
     }, [recoveryRole]);
     const submit = async (event: FormEvent) => { event.preventDefault(); setError(""); if (passwordErrors(newPassword).length) { setError(`Password does not meet the requirements: ${passwordErrors(newPassword).join(", ")}`); return; } if (newPassword !== confirmPassword) { setError("Password confirmation does not match"); return; } setLoading(true); try { const result = await apiPost<{ message: string }>("/auth/reset-password", { new_password: newPassword }); setMessage(result.message); } catch (e) { setError(e instanceof Error ? e.message : "Reset session is invalid or expired"); } finally { setLoading(false); } };
-    return <main className="auth-page"><form className="auth-card" onSubmit={submit}><Link to="/login" className="auth-brand">StayEase</Link><p className="auth-eyebrow">ACCOUNT RECOVERY</p><h1>Set a new password</h1>{sessionWarning && <div className="alert error" role="status">Your recovery session will expire in two minutes. Save your work.</div>}{error && <div className="alert error" role="alert">{error}</div>}{message ? <><div className="alert success" role="status">{message}</div><button className="auth-button" type="button" onClick={() => navigate("/login")}>Back to login</button></> : <>{!loading && <div className="auth-form"><label>New password<input type="password" autoComplete="new-password" required value={newPassword} onChange={e => setNewPassword(e.target.value)} /></label><PasswordRequirements password={newPassword} /><label>Confirm password<input type="password" autoComplete="new-password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label><button className="auth-button" disabled={loading} type="submit">Update password</button></div>}</>}</form></main>;
+    return <main className="auth-page customer-auth-page"><form className="auth-card" onSubmit={submit}><Link to="/login" className="auth-brand" aria-label={`${BRAND_NAME} home`}><BrandLogo size={44} /></Link><p className="auth-eyebrow">ACCOUNT RECOVERY</p><h1>Set a new password</h1>{sessionWarning && <div className="alert error" role="status">Your recovery session will expire in two minutes. Save your work.</div>}{error && <div className="alert error" role="alert">{error}</div>}{message ? <><div className="alert success" role="status">{message}</div><button className="auth-button" type="button" onClick={() => navigate("/login")}>Back to login</button></> : <>{!loading && <div className="auth-form"><label>New password<input type="password" autoComplete="new-password" required value={newPassword} onChange={e => setNewPassword(e.target.value)} /></label><PasswordRequirements password={newPassword} /><label>Confirm password<input type="password" autoComplete="new-password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label><button className="auth-button" disabled={loading} type="submit">Update password</button></div>}</>}</form></main>;
 }
 
 type ResourceConfig = { title: string; endpoint: string; id: string; fields: string[]; search?: string };
@@ -382,11 +385,11 @@ function ResourcePage({ kind }: { kind: keyof typeof mediaEntityTypes }) {
             <div className="toolbar">
                 {config.search && <input placeholder="Search" value={filter} onChange={e => setFilter(e.target.value)} />}
             </div>
-            <div className="table-wrap">
-                <table>
+            <div className="table-wrap data-table-wrap">
+                <table className="data-table">
                     <thead>
                         <tr>
-                            {config.fields.map(field => <th key={field}>{staffInventoryFieldLabel(field)}</th>)}
+                            {config.fields.map(field => <th key={field} className={staffInventoryCellClass(field)}>{staffInventoryFieldLabel(field)}</th>)}
                             <th>Media</th>
                             {showAmenities && <th>Amenities</th>}
                             {manager && <th>Actions</th>}
@@ -398,7 +401,7 @@ function ResourcePage({ kind }: { kind: keyof typeof mediaEntityTypes }) {
                             const amenityState = amenitiesById[id];
                             return (
                                 <tr key={String(item[config.id])}>
-                                    {config.fields.map(field => <td key={field}>{formatStaffInventoryValue(field, item[field])}</td>)}
+                                    {config.fields.map(field => <td key={field} className={staffInventoryCellClass(field)}>{formatStaffInventoryValue(field, item[field])}</td>)}
                                     <td><button onClick={() => setMediaEntity(id)}>View images</button></td>
                                     {showAmenities && <td>
                                         <button type="button" disabled={amenityState?.loading} onClick={() => void toggleAmenities(item)}>
@@ -497,7 +500,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
         <p className="eyebrow">STAFF WORKSPACE</p>
         <div className="reservations-heading"><div><h1>Reservations</h1><p className="staff-manage-description">View booking details and manage hotel, table, and combined reservations.</p></div><div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button><StaffReservationsViewToggle view="table" onViewChange={view => setManageView(view === "table")} /></div></div>
         {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { void refreshStaffReservationLists(load, loadCombined); setMessage("Combined booking created"); setShowCombinedWizard(false); }} />}
-        {message && <div className="alert success">{message}</div>}{error && <div className="alert error">{error}</div>}
+        {message && <SuccessMessage>{message}</SuccessMessage>}{error && <div className="alert error">{error}</div>}
         <div className="staff-manage-tabs" role="tablist">
             {(["Hotel", "Restaurant", "Combined"] as const).map(tab => <button type="button" role="tab" aria-selected={manageType === tab} className={`staff-manage-tab ${manageType === tab ? "active" : ""}`} key={tab} onClick={() => { setManageType(tab); setSelected(null); setSelectedCombined(null); if (tab === "Combined") void loadCombined(); }}>{tab === "Hotel" ? "Hotel Reservations" : tab === "Restaurant" ? "Table Reservations" : "Combined Stays"}<span>{tab === "Hotel" ? hotelCount : tab === "Restaurant" ? diningCount : combinedBookingCountDisplay(combinedItems, combinedLoading, combinedError)}</span></button>)}
         </div>
@@ -505,8 +508,8 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
             <input type="search" placeholder="Search by reservation ID, guest, or property..." aria-label="Search reservations" value={search} onChange={event => setSearch(event.target.value)} />
             <span>{manageType === "Combined" ? managedCombinedItems.length : managedItems.length} reservations</span>
         </div>
-        <div className="staff-table-wrap">
-            <table className="staff-reservations-table">
+        <div className="staff-table-wrap data-table-wrap">
+            <table className="staff-reservations-table data-table">
                 <thead><tr><th>Reservation</th><th>Guest</th><th>Property / Booking</th><th>Date</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead>
                 <tbody>{manageType === "Combined" ? managedCombinedItems.map(item => {
                     const hotelReservation = item.reservation?.find(reservation => reservation.room_id != null);
@@ -530,7 +533,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                         <td><select aria-label={`Status for reservation ${item.reservation_id}`} className={`staff-status-select ${item.status.toLowerCase()}`} value={item.status} onChange={event => status(item, event.target.value)}>{statusOptionsForCompletion(item).map(value => <option key={value} disabled={value === "Completed" && !canCompleteReservation(item)}>{value}</option>)}</select></td><td><PaymentPill status={item.payment_status} /></td>
                         <td><div className="staff-table-actions"><button type="button" onClick={() => show(item)}>View</button></div></td>
                     </tr>;
-                })}{(manageType === "Combined" ? combinedLoading : itemsLoading) ? <tr><td colSpan={7} className="staff-empty-state">Loading reservations...</td></tr> : (manageType === "Combined" ? managedCombinedItems.length === 0 : managedItems.length === 0) && <tr><td colSpan={7} className="staff-empty-state">No reservations match your search.</td></tr>}</tbody>
+                })}{(manageType === "Combined" ? combinedLoading : itemsLoading) ? <tr><td colSpan={7} className="staff-empty-state"><LoadingIndicator label="Loading reservations…" /></td></tr> : (manageType === "Combined" ? managedCombinedItems.length === 0 : managedItems.length === 0) && <tr><td colSpan={7} className="staff-empty-state">No reservations match your search.</td></tr>}</tbody>
             </table>
         </div>
         {selected && <section className="staff-manage-panel"><h2>Reservation #{selected.reservation_id}</h2><p><strong>Type:</strong> {selected.reservation_type}</p><p><strong>Guest:</strong> {selected.user ? `${selected.user.first_name} ${selected.user.last_name}`.trim() || selected.user.email : "—"}</p><p><strong>Property:</strong> {selected.room?.hotel?.name ?? rooms.find(room => room.room_id === selected.room_id)?.hotel?.name ?? selected.restaurant_table?.restaurant?.name ?? tables.find(table => table.table_id === selected.table_id)?.restaurant?.name ?? "—"}</p><p><strong>Room / Booking:</strong> {selected.room ? `${selected.room.room_type} · Room ${selected.room.room_number}` : selected.restaurant_table ? `Table ${selected.restaurant_table.table_number}` : "—"}</p><p><strong>Date:</strong> {selected.check_in_date ?? selected.reservation_date ?? "—"}</p>{selected.check_out_date && <p><strong>Check-out:</strong> {selected.check_out_date}</p>}{selected.start_time && <p><strong>Time:</strong> {selected.start_time}{selected.end_time ? `–${selected.end_time}` : ""}</p>}<p><strong>Status:</strong> {selected.status}</p><h3>Status history</h3>{history.length ? <ul>{history.map(entry => <li key={entry.history_id}>{entry.status} at {entry.changed_at}: {entry.remarks ?? ""}</li>)}</ul> : <p>No history.</p>}<button type="button" className="staff-secondary-button" onClick={() => setSelected(null)}>Close Details</button></section>}
@@ -542,7 +545,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                 <div><h1>Reservations</h1><p>Manage and monitor all reservations here.</p></div>
                 <div><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button>{role(user) === "Staff" && <StaffReservationsViewToggle view="cards" onViewChange={view => setManageView(view === "table")} />}</div>
             </div>
-            {message && <div className="alert success">{message}</div>}{error && <div className="alert error">{error}</div>}
+            {message && <SuccessMessage>{message}</SuccessMessage>}{error && <div className="alert error">{error}</div>}
             {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { void refreshStaffReservationLists(load, loadCombined); setMessage("Combined booking created"); setShowCombinedWizard(false); }} />}
             <div className="reservation-stats">
                 <div className="stat-card"><span>Hotel Bookings</span><strong>{hotelCount}</strong></div>
@@ -559,7 +562,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                 </select>
             </div>
             <div className="reservation-list">
-                {category === "Combined" ? combinedLoading ? <div className="reservations-empty-state"><p>Loading combined stays...</p></div> : displayedCombined.length ? displayedCombined.map(item => {
+                {category === "Combined" ? combinedLoading ? <div className="reservations-empty-state"><LoadingIndicator label="Loading combined stays…" /></div> : displayedCombined.length ? displayedCombined.map(item => {
                     const hotelReservation = item.reservation?.find(reservation => reservation.room_id != null);
                     const diningReservation = item.reservation?.find(reservation => reservation.table_id != null);
                     const room = rooms.find(candidate => candidate.room_id === hotelReservation?.room_id) ?? hotelReservation?.room;
@@ -574,7 +577,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                             <div className="reservation-card-footer"><span />{role(user) === "Staff" ? <CombinedStaffReservationActions item={item} onStatusChange={next => void combinedStatus(item, next)} onCancel={() => void combinedStatus(item, "Cancelled")} /> : manager && canCancelCombinedBooking(item.status) && <button type="button" className="cancel-reservation-button" onClick={() => combinedStatus(item, "Cancelled")}>Cancel</button>}</div>
                         </div>
                     </article>;
-                }) : <div className="reservations-empty-state"><h2>No combined stays found</h2><p>Try another status filter.</p></div> : itemsLoading ? <div className="reservations-empty-state"><p>Loading reservations...</p></div> : displayed.length ? displayed.map(item => {
+                }) : <div className="reservations-empty-state"><h2>No combined stays found</h2><p>Try another status filter.</p></div> : itemsLoading ? <div className="reservations-empty-state"><LoadingIndicator label="Loading reservations…" /></div> : displayed.length ? displayed.map(item => {
                     const room = rooms.find(candidate => candidate.room_id === item.room_id) ?? item.room;
                     const table = tables.find(candidate => candidate.table_id === item.table_id) ?? item.restaurant_table;
                     const hotel = room?.hotel;

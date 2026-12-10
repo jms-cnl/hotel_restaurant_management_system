@@ -3799,10 +3799,11 @@
   gap: 12px;
   margin: 0 0 16px;
   padding: 11px 14px;
-  border: 1px solid #315c4a;
+  border: 1px solid #34415a;
+  border-left: 4px solid #e4bd70;
   border-radius: 8px;
-  background: #1d3b35;
-  color: #9ee6bf;
+  background: #111b2d;
+  color: #f5f5f5;
   font-size: 0.85rem;
 }
 
@@ -4426,4 +4427,20 @@
   .admin-app .customer-navbar > .customer-nav-links { grid-column: 1 / -1; grid-row: 2; width: 100%; justify-content: center; flex-wrap: wrap; }
   .admin-app .customer-navbar > .customer-nav-actions { grid-column: 2; grid-row: 1; gap: 6px; }
   .admin-app .customer-nav-actions .theme-icon-button { padding: 6px; }
+}
+
+/* Admin navbar "Property" dropdown (H87) */
+.admin-app .admin-nav-dropdown { position: relative; display: inline-flex; }
+.admin-app .admin-nav-dropdown-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: #b9c2d2; font: inherit; font-size: 0.78rem; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.admin-app .admin-nav-dropdown-toggle:hover, .admin-app .admin-nav-dropdown-toggle.active, .admin-app .admin-nav-dropdown.is-open .admin-nav-dropdown-toggle { color: #e4bd70; }
+.admin-app .admin-nav-dropdown-toggle:focus-visible { outline: 2px solid #e4bd70; outline-offset: 4px; border-radius: 4px; }
+.admin-app .admin-nav-dropdown-toggle svg { transition: transform 0.15s ease; }
+.admin-app .admin-nav-dropdown.is-open .admin-nav-dropdown-toggle svg { transform: rotate(180deg); }
+.admin-app .admin-nav-dropdown-menu { position: absolute; top: calc(100% + 10px); left: 0; z-index: 50; min-width: 200px; max-width: calc(100vw - 24px); margin: 0; padding: 6px; border: 1px solid #34415a; border-radius: 10px; background: #111b2d; box-shadow: 0 16px 40px #0008; list-style: none; }
+.admin-app .admin-nav-dropdown-menu[hidden] { display: none; }
+.admin-app .admin-nav-dropdown-menu a { display: block; padding: 10px 12px; border-radius: 7px; color: #dbe3ef; text-transform: none; font-size: 0.85rem; white-space: nowrap; }
+.admin-app .admin-nav-dropdown-menu a:hover, .admin-app .admin-nav-dropdown-menu a:focus-visible { background: #1a2940; color: #e4bd70; outline: none; }
+.admin-app .admin-nav-dropdown-menu a.active { color: #e4bd70; font-weight: var(--font-weight-semibold); }
+@media (max-width: 650px) {
+  .admin-app .admin-nav-dropdown-menu { left: 50%; transform: translateX(-50%); }
 }

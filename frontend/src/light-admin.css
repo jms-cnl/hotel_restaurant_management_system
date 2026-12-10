@@ -457,7 +457,7 @@ html[data-theme="light"] .admin-app .admin-crud-additional-field textarea:focus 
 html[data-theme="light"] .admin-app .admin-crud-toolbar > label,
 html[data-theme="light"] .admin-app .admin-crud-fields label,
 html[data-theme="light"] .admin-app .admin-crud-additional-field { color: var(--light-text); }
-html[data-theme="light"] .admin-app .admin-crud-notice { color: var(--light-success-text); background-color: var(--light-success-bg); border-color: var(--light-success-text); }
+html[data-theme="light"] .admin-app .admin-crud-notice { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); border-left-color: var(--light-accent); }
 html[data-theme="light"] .admin-app .admin-crud-table th { color: var(--light-text); background-color: var(--light-surface-2); border-color: var(--light-border); }
 html[data-theme="light"] .admin-app .admin-crud-table td { color: var(--light-text); border-color: var(--light-border); }
 html[data-theme="light"] .admin-app .admin-crud-table tbody tr:hover { background-color: var(--light-surface-2); }
@@ -516,3 +516,17 @@ html[data-theme="light"] .admin-app .admin-crud-overlay { background-color: var(
 html[data-theme="light"] .admin-app .admin-crud-modal { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); box-shadow: 0 24px 70px var(--light-overlay); }
 html[data-theme="light"] .admin-app .admin-crud-modal-head h2 { color: var(--light-text); }
 html[data-theme="light"] .admin-app .admin-crud-modal-head > button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+
+/* Admin navbar dropdown and theme toggle (H87, H88) */
+html[data-theme="light"] .admin-app .customer-nav-actions .theme-icon-button,
+html[data-theme="light"] .admin-app .customer-nav-actions .theme-icon-button:hover { border-color: transparent; background-color: transparent; box-shadow: none; }
+html[data-theme="light"] .admin-app .admin-nav-dropdown-toggle { color: var(--light-text-muted); background-color: transparent; }
+html[data-theme="light"] .admin-app .admin-nav-dropdown-toggle:hover,
+html[data-theme="light"] .admin-app .admin-nav-dropdown-toggle.active,
+html[data-theme="light"] .admin-app .admin-nav-dropdown.is-open .admin-nav-dropdown-toggle { color: var(--light-accent); background-color: transparent; }
+html[data-theme="light"] .admin-app .admin-nav-dropdown-toggle:focus-visible { outline-color: var(--light-accent); }
+html[data-theme="light"] .admin-app .admin-nav-dropdown-menu { background-color: var(--light-surface); border-color: var(--light-border); box-shadow: 0 16px 40px var(--light-overlay); }
+html[data-theme="light"] .admin-app .admin-nav-dropdown-menu a { color: var(--light-text); }
+html[data-theme="light"] .admin-app .admin-nav-dropdown-menu a:hover,
+html[data-theme="light"] .admin-app .admin-nav-dropdown-menu a:focus-visible { color: var(--light-accent); background-color: var(--light-surface-2); }
+html[data-theme="light"] .admin-app .admin-nav-dropdown-menu a.active { color: var(--light-accent); }

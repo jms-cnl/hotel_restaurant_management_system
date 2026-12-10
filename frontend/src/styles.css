@@ -1,6 +1,6 @@
 :root {
-  --font-family-body: Arial, sans-serif;
-  --font-family-display: Georgia, serif;
+  --font-family-body: 'DM Sans', sans-serif;
+  --font-family-display: 'Playfair Display', serif;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;

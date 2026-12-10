@@ -71,22 +71,32 @@ export class ReportsTab extends AdminRouteTab {
     readonly path = "/reports";
 }
 
-export class NotificationsTab extends AdminRouteTab {
-    readonly label = "🔔";
-    readonly path = "/notifications";
-    protected ariaLabel = "Notifications";
+/** A navbar dropdown; AdminLayout renders it with AdminNavDropdown. */
+export class AdminTabGroup {
+    readonly label: string;
+    readonly tabs: readonly AdminTab[];
+    readonly path: string;
+
+    constructor(label: string, tabs: readonly AdminTab[]) {
+        this.label = label;
+        this.tabs = tabs;
+        this.path = tabs[0]?.path ?? "";
+    }
 }
 
-export const adminTabs: AdminTab[] = [
-    new DashboardTab(),
-    new BookingsTab(),
+export const propertyTabGroup = new AdminTabGroup("Property", [
     new PropertySettingsTab(),
     new RestaurantsTab(),
     new RoomsTab(),
     new TablesTab(),
+]);
+
+export const adminTabs: (AdminTab | AdminTabGroup)[] = [
+    new DashboardTab(),
+    new BookingsTab(),
+    propertyTabGroup,
     new AmenitiesTab(),
     new UsersAndStaffAssignmentsTab(),
     new SupportTab(),
     new ReportsTab(),
-    new NotificationsTab(),
 ];
