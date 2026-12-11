@@ -10,6 +10,13 @@ export const formatClockTime = (time: string | null | undefined) => {
     return `${hour % 12 === 0 ? 12 : hour % 12}:${match[2]} ${hour < 12 ? "AM" : "PM"}`;
 };
 
+/** H124: "17:00" to "19:00" as "5:00 PM – 7:00 PM"; the start alone without an end; null without a valid start. */
+export const formatClockRange = (start: string | null | undefined, end: string | null | undefined) => {
+    const from = formatClockTime(start);
+    const to = formatClockTime(end);
+    return from ? (to ? `${from} – ${to}` : from) : null;
+};
+
 /** A shown stay date with its time in / time out: "Mon, 14 Dec 2026, 2:00 PM"; the date alone when the time is null (legacy rows). */
 export const withCheckTime = (dateText: string, time: string | null | undefined) => {
     const clock = formatClockTime(time);

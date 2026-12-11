@@ -4204,6 +4204,8 @@
 .admin-app .admin-page > .page-heading-block { margin-bottom: 18px; }
 .admin-app .reservations-heading-actions { display: flex; align-items: center; gap: 10px; }
 .admin-app .admin-crud-page > .stat-tiles { margin-bottom: 20px; }
+/* H124: stacked panels (e.g. Users and Staff Assignments) get the same 20px gap as the stat tiles row above them. */
+.admin-app .admin-crud-page > .admin-crud-panel + .admin-crud-panel { margin-top: 20px; }
 .admin-app .admin-crud-pills { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .admin-app .admin-crud-table .reservation-status { white-space: nowrap; }
 .admin-app .admin-quick-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 20px; }

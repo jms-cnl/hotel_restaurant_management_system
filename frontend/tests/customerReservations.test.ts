@@ -18,15 +18,15 @@ test("Customer combined reservation dining time renders without seconds", () => 
         startTime: "13:06:00",
         endTime: "15:08:00",
     }));
-    assert.match(markup, /13:06–15:08/);
+    assert.match(markup, /1:06 PM – 3:08 PM/);
     assert.doesNotMatch(markup, /13:06:00|15:08:00/);
 });
 
-test("Customer Dining reservation and Combined booking cards render HH:MM times", () => {
+test("Customer Dining reservation and Combined booking cards render 12-hour times (H124)", () => {
     const dining = renderToStaticMarkup(createElement(componentModule.CustomerDiningTime, { startTime: "18:00:00", endTime: "20:00:00" }));
     const combined = renderToStaticMarkup(createElement(combinedComponentModule.CombinedBookingDiningTime, { date: "2026-12-02", startTime: "18:00:00", endTime: "20:00:00" }));
-    assert.match(dining, /18:00–20:00/);
-    assert.match(combined, /18:00–20:00/);
+    assert.match(dining, /6:00 PM – 8:00 PM/);
+    assert.match(combined, /6:00 PM – 8:00 PM/);
     assert.doesNotMatch(`${dining}${combined}`, /18:00:00|20:00:00/);
 });
 
@@ -38,7 +38,7 @@ test("Customer combined reservation dining time handles missing and invalid valu
     }));
 
     assert.match(missingStart, /—/);
-    assert.match(invalidEnd, /14:00/);
+    assert.match(invalidEnd, /2:00 PM/);
     assert.doesNotMatch(invalidEnd, /–—/);
 });
 

@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { apiDelete, apiGet } from "../api";
 import { canCancelCombinedBooking, canCancelReservation, collectionState, combinedVenueLabel, countWhenAvailable, customerReservationsForCategory } from "../customerData";
 import { countCustomerBookingStats, countUpcomingBookings, getTodayInManila } from "../reservationStats";
-import { formatReservationTime } from "../bookingTime";
+import { formatClockRange } from "../bookingTime";
 import { activateCombinedBookingTag, getCombinedBookingTargetId, getRequestedCombinedBookingId } from "../customerReservationNavigation";
 import { PaymentPill } from "./PaymentPill";
 import type { CombinedBooking, Reservation, RestaurantTable, Room } from "../types";
@@ -19,12 +19,11 @@ import { bookingAmountItems, SeniorPwdBadge } from "./BookingAmounts";
 
 const statusClass = (status: string) => status.toLowerCase().replaceAll(" ", "-");
 export function CombinedDiningTime({ startTime, endTime }: { startTime?: string | null; endTime?: string | null }) {
-    const formattedEndTime = endTime ? formatReservationTime(endTime) : "";
-    return <>{formatReservationTime(startTime)}{formattedEndTime && formattedEndTime !== "—" ? `–${formattedEndTime}` : ""}</>;
+    return <>{formatClockRange(startTime, endTime) ?? "—"}</>;
 }
 
 export function CustomerDiningTime({ startTime, endTime }: { startTime?: string | null; endTime?: string | null }) {
-    return <strong>{formatReservationTime(startTime)}{endTime ? `–${formatReservationTime(endTime)}` : ""}</strong>;
+    return <strong>{formatClockRange(startTime, endTime) ?? "—"}</strong>;
 }
 
 export function CombinedBookingTag({ bookingId, onActivate }: { bookingId: number; onActivate: () => void }) {

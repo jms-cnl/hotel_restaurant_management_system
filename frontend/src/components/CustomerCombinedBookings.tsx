@@ -4,7 +4,7 @@ import { apiGet, apiPost } from "../api";
 import { isVenueBookable } from "../customerData";
 import { createCombinedWizardSteps, getCombinedWizardStepError, initialCombinedWizardForm, type CombinedWizardForm, type WizardStep } from "../combinedWizardSteps";
 import { validateCombinedBookingDates, validateHotelCheckTimes } from "../reservationStats";
-import { formatReservationTime } from "../bookingTime";
+import { formatClockRange } from "../bookingTime";
 import { MockPaymentStep } from "./MockPaymentStep";
 import { combinedPaymentBreakdown, emptyMockPayment, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import { invalidateRoomCalendar } from "./AvailabilityCalendar";
@@ -22,7 +22,7 @@ import { getCombinedBookingNavigationState } from "../customerReservationNavigat
 const initialForm: CombinedWizardForm = initialCombinedWizardForm;
 
 export function CombinedBookingDiningTime({ date, startTime, endTime }: { date?: string | null; startTime?: string | null; endTime?: string | null }) {
-    return <strong>{formatBookingDate(date)}, {formatReservationTime(startTime)}–{formatReservationTime(endTime)}</strong>;
+    return <strong>{formatBookingDate(date)}, {formatClockRange(startTime, endTime) ?? "—"}</strong>;
 }
 
 export function CustomerCombinedBookings({ user }: { user: User | null }) {
@@ -157,7 +157,7 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
                             ["Check-in", <StayDateTime date={stay?.check_in_date} time={stay?.check_in_time} />],
                             ["Check-out", <StayDateTime date={stay?.check_out_date} time={stay?.check_out_time} />],
                             ["Dining date", formatBookingDate(dining?.reservation_date)],
-                            ["Time", dining ? `${formatReservationTime(dining.start_time)}–${formatReservationTime(dining.end_time)}` : "—"],
+                            ["Time", formatClockRange(dining?.start_time, dining?.end_time) ?? "—"],
                         ]} />
                         <div className="reservation-card-footer"><small>Combined booking #{item.combined_booking_id}</small></div>
                     </div>

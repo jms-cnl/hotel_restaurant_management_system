@@ -15,7 +15,7 @@ import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
 import { ReservationsHeader, ReservationsTabs, type ReservationCategory } from "./ReservationsChrome";
 import { BookingDateBlock, BookingDetails, formatBookingDate, StayDateTime } from "./BookingDateBlock";
-import { STANDARD_CHECK_IN_TIME, STANDARD_CHECK_OUT_TIME, withCheckTime } from "../bookingTime";
+import { formatClockRange, STANDARD_CHECK_IN_TIME, STANDARD_CHECK_OUT_TIME, withCheckTime } from "../bookingTime";
 import { StatTile, StatTiles } from "./StatTile";
 import { CalendarIcon, CombinedIcon, DiningIcon, HotelIcon } from "./NavIcons";
 import { Pager } from "./Pager";
@@ -180,7 +180,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                         </div>
                         <BookingDetails items={[
                             [isHotel ? "Check-in" : "Date", isHotel ? <StayDateTime date={start} time={item.check_in_time} /> : formatBookingDate(start)],
-                            [isHotel ? "Check-out" : "Time", isHotel ? <StayDateTime date={item.check_out_date} time={item.check_out_time} /> : timeRange(item)],
+                            [isHotel ? "Check-out" : "Time", isHotel ? <StayDateTime date={item.check_out_date} time={item.check_out_time} /> : formatClockRange(item.start_time, item.end_time) ?? "—"],
                             [isHotel ? "Duration" : "Table", isHotel ? nights === null ? "—" : getNightCountLabel(nights) : table?.table_number ?? "—"],
                             ...bookingAmountItems([item]),
                         ]} />
