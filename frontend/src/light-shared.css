@@ -298,3 +298,80 @@ html[data-theme="light"] input[type="date"]:focus-visible::-webkit-calendar-pick
 html[data-theme="light"] input[type="time"]:focus-visible::-webkit-calendar-picker-indicator,
 html[data-theme="light"] input[type="datetime-local"]:focus-visible::-webkit-calendar-picker-indicator,
 html[data-theme="light"] input[type="month"]:focus-visible::-webkit-calendar-picker-indicator { background-color: var(--light-accent); }
+
+/* H106: shared Staff and Admin pieces in light mode. */
+html[data-theme="light"] .reservation-status.rejected { color: var(--light-danger-text); background-color: var(--light-danger-bg); }
+html[data-theme="light"] .reservation-status.available { color: var(--light-success-text); background-color: var(--light-success-bg); }
+html[data-theme="light"] .reservation-status.maintenance,
+html[data-theme="light"] .reservation-status.inactive,
+html[data-theme="light"] .reservation-status.occupied,
+html[data-theme="light"] .reservation-status.reserved { color: var(--light-text-muted); background-color: var(--light-surface-2); }
+html[data-theme="light"] .stat-tile { background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .stat-tile-label,
+html[data-theme="light"] .stat-tile-note { color: var(--light-text-muted); }
+html[data-theme="light"] .stat-tile-icon,
+html[data-theme="light"] .stat-tile-value { color: var(--light-accent); }
+html[data-theme="light"] .stat-tile.is-success .stat-tile-value { color: var(--light-success-text); }
+html[data-theme="light"] .status-change small { color: var(--light-text-muted); }
+html[data-theme="light"] .status-change .status-change-select,
+html[data-theme="light"] .reservation-toolbar-filters > select { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .status-change .status-change-select:focus-visible { outline-color: var(--light-accent); }
+html[data-theme="light"] .period-switch { background-color: var(--light-surface-2); }
+html[data-theme="light"] .period-switch button { color: var(--light-text-muted); }
+html[data-theme="light"] .period-switch button.active { color: var(--light-text); background-color: var(--light-surface); }
+html[data-theme="light"] .period-switch button:focus-visible,
+html[data-theme="light"] .list-pager button:focus-visible,
+html[data-theme="light"] .inventory-details-button:focus-visible,
+html[data-theme="light"] .guest-card:focus-visible { outline-color: var(--light-accent); }
+html[data-theme="light"] .list-pager { color: var(--light-text-muted); }
+html[data-theme="light"] .list-pager button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .list-pager button:hover:not(:disabled) { color: var(--light-accent); border-color: var(--light-accent); }
+html[data-theme="light"] .inventory-thumb { background-color: var(--light-text); }
+html[data-theme="light"] .inventory-thumb-fallback { color: var(--light-accent-bg); }
+html[data-theme="light"] .inventory-group-title,
+html[data-theme="light"] .inventory-details-section h3 { color: var(--light-text); }
+html[data-theme="light"] .inventory-details-button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .inventory-details-button:hover { color: var(--light-accent); border-color: var(--light-accent); }
+html[data-theme="light"] .inventory-details-section li { color: var(--light-text-muted); border-color: var(--light-border); }
+html[data-theme="light"] .combined-wizard.is-modal .combined-step > span { color: var(--light-text-muted); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .combined-wizard.is-modal .combined-step.active > span { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-accent); box-shadow: 0 0 0 4px var(--light-accent-bg); }
+html[data-theme="light"] .combined-wizard.is-modal .combined-step.completed > span { color: var(--light-accent); background-color: var(--light-surface); border-color: var(--light-accent); }
+html[data-theme="light"] .combined-wizard.is-modal .combined-step.completed:not(:last-child)::after { background-color: var(--light-accent); }
+html[data-theme="light"] .guest-card { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .guest-card:hover,
+html[data-theme="light"] .guest-card.selected { border-color: var(--light-accent); }
+html[data-theme="light"] .guest-card-text small { color: var(--light-text-muted); }
+html[data-theme="light"] .guest-card-check { color: var(--light-accent); --guest-check-mark: var(--light-surface); }
+html[data-theme="light"] .manager-app .report-filter-card { background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .report-filter-card > label { color: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .report-filter-card input,
+html[data-theme="light"] .manager-app .report-filter-card select { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .report-filter-card .admin-crud-add { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-accent); }
+
+/* H110: Staff dashboard charts and panels in light mode. */
+html[data-theme="light"] .manager-app .chart-summary,
+html[data-theme="light"] .manager-app .dashboard-empty,
+html[data-theme="light"] .manager-app .dashboard-booking-text small { color: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .dashboard-chart text { fill: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .dashboard-chart .chart-label,
+html[data-theme="light"] .manager-app .dashboard-chart .chart-value,
+html[data-theme="light"] .manager-app .dashboard-chart .chart-big-value { fill: var(--light-text); }
+html[data-theme="light"] .manager-app .chart-grid line { stroke: var(--light-border); }
+html[data-theme="light"] .manager-app .chart-day:hover .chart-hit { fill: var(--light-surface-2); }
+html[data-theme="light"] .manager-app .chart-track { fill: var(--light-surface-2); }
+html[data-theme="light"] .manager-app .chart-bar.is-hotel { fill: var(--light-accent); }
+html[data-theme="light"] .manager-app .chart-bar.is-dining { fill: var(--light-info-text); }
+html[data-theme="light"] .manager-app .chart-bar.status-pending { fill: var(--light-warning-text); }
+html[data-theme="light"] .manager-app .chart-bar.status-confirmed { fill: var(--light-success-text); }
+html[data-theme="light"] .manager-app .chart-bar.status-completed { fill: var(--light-text-muted); }
+html[data-theme="light"] .manager-app .chart-bar.status-cancelled,
+html[data-theme="light"] .manager-app .chart-bar.status-rejected { fill: var(--light-danger-text); }
+html[data-theme="light"] .manager-app .chart-legend { color: var(--light-text); }
+html[data-theme="light"] .manager-app .chart-key.is-hotel { background-color: var(--light-accent); }
+html[data-theme="light"] .manager-app .chart-key.is-dining { background-color: var(--light-info-text); }
+html[data-theme="light"] .manager-app .dashboard-booking-row { background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .manager-app .dashboard-booking-text strong,
+html[data-theme="light"] .manager-app .dashboard-payments > div,
+html[data-theme="light"] .manager-app .dashboard-payments strong { color: var(--light-text); }
+html[data-theme="light"] .manager-app .dashboard-booking-icon,
+html[data-theme="light"] .manager-app .dashboard-payment-icon { color: var(--light-accent); }

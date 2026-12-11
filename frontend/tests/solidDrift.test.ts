@@ -108,14 +108,14 @@ test("G7: editing a table on the Admin inventory page links and unlinks amenitie
         return [];
     });
     render(withAuth(admin, createElement(inventoryPage.AdminInventoryPage, { kind: "tables" }), "/tables"));
-    await waitFor(() => assert.ok(screen.getByText("T5")));
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Edit" })); });
+    await waitFor(() => assert.ok(screen.getByText("Table T5")));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Edit Table T5" })); });
     const dialog = screen.getByRole("dialog");
     await waitFor(() => assert.ok(within(dialog).getByLabelText("Patio")));
     await waitFor(() => assert.equal((within(dialog).getByLabelText("Heater") as HTMLInputElement).checked, true));
     fireEvent.click(within(dialog).getByLabelText("Patio"));
     fireEvent.click(within(dialog).getByLabelText("Heater"));
-    await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Save Changes" })); });
+    await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" })); });
     const saved = await screen.findByRole("dialog", { name: "Table saved" });
     assert.ok(within(saved).getByText("Table updated."));
     assert.equal(screen.getAllByRole("dialog").length, 1, "the edit modal closed");

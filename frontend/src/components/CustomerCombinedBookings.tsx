@@ -110,7 +110,7 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
             const createdId = Number(created?.combined_booking_id);
             confirmation.show({
                 title: "Booking requested",
-                body: "Payment successful (mock). Booking pending approval.",
+                body: "Payment successful. Booking pending approval.",
                 link: Number.isInteger(createdId) && createdId > 0
                     ? { label: "View combined booking", to: "/reservations", state: getCombinedBookingNavigationState(createdId) }
                     : { label: "View my reservations", to: "/reservations" },

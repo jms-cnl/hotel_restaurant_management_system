@@ -538,3 +538,47 @@ input[type="date"]:focus-visible::-webkit-calendar-picker-indicator,
 input[type="time"]:focus-visible::-webkit-calendar-picker-indicator,
 input[type="datetime-local"]:focus-visible::-webkit-calendar-picker-indicator,
 input[type="month"]:focus-visible::-webkit-calendar-picker-indicator { background-color: #e4bd70; }
+
+/* H110: Staff dashboard panels and hand-written SVG charts (dark). Hotel #c08f28 and dining #3d8fe0 pass the colour checks on #1e2d3d. */
+.manager-app .staff-dashboard-heading h1 { font-family: var(--font-family-display); font-weight: 600; }
+.manager-app .staff-dashboard-badge { align-self: flex-start; padding: 4px 11px; font-size: 0.72rem; white-space: nowrap; }
+.manager-app .staff-dashboard-page .stat-tiles { margin-bottom: 20px; }
+.manager-app .staff-dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.manager-app .staff-dashboard-grid > .staff-dashboard-panel { margin-bottom: 20px; }
+.manager-app .staff-dashboard-stack > .staff-dashboard-panel { margin-bottom: 20px; }
+.manager-app .staff-dashboard-panel h2 { font-family: var(--font-family-display); font-weight: 600; }
+.manager-app .chart-panel h2 { margin-bottom: 4px; }
+.manager-app .chart-summary { margin: 0 0 14px; color: #94a3b8; font-size: 0.82rem; }
+.manager-app .dashboard-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.manager-app .dashboard-chart text { fill: #94a3b8; font-size: 11px; }
+.manager-app .dashboard-chart .chart-label, .manager-app .dashboard-chart .chart-value { fill: #d6dee8; font-size: 12px; }
+.manager-app .dashboard-chart .chart-big-value { fill: #f8f7f4; font-family: var(--font-family-display); font-size: 22px; font-weight: 600; }
+.manager-app .chart-grid line { stroke: #2d3c51; stroke-width: 1; }
+.manager-app .chart-hit { fill: transparent; }
+.manager-app .chart-day:hover .chart-hit { fill: rgb(255 255 255 / 4%); }
+.manager-app .chart-track { fill: #26364a; }
+.manager-app .chart-bar.is-hotel { fill: #c08f28; }
+.manager-app .chart-bar.is-dining { fill: #3d8fe0; }
+.manager-app .chart-bar.status-pending { fill: #c98a4b; }
+.manager-app .chart-bar.status-confirmed { fill: #3ea27a; }
+.manager-app .chart-bar.status-completed { fill: #7d93ad; }
+.manager-app .chart-bar.status-cancelled, .manager-app .chart-bar.status-rejected { fill: #c4646a; }
+.manager-app .chart-legend { display: flex; gap: 16px; margin: 0 0 8px; color: #d6dee8; font-size: 0.8rem; }
+.manager-app .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.manager-app .chart-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.manager-app .chart-key.is-hotel { background: #c08f28; }
+.manager-app .chart-key.is-dining { background: #3d8fe0; }
+.manager-app .dashboard-booking-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.manager-app .dashboard-booking-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #2d3c51; border-radius: 10px; background: #19273a; }
+.manager-app .dashboard-booking-icon { display: inline-flex; color: #e4bd70; line-height: 0; }
+.manager-app .dashboard-booking-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.manager-app .dashboard-booking-text strong { overflow: hidden; color: #f8f7f4; text-overflow: ellipsis; white-space: nowrap; }
+.manager-app .dashboard-booking-text small { color: #94a3b8; font-size: 0.78rem; }
+.manager-app .dashboard-empty { margin: 0; color: #94a3b8; }
+.manager-app .dashboard-payments { display: grid; gap: 10px; }
+.manager-app .dashboard-payments > div { display: flex; align-items: center; gap: 10px; color: #d6dee8; }
+.manager-app .dashboard-payments strong { margin-left: auto; color: #f8f7f4; font-family: var(--font-family-display); font-size: 1.2rem; }
+.manager-app .dashboard-payment-icon { display: inline-flex; color: #e4bd70; line-height: 0; }
+@media (max-width: 520px) {
+  .manager-app .dashboard-booking-row { flex-wrap: wrap; }
+}

@@ -489,3 +489,12 @@ html[data-theme="light"] .admin-app input[type="date"],
 html[data-theme="light"] .admin-app input[type="time"],
 html[data-theme="light"] .admin-app input[type="datetime-local"],
 html[data-theme="light"] .admin-app input[type="month"] { color-scheme: light; }
+
+/* H108: Admin quick links and detail groups in light mode. */
+html[data-theme="light"] .admin-app .admin-quick-link { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .admin-app .admin-quick-link:hover { border-color: var(--light-accent); }
+html[data-theme="light"] .admin-app .admin-quick-link:focus-visible { outline-color: var(--light-accent); }
+html[data-theme="light"] .admin-app .admin-quick-link-icon,
+html[data-theme="light"] .admin-app .admin-quick-link-text strong { color: var(--light-accent); }
+html[data-theme="light"] .admin-app .admin-quick-link-arrow { color: var(--light-text-muted); }
+html[data-theme="light"] .admin-app .admin-crud-detail-group h3 { color: var(--light-text); }

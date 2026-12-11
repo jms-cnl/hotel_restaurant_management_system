@@ -36,10 +36,14 @@ import { BRAND_NAME, BrandLogo } from "./components/BrandLogo";
 import { LoadingIndicator } from "./components/LoadingIndicator";
 import { Reservations, StaffReservationsViewToggle } from "./components/StaffReservationsPage";
 import { Profile } from "./components/ProfilePage";
+import { ConfirmPromptHost, requestConfirm } from "./components/ConfirmDialog";
+import { StaffInventoryPage } from "./components/StaffInventoryPage";
 import { PasswordRequirements } from "./components/PasswordRequirements";
 import { AuthCollage } from "./components/AuthCollage";
 import { CustomerAuthPage } from "./components/CustomerAuthPage";
 import { isValidPhone, PHONE_ERROR_MESSAGE } from "./phonePolicy";
+import { PageHeading } from "./components/PageHeading";
+import { StatusPill } from "./components/StatusPill";
 
 export { Reservations, StaffReservationsViewToggle };
 
@@ -134,11 +138,11 @@ function StaffPropertyDetails({ restaurantMode = false }: { restaurantMode?: boo
     return <section className="restaurant-detail-page">
         <Link to={restaurantMode ? "/restaurants" : "/hotels"}>{restaurantMode ? "← Back to restaurants" : "← Back to hotel settings"}</Link>
         {loading ? <LoadingIndicator label="Loading property…" /> : error ? <div className="alert error" role="alert">{error}</div> : property && <>
-            <div className="restaurant-detail-heading"><div><p className="eyebrow">{restaurantMode ? "RESTAURANT" : "HOTEL"} · {property.status}</p><h1>{property.name}</h1><p>{property.address}</p></div></div>
+            <PageHeading title={property.name} description={property.address} actions={<StatusPill status={property.status} />} />
             {property.description && <p className="restaurant-detail-description">{property.description}</p>}
             <p className="restaurant-detail-description">{property.contact_number}{property.email ? ` · ${property.email}` : ""}</p>
             <section className="hotel-rooms-section">
-                <div className="hotel-rooms-heading"><div><p className="eyebrow">PROPERTY INVENTORY</p><h2>{restaurantMode ? "Tables" : "Rooms"}</h2></div><span>{restaurantMode ? propertyTables.length : propertyRooms.length} {restaurantMode ? "tables" : "rooms"}</span></div>
+                <div className="hotel-rooms-heading"><div><h2>{restaurantMode ? "Tables" : "Rooms"}</h2></div><span>{restaurantMode ? propertyTables.length : propertyRooms.length} {restaurantMode ? "tables" : "rooms"}</span></div>
                 <div className="hotel-room-list">
                     {restaurantMode ? propertyTables.map(table => <article className="hotel-room-card" key={table.table_id}><div className="hotel-room-info"><h3>Table {table.table_number}</h3><small>Capacity {table.capacity}</small></div><div className="hotel-room-booking"><span className={`hotel-room-status ${table.status === "Available" ? "is-available" : "is-booked"}`}>{table.status}</span></div></article>) : propertyRooms.map(room => <article className="hotel-room-card" key={room.room_id}><div className="hotel-room-info"><h3>{room.room_type} · Room {room.room_number}</h3><small>Capacity {room.capacity}</small></div><div className="hotel-room-booking"><span className={`hotel-room-status ${room.status === "Available" ? "is-available" : "is-booked"}`}>{room.status}</span><strong>₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong></div></article>)}
                     {restaurantMode && propertyTables.length === 0 && <p>No tables found.</p>}{!restaurantMode && propertyRooms.length === 0 && <p>No rooms found.</p>}
@@ -160,7 +164,7 @@ function RestaurantCatalogRoute() {
 
 function ManagerInventoryRoute({ kind }: { kind: "rooms" | "tables" }) {
     const { user } = useAuth();
-    return isAdmin(user) ? <AdminInventoryPage kind={kind} /> : resourcePageForKind(kind);
+    return isAdmin(user) ? <AdminInventoryPage kind={kind} /> : <StaffInventoryPage key={kind} kind={kind} />;
 }
 
 export function ReservationsRoute() {
@@ -188,7 +192,7 @@ function AdminBookingsWorkspace({ initialSection = "manage" }: { initialSection?
         <nav className="reservation-tabs" role="tablist" aria-label="Bookings workspace sections">
             <button type="button" role="tab" aria-selected={activeSection === "manage"} className={activeSection === "manage" ? "active" : ""} onClick={() => setActiveSection("manage")}>Manage</button>
             <button type="button" role="tab" aria-selected={activeSection === "reservations"} className={activeSection === "reservations" ? "active" : ""} onClick={() => setActiveSection("reservations")}>Reservations</button>
-            <button type="button" role="tab" aria-selected={activeSection === "combinedBookings"} className={activeSection === "combinedBookings" ? "active" : ""} onClick={() => setActiveSection("combinedBookings")}>Combined Bookings</button>
+            <button type="button" role="tab" aria-selected={activeSection === "combinedBookings"} className={activeSection === "combinedBookings" ? "active" : ""} onClick={() => setActiveSection("combinedBookings")}>Combined bookings</button>
         </nav>
         {activeSection === "manage" ? <AdminManage /> : activeSection === "reservations" ? <Reservations /> : <CombinedBookings />}
     </section>;
@@ -207,14 +211,7 @@ function Users() {
 function ManagerPlaceholder({ title, description }: { title: string; description: string }) {
     const { user } = useAuth();
     return <section className="listing-section admin-page">
-        <div className="admin-page-heading">
-            <div>
-                <p className="eyebrow">MAISON VALMENT &amp; RESTAURANT</p>
-                <h1>{title}</h1>
-                <p className="staff-manage-description">{description}</p>
-            </div>
-            <span className="staff-dashboard-badge">{role(user)}</span>
-        </div>
+        <PageHeading title={title} description={description} actions={<span className="staff-dashboard-badge">{role(user)}</span>} />
         <div className="admin-empty">
             <span aria-hidden="true">—</span>
             <strong>Nothing to display</strong>
@@ -325,7 +322,7 @@ function ResourcePage({ kind }: { kind: keyof typeof mediaEntityTypes }) {
         setAmenitiesById((current) => ({ ...current, [id]: state }));
     };
     const submit = async (event: FormEvent) => { event.preventDefault(); setError(""); try { const payload: Record<string, unknown> = { ...form }; for (const field of ["hotel_id", "restaurant_id", "capacity", "price_per_night"]) if (payload[field] !== undefined && payload[field] !== "") payload[field] = Number(payload[field]); if (editing) await apiPut(`${config.endpoint}/${editing}`, payload); else await apiPost(config.endpoint, payload); setForm(emptyForm()); setEditing(null); load(); } catch (e) { setError(e instanceof Error ? e.message : "Save failed"); } };
-    const remove = async (id: number) => { if (!confirm("Delete this record?")) return; try { await apiDelete(`${config.endpoint}/${id}`); load(); } catch (e) { setError(e instanceof Error ? e.message : "Delete failed"); } };
+    const remove = async (id: number) => { if (!(await requestConfirm({ title: `Delete this ${config.title.slice(0, -1).toLowerCase()}?`, body: "This can't be undone.", confirmLabel: "Delete", cancelLabel: "Keep", tone: "danger" }))) return; try { await apiDelete(`${config.endpoint}/${id}`); load(); } catch (e) { setError(e instanceof Error ? e.message : "Delete failed"); } };
     const showAmenities = kind === "rooms" || kind === "tables";
     return (
         <Page title={config.title} error={error} loading={loading}>
@@ -385,12 +382,8 @@ function ResourcePage({ kind }: { kind: keyof typeof mediaEntityTypes }) {
     );
 }
 
-export function resourcePageForKind(kind: "rooms" | "tables") {
-    return <ResourcePage key={kind} kind={kind} />;
-}
-
 export function App() {
-    return <Routes>
+    return <><ConfirmPromptHost /><Routes>
         <Route path="/login" element={<AuthPage />} />
         <Route path="/register" element={<AuthPage registerMode />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -419,5 +412,5 @@ export function App() {
             <Route path="/support" element={<RoleRoute roles={["Customer"]}><CustomerSupportForm /></RoleRoute>} />
             <Route path="*" element={<Navigate to="/home" replace />} />
         </Routes></AppLayout></Protected>} />
-    </Routes>;
+    </Routes></>;
 }

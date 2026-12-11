@@ -5,6 +5,13 @@ import { useAuth } from "../auth";
 import { RESERVATION_STATUSES, type CombinedBooking, type Reservation, type RestaurantTable, type Room } from "../types";
 import { PaymentPill } from "./PaymentPill";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { BookingModal } from "./BookingModalParts";
+import { formatBookingDate } from "./BookingDateBlock";
+import { CombinedDiningTime } from "./CustomerReservations";
+import { PageHeading } from "./PageHeading";
+import { StatTile, StatTiles } from "./StatTile";
+import { StatusPill } from "./StatusPill";
+import { BedIcon, CombinedIcon, GuestsIcon, HotelIcon, TableIcon, DiningIcon } from "./NavIcons";
 
 type SectionKey = "roomReservations" | "tableReservations" | "combinedBookings";
 type ChildReservation = Reservation & { room?: Room; restaurant_table?: RestaurantTable };
@@ -28,24 +35,23 @@ const guestName = (reservation: Reservation) => {
 
 const sectionDefinitions: Record<SectionKey, { label: string; description: string; columns: string[] }> = {
     roomReservations: {
-        label: "Room Reservations",
+        label: "Room reservations",
         description: "Review and manage existing room reservation records.",
-        columns: ["Reservation ID", "Customer", "Room", "Check-in Date", "Check-out Date", "Reservation Status"],
+        columns: ["Reservation", "Guest", "Room", "Check-in", "Check-out", "Status"],
     },
     tableReservations: {
-        label: "Table Reservations",
+        label: "Table reservations",
         description: "Manage existing restaurant reservations and guest schedules.",
-        columns: ["Reservation ID", "Customer", "Table", "Number of Guests", "Reservation Date", "Reservation Time", "Reservation Status"],
+        columns: ["Reservation", "Guest", "Table", "Guests", "Date", "Time", "Status"],
     },
     combinedBookings: {
-        label: "Combined Bookings",
+        label: "Combined bookings",
         description: "Review and manage existing bookings that include a room and restaurant table.",
-        columns: ["Booking ID", "Customer", "Room Reservation", "Table Reservation", "Booking Schedule", "Booking Status"],
+        columns: ["Booking", "Guest", "Room reservation", "Table reservation", "Schedule", "Status"],
     },
 };
 
 const text = (value: unknown) => value === null || value === undefined || value === "" ? "—" : String(value);
-const statusClass = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 export function AdminManage() {
     const { user } = useAuth();
@@ -152,19 +158,18 @@ export function AdminManage() {
 
     const section = sectionDefinitions[activeSection];
     const summaryCards = [
-        { label: "Total Rooms", value: rooms.length },
-        { label: "Total Tables", value: tables.length },
-        { label: "Room Reservations", value: roomReservations.length },
-        { label: "Table Reservations", value: tableReservations.length },
-        { label: "Combined Bookings", value: combinedBookings.length },
-        ...(isAdmin ? [{ label: "Users", value: userCount ?? "—" }] : []),
+        { label: "Rooms", value: rooms.length, icon: <BedIcon /> },
+        { label: "Tables", value: tables.length, icon: <TableIcon /> },
+        { label: "Room reservations", value: roomReservations.length, icon: <HotelIcon /> },
+        { label: "Table reservations", value: tableReservations.length, icon: <DiningIcon /> },
+        { label: "Combined bookings", value: combinedBookings.length, icon: <CombinedIcon /> },
+        ...(isAdmin ? [{ label: "Users", value: userCount ?? "—", icon: <GuestsIcon /> }] : []),
     ];
 
     return <div className="admin-crud-page">
         {error && <div className="admin-crud-form-error" role="alert">{error}</div>}
-        <div className="admin-crud-summary">
-            {summaryCards.map(card => <div className="admin-crud-summary-card" key={card.label}><span>{card.label}</span><strong>{card.value}</strong></div>)}
-        </div>
+        <PageHeading title="Bookings" description="Room, table and combined bookings, with their status and payment." />
+        <StatTiles label="Bookings summary">{summaryCards.map(card => <StatTile key={card.label} icon={card.icon} label={card.label} value={card.value} />)}</StatTiles>
         <div className="admin-crud-tabs" role="tablist" aria-label="Admin booking sections">
             {(Object.keys(sectionDefinitions) as SectionKey[]).map(key => <button key={key} type="button" role="tab" aria-selected={activeSection === key} className={activeSection === key ? "active" : ""} onClick={() => changeSection(key)}>
                 {sectionDefinitions[key].label}<span>{key === "roomReservations" ? roomReservations.length : key === "tableReservations" ? tableReservations.length : combinedBookings.length}</span>
@@ -175,7 +180,7 @@ export function AdminManage() {
             <div className="admin-crud-toolbar">
                 <input type="search" value={search} placeholder={`Search ${section.label.toLowerCase()}...`} aria-label={`Search ${section.label}`} onChange={event => { setSearch(event.target.value); setPage(1); }} />
                 <select aria-label="Filter by status" value={statusFilter} onChange={event => { setStatusFilter(event.target.value); setPage(1); }}>
-                    <option value="All Statuses">All Statuses</option>
+                    <option value="All Statuses">All statuses</option>
                     {RESERVATION_STATUSES.map(status => <option value={status} key={status}>{status}</option>)}
                 </select>
                 <span className="admin-crud-result-count">{filteredRecords.length} record{filteredRecords.length === 1 ? "" : "s"}</span>
@@ -183,41 +188,36 @@ export function AdminManage() {
             <div className="admin-crud-table-wrap data-table-wrap">
                 {loading ? <div className="admin-crud-empty"><LoadingIndicator label={`Loading ${section.label.toLowerCase()}…`} /></div> : visibleRecords.length === 0 ? <div className="admin-crud-empty"><span aria-hidden="true">⌕</span><h3>No records found</h3><p>{records.length === 0 ? `There are no ${section.label.toLowerCase()} yet.` : "Try changing your search or status filter."}</p></div> : <table className="admin-crud-table data-table">
                     <thead><tr>{section.columns.map(column => <th key={column}>{column}</th>)}<th className="admin-crud-actions-heading">Actions</th></tr></thead>
-                    <tbody>{visibleRecords.map(record => <tr key={record.id}>{record.values.map((value, index) => <td key={`${record.id}-${index}`}>{index === record.values.length - 1 ? <><span className={`admin-crud-status ${statusClass(value)}`}>{value}</span><PaymentPill status={record.paymentStatus} /></> : value}</td>)}<td><div className="admin-crud-row-actions"><button type="button" className="admin-crud-view" onClick={() => void openRecord(record)}>View</button></div></td></tr>)}</tbody>
+                    <tbody>{visibleRecords.map(record => <tr key={record.id}>{record.values.map((value, index) => <td key={`${record.id}-${index}`}>{index === record.values.length - 1 ? <span className="admin-crud-pills"><StatusPill status={value} /><PaymentPill status={record.paymentStatus} /></span> : value}</td>)}<td><div className="admin-crud-row-actions"><button type="button" className="admin-crud-view" aria-label={`View ${activeSection === "combinedBookings" ? "combined booking" : "reservation"} ${record.id}`} onClick={() => void openRecord(record)}>View</button></div></td></tr>)}</tbody>
                 </table>}
             </div>
             {filteredRecords.length > 0 && <div className="admin-crud-pagination"><span>Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredRecords.length)} of {filteredRecords.length}</span><div>
                 <button type="button" disabled={currentPage === 1} onClick={() => setPage(value => Math.max(1, value - 1))}>Previous</button><span>Page {currentPage} of {pageCount}</span><button type="button" disabled={currentPage >= pageCount} onClick={() => setPage(value => Math.min(pageCount, value + 1))}>Next</button>
             </div></div>}
         </div>
-        {selected && <div className="admin-crud-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelected(null); }}>
-            <section className="admin-crud-modal" role="dialog" aria-modal="true" aria-labelledby="admin-manage-modal-title">
-                <div className="admin-crud-modal-head"><div><p className="eyebrow">ADMIN MANAGEMENT</p><h2 id="admin-manage-modal-title">{activeSection === "combinedBookings" ? "Combined Booking Details" : `${section.label.replace(/s$/, "")} Details`}</h2></div><button type="button" aria-label="Close dialog" onClick={() => setSelected(null)}>×</button></div>
-                {detailLoading ? <div className="admin-crud-empty"><LoadingIndicator label="Loading booking details…" /></div> : <div className="admin-crud-details">
-                    {"reservation_id" in selected ? <>
-                        <DetailRow label="Reservation ID" value={selected.reservation_id} />
-                        <DetailRow label="Customer" value={guestName(selected)} />
-                        <DetailRow label={selected.reservation_type === "HOTEL" ? "Room" : "Table"} value={selected.reservation_type === "HOTEL" ? selected.room?.room_number ?? selected.room_id : selected.restaurant_table?.table_number ?? selected.table_id} />
-                        {selected.reservation_type === "HOTEL" ? <><DetailRow label="Check-in Date" value={selected.check_in_date?.slice(0, 10)} /><DetailRow label="Check-out Date" value={selected.check_out_date?.slice(0, 10)} /></> : <><DetailRow label="Number of Guests" value={displayGuestCount(undefined)} /><DetailRow label="Reservation Date" value={selected.reservation_date?.slice(0, 10)} /><DetailRow label="Reservation Time" value={selected.start_time?.slice(0, 5)} /></>}
-                        <DetailRow label="Reservation Status" value={selected.status} isStatus />
+        {selected && <BookingModal titleId="admin-manage-modal-title" title={"reservation_id" in selected ? `Reservation #${selected.reservation_id}` : `Combined booking #${selected.combined_booking_id}`} venue={"reservation_id" in selected ? selected.reservation_type === "HOTEL" ? "Room reservation" : "Table reservation" : "Room and table"} closeLabel="Close booking details" onClose={() => setSelected(null)} className="admin-booking-modal">
+            {detailLoading ? <div className="admin-crud-empty"><LoadingIndicator label="Loading booking details…" /></div> : <div className="admin-crud-details">
+                <DetailRow label="Guest" value={"reservation_id" in selected ? guestName(selected) : selected.user ? `${selected.user.first_name} ${selected.user.last_name}`.trim() || selected.user.email : "—"} />
+                <div className="admin-crud-detail-row"><span>Status</span><strong className="admin-crud-pills"><StatusPill status={selected.status} /><PaymentPill status={selected.payment_status} reference={selected.payment_reference} showReference /></strong></div>
+                {("reservation_id" in selected ? [selected as ChildReservation] : selected.reservation ?? []).map(child => <div className="admin-crud-detail-group" key={child.reservation_id}>
+                    {!("reservation_id" in selected) && <h3>{child.reservation_type === "HOTEL" ? "Room" : "Table"} · reservation #{child.reservation_id}</h3>}
+                    {child.reservation_type === "HOTEL" ? <>
+                        <DetailRow label="Room" value={child.room ? `Room ${child.room.room_number}${child.room.room_type ? ` · ${child.room.room_type}` : ""}` : child.room_id != null ? `Room ${child.room_id}` : "—"} />
+                        <DetailRow label="Check-in" value={formatBookingDate(child.check_in_date)} />
+                        <DetailRow label="Check-out" value={formatBookingDate(child.check_out_date)} />
                     </> : <>
-                        <DetailRow label="Booking ID" value={selected.combined_booking_id} />
-                        <DetailRow label="Customer" value={selected.user ? `${selected.user.first_name} ${selected.user.last_name}`.trim() || selected.user.email : "—"} />
-                        {(selected.reservation ?? []).map((child, index) => <div key={child.reservation_id}>
-                            <DetailRow label={child.reservation_type === "HOTEL" ? "Room Reservation" : "Table Reservation"} value={`#${child.reservation_id}`} />
-                            {child.reservation_type === "HOTEL" ? <><DetailRow label="Room" value={child.room?.room_number ?? child.room_id} /><DetailRow label="Check-in Date" value={child.check_in_date?.slice(0, 10)} /><DetailRow label="Check-out Date" value={child.check_out_date?.slice(0, 10)} /></> : <><DetailRow label="Table" value={child.restaurant_table?.table_number ?? child.table_id} /><DetailRow label="Number of Guests" value={displayGuestCount(undefined)} /><DetailRow label="Reservation Date" value={child.reservation_date?.slice(0, 10)} /><DetailRow label="Reservation Time" value={child.start_time?.slice(0, 5)} /></>}
-                            {index === 0 && <hr />}
-                        </div>)}
-                        <DetailRow label="Booking Status" value={selected.status} isStatus />
+                        <DetailRow label="Table" value={child.restaurant_table ? `Table ${child.restaurant_table.table_number}${child.restaurant_table.restaurant?.name ? ` at ${child.restaurant_table.restaurant.name}` : ""}` : child.table_id != null ? `Table ${child.table_id}` : "—"} />
+                        <DetailRow label="Date" value={formatBookingDate(child.reservation_date)} />
+                        <div className="admin-crud-detail-row"><span>Time</span><strong><CombinedDiningTime startTime={child.start_time} endTime={child.end_time} /></strong></div>
+                        <DetailRow label="Guests" value={displayGuestCount(undefined)} />
                     </>}
-                </div>}
-                <div className="admin-crud-form-actions"><button type="button" className="admin-crud-cancel" onClick={() => setSelected(null)}>Close</button></div>
-            </section>
-        </div>}
+                </div>)}
+            </div>}
+            <div className="admin-crud-form-actions"><button type="button" className="admin-crud-cancel" onClick={() => setSelected(null)}>Close</button></div>
+        </BookingModal>}
     </div>;
 }
 
-function DetailRow({ label, value, isStatus = false }: { label: string; value: unknown; isStatus?: boolean }) {
-    const display = text(value);
-    return <div className="admin-crud-detail-row"><span>{label}</span><strong>{isStatus ? <span className={`admin-crud-status ${statusClass(display)}`}>{display}</span> : display}</strong></div>;
+function DetailRow({ label, value }: { label: string; value: unknown }) {
+    return <div className="admin-crud-detail-row"><span>{label}</span><strong>{text(value)}</strong></div>;
 }

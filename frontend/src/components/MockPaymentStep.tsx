@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { mockPaymentErrors, mockPaymentResult, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
+import { cardNumberDigits, formatCardNumber, mockPaymentErrors, mockPaymentResult, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 
 export function MockPaymentStep({ amount, value, error, onChange, onPay, onBack, headingLevel = 2 }: {
     amount: number; value: MockPaymentValue; error: string; onChange: (value: MockPaymentValue) => void; onPay: (result: MockPaymentResult) => Promise<void>;
@@ -19,13 +19,15 @@ export function MockPaymentStep({ amount, value, error, onChange, onPay, onBack,
     };
     const formatted = `₱${amount.toLocaleString("en-PH")}`;
     const Heading = headingLevel === 3 ? "h3" : "h2";
-    const field = (name: keyof MockPaymentValue, label: string, type = "text", autoComplete?: string) => {
+    const field = (name: keyof MockPaymentValue, label: string, type = "text", autoComplete?: string, inputMode?: "numeric") => {
+        // The card number is stored as digits and shown in groups of four.
+        const isCard = name === "cardNumber";
         const invalid = Boolean(touched[name] && validation[name]);
         const inputId = `${baseId}-${name}`;
         const errorId = `${inputId}-error`;
         return <div className="booking-field">
             <label htmlFor={inputId}>{label}</label>
-            <input id={inputId} type={type} value={value[name]} autoComplete={autoComplete} onChange={(event) => update(name, event.target.value)} onBlur={() => setTouched({ ...touched, [name]: true })} aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined} />
+            <input id={inputId} type={type} inputMode={inputMode} value={isCard ? formatCardNumber(value[name]) : value[name]} autoComplete={autoComplete} onChange={(event) => update(name, isCard ? cardNumberDigits(event.target.value) : event.target.value)} onBlur={() => setTouched({ ...touched, [name]: true })} aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined} />
             {invalid && <small id={errorId} className="booking-field-error" role="alert">{validation[name]}</small>}
         </div>;
     };
@@ -35,7 +37,7 @@ export function MockPaymentStep({ amount, value, error, onChange, onPay, onBack,
         <p className="mock-payment-note">Mock payment: no real charge.</p>
         {error && <p className="booking-error" role="alert">{error}</p>}
         {field("cardholderName", "Cardholder name", "text", "cc-name")}
-        {field("cardNumber", "Card number", "text", "cc-number")}
+        {field("cardNumber", "Card number", "text", "cc-number", "numeric")}
         <div className="booking-form-row">{field("expiry", "Expiry (MM/YY)", "text", "cc-exp")}{field("cvc", "CVC", "password", "cc-csc")}</div>
         <div className="booking-actions">
             {onBack && <button type="button" className="booking-secondary-button" onClick={onBack}>Back</button>}

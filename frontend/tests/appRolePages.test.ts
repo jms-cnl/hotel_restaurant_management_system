@@ -57,8 +57,7 @@ test("Landing redirect follows each role's existing landing destination", () => 
     }
 });
 
-test("Staff inventory routes stay on the read-only ResourcePage while Admin gets edit controls", async () => {
+test("Staff inventory routes use the read-only Staff inventory page while Admin gets edit controls", async () => {
     const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
-    assert.match(app, /function ManagerInventoryRoute[\s\S]*?return isAdmin\(user\) \? <AdminInventoryPage kind=\{kind\} \/> : resourcePageForKind\(kind\)/);
-    assert.match(app, /function ResourcePage[\s\S]*?\{manager && <form className="form-panel inline-form"/);
+    assert.match(app, /function ManagerInventoryRoute[\s\S]*?return isAdmin\(user\) \? <AdminInventoryPage kind=\{kind\} \/> : <StaffInventoryPage key=\{kind\} kind=\{kind\} \/>/);
 });

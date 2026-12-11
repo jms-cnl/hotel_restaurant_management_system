@@ -31,7 +31,7 @@ test("Admin Amenities omits Hotel summary and column while retaining name, descr
         createElement(amenities.AdminAmenitiesTable, { amenities: sample, onEdit: () => {}, onDelete: () => {}, deletingId: null, saving: false }),
     ));
     assert.doesNotMatch(markup, /Hotel/);
-    assert.match(markup, /Total Amenities/);
+    assert.match(markup, /class="stat-tile-label">Amenities</);
     assert.match(markup, /Name/);
     assert.match(markup, /Description/);
     assert.match(markup, /Actions/);

@@ -1,10 +1,24 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { apiDelete, apiGet, apiPost, apiPut } from "../api";
 import { getInventoryAmenityLinks, getInventoryResourceKind, initialInventoryFormValues, inventoryPayload, validateInventoryValues, type InventoryAmenity, type InventoryRecord } from "../adminInventoryKinds";
 import { normalizeResourceStatus, resourceStatusClass, type InventoryResourceKind as ResourceKind } from "../types";
 import { MediaManager } from "./MediaManager";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
+import { requestConfirm } from "./ConfirmDialog";
+import { formatGracePeriod, formatPeso, sortByNumber } from "../inventoryDisplay";
+import type { Hotel, Media, Restaurant } from "../types";
+import { BookingModal } from "./BookingModalParts";
+import { PageHeading } from "./PageHeading";
+import { StatTile, StatTiles } from "./StatTile";
+import { StatusPill } from "./StatusPill";
+import { RowThumbnail } from "./StaffInventoryPage";
+import { BedIcon, CalendarIcon, DiningIcon, HotelIcon, TableIcon } from "./NavIcons";
+
+type Column = { key: string; label: string; numeric?: boolean; hiddenLabel?: boolean; render: (record: InventoryRecord) => ReactNode };
+/** "Hotel Name" → "Hotel name", "Price per Night (₱)" → "Price per night (₱)". */
+const sentenceCase = (label: string) => label.charAt(0) + label.slice(1).toLowerCase();
+const primaryPhoto = (items: Media[]) => (items.find((item) => item.is_primary) ?? items[0])?.url;
 
 type RecordData = InventoryRecord;
 type AmenityRecord = InventoryAmenity;
@@ -37,12 +51,35 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const pageSize = 5;
+    const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+    const [hotels, setHotels] = useState<Hotel[]>([]);
+    // The parent of a room or table is picked by name in the form, not typed as an ID.
+    const parentOptions: Record<string, Array<{ value: string; label: string }>> = {
+        hotel_id: hotels.map((hotel) => ({ value: String(hotel.hotel_id), label: hotel.name })),
+        restaurant_id: restaurants.map((restaurant) => ({ value: String(restaurant.restaurant_id), label: restaurant.name })),
+    };
+    const fieldLabel = (field: { key: string; label: string }) => field.key === "hotel_id" ? "Hotel" : field.key === "restaurant_id" ? "Restaurant" : field.key === "capacity" ? (kind === "tables" ? "Seats" : "Guests") : sentenceCase(field.label);
+    const [photos, setPhotos] = useState<Record<string, string | undefined>>({});
+    const numbered = kind === "rooms" || kind === "tables";
+    const numberField = kind === "rooms" ? "room_number" : "table_number";
+    const restaurantName = (record: InventoryRecord) => (record.restaurant as Restaurant | undefined)?.name ?? restaurants.find((restaurant) => restaurant.restaurant_id === Number(record.restaurant_id))?.name ?? "—";
+    const recordTitle = (record: InventoryRecord) => numbered ? `${definition.singular} ${asText(record[numberField])}` : asText(record.name) || definition.singular;
 
     const load = async () => {
         setLoading(true);
         setError("");
         try {
-            setRecords(await apiGet<RecordData[]>(definition.endpoint));
+            const rows = await apiGet<RecordData[]>(definition.endpoint);
+            setRecords(rows);
+            if (kind === "tables") void apiGet<Restaurant[]>("/restaurants").then(setRestaurants).catch(() => undefined);
+            if (kind === "rooms") void apiGet<Hotel[]>("/hotels").then(setHotels).catch(() => undefined);
+            if (numbered) {
+                // One small photo per row; rows without one show their number instead.
+                void Promise.all(rows.map(async (row) => {
+                    const id = String(row[definition.idField]);
+                    return [id, primaryPhoto(await apiGet<Media[]>(`/media/${definition.mediaEntityType}/${id}`).catch(() => [] as Media[]))] as const;
+                })).then((entries) => setPhotos(Object.fromEntries(entries)));
+            }
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : `Unable to load ${definition.label.toLowerCase()}`);
         } finally {
@@ -90,7 +127,31 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
     const statusOptions = definition.statusField ? definition.statusOptions : [];
     const pageCount = Math.max(1, Math.ceil(filteredRecords.length / pageSize));
     const currentPage = Math.min(page, pageCount);
-    const visibleRecords = filteredRecords.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    const orderedRecords = numbered ? sortByNumber(filteredRecords, (record) => record[numberField]) : filteredRecords;
+    const visibleRecords = orderedRecords.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    const statusCell = (record: InventoryRecord) => { const value = asText(record[definition.statusField ?? "status"]); return value ? <StatusPill status={normalizeResourceStatus(value, definition.statusOptions) ?? value} /> : "—"; };
+    const photoColumn: Column = { key: "photo", label: "Photo", hiddenLabel: true, render: (record) => <RowThumbnail photo={photos[String(record[definition.idField])]} number={asText(record[numberField])} /> };
+    // Plain column labels, names instead of IDs, ₱ prices and status pills (the Staff pages use the same treatment).
+    const columns: Column[] = kind === "rooms" ? [
+        photoColumn,
+        { key: "room_number", label: "Room", render: (record) => <strong>Room {asText(record.room_number)}</strong> },
+        { key: "room_type", label: "Type", render: (record) => asText(record.room_type) || "—" },
+        { key: "capacity", label: "Guests", numeric: true, render: (record) => asText(record.capacity) || "—" },
+        { key: "grace_period_minutes", label: "Grace period", numeric: true, render: (record) => formatGracePeriod(record.grace_period_minutes) },
+        { key: "price_per_night", label: "Price per night", numeric: true, render: (record) => formatPeso(record.price_per_night) },
+        { key: "status", label: "Status", render: statusCell },
+    ] : kind === "tables" ? [
+        photoColumn,
+        { key: "table_number", label: "Table", render: (record) => <strong>Table {asText(record.table_number)}</strong> },
+        { key: "restaurant", label: "Restaurant", render: restaurantName },
+        { key: "capacity", label: "Seats", numeric: true, render: (record) => asText(record.capacity) || "—" },
+        { key: "grace_period_minutes", label: "Grace period", numeric: true, render: (record) => formatGracePeriod(record.grace_period_minutes) },
+        { key: "status", label: "Status", render: statusCell },
+    ] : definition.fields.map((field) => ({ key: field.key, label: sentenceCase(field.label), numeric: field.type === "number", render: (record: InventoryRecord) => field.key === definition.statusField ? statusCell(record) : asText(record[field.key]) || "—" }));
+    const singularLower = definition.singular.toLowerCase();
+    const modalTitle = !modal ? "" : modal.mode === "create" ? `Add ${singularLower}` : modal.mode === "edit" ? `Edit ${numbered ? `${singularLower} ${asText(modal.record[numberField])}` : asText(modal.record.name) || singularLower}` : recordTitle(modal.record);
+    const modalVenue = !modal || modal.mode === "create" ? definition.label : kind === "rooms" ? asText((modal.record.hotel as { name?: string } | undefined)?.name) || "Rooms" : kind === "tables" ? restaurantName(modal.record) : asText(modal.record.address) || definition.label;
+    const kindIcon = kind === "rooms" ? <BedIcon /> : kind === "tables" ? <TableIcon /> : kind === "restaurants" ? <DiningIcon /> : <HotelIcon />;
     const summaryCount = definition.statusField ? records.filter((record) => normalizeResourceStatus(record[definition.statusField!], definition.statusOptions) === definition.summaryStatus).length : 0;
 
     const closeModal = () => { setModal(null); setFormValues({}); setNotice(""); setAvailableAmenities([]); setLinkedAmenities([]); setSelectedAmenities([]); setAmenitiesLoaded(false); };
@@ -173,7 +234,7 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
     };
 
     const deleteRecord = async (record: RecordData) => {
-        if (!window.confirm(`Delete this ${definition.singular.toLowerCase()}?`)) return;
+        if (!(await requestConfirm({ title: `Delete this ${definition.singular.toLowerCase()}?`, body: "This can't be undone.", confirmLabel: "Delete", cancelLabel: "Keep", tone: "danger" }))) return;
         setError("");
         setDeletingRecordId(record[definition.idField] as string | number);
         try {
@@ -189,18 +250,14 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
 
     return <div className="admin-crud-page">
         {confirmation.dialog}
+        <PageHeading title={definition.label} description={definition.description} actions={<button className="admin-crud-add" type="button" onClick={openCreate}>Add {singularLower}</button>} />
         {error && <div className="admin-crud-form-error" role="alert">{error}</div>}
-        <div className="admin-crud-summary">
-            <div className="admin-crud-summary-card"><span>Total {definition.label}</span><strong>{records.length}</strong></div>
-            {definition.statusField && <div className="admin-crud-summary-card"><span>{definition.summaryStatus}</span><strong>{summaryCount}</strong></div>}
-        </div>
+        <StatTiles label={`${definition.label} summary`}>
+            <StatTile icon={kindIcon} label={`All ${definition.label.toLowerCase()}`} value={records.length} />
+            {definition.statusField && <StatTile icon={<CalendarIcon />} label={definition.summaryStatus ?? "Active"} value={summaryCount} tone="success" />}
+        </StatTiles>
 
         <div className="admin-crud-panel">
-            <div className="admin-crud-section-heading">
-                <div><h2>{definition.label}</h2><p>{definition.description}</p></div>
-                <button className="admin-crud-add" type="button" onClick={openCreate}>+ Add {definition.singular}</button>
-            </div>
-
             {notice && !modal && <div className="admin-crud-notice" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice("")}>×</button></div>}
 
             <div className="admin-crud-toolbar">
@@ -210,13 +267,9 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
             </div>
 
             <div className="admin-crud-table-wrap data-table-wrap">
-                {loading ? <div className="admin-crud-empty"><LoadingIndicator label={`Loading ${definition.label.toLowerCase()}…`} /></div> : visibleRecords.length === 0 ? <div className="admin-crud-empty"><span aria-hidden="true">⌕</span><h3>No records found</h3><p>{records.length === 0 ? `There are no ${definition.label.toLowerCase()} yet.` : "Try changing your search or status filter."}</p>{records.length === 0 && <button type="button" className="admin-crud-add" onClick={openCreate}>+ Add {definition.singular}</button>}</div> : <table className="admin-crud-table data-table">
-                    <thead><tr>{definition.fields.map((field) => <th key={field.key} className={field.type === "number" ? "num" : undefined}>{field.label}</th>)}<th className="admin-crud-actions-heading">Actions</th></tr></thead>
-                    <tbody>{visibleRecords.map((record) => <tr key={String(record[definition.idField])}>{definition.fields.map((field) => {
-            const value = asText(record[field.key]);
-                        const canonicalStatus = field.key === definition.statusField ? normalizeResourceStatus(value, definition.statusOptions) : undefined;
-                        return <td key={field.key} className={field.type === "number" ? "num" : undefined}>{field.key === definition.statusField ? <span className={`admin-crud-status ${resourceStatusClass(value, definition.statusOptions)}`}>{canonicalStatus ?? value}</span> : value || "—"}</td>;
-                    })}<td><div className="admin-crud-row-actions"><button type="button" className="admin-crud-view" disabled={savingRecord || deletingRecordId !== null} onClick={() => void openView(record)}>View</button><button type="button" className="admin-crud-edit" disabled={savingRecord || deletingRecordId !== null} onClick={() => void openEdit(record)}>Edit</button><button type="button" className="admin-crud-delete" disabled={savingRecord || deletingRecordId !== null} onClick={() => void deleteRecord(record)}>{deletingRecordId === record[definition.idField] ? "Deleting…" : "Delete"}</button></div></td></tr>)}</tbody>
+                {loading ? <div className="admin-crud-empty"><LoadingIndicator label={`Loading ${definition.label.toLowerCase()}…`} /></div> : visibleRecords.length === 0 ? <div className="admin-crud-empty"><span aria-hidden="true">⌕</span><h3>No records found</h3><p>{records.length === 0 ? `There are no ${definition.label.toLowerCase()} yet.` : "Try changing your search or status filter."}</p>{records.length === 0 && <button type="button" className="admin-crud-add" onClick={openCreate}>Add {singularLower}</button>}</div> : <table className="admin-crud-table data-table">
+                    <thead><tr>{columns.map((column) => <th key={column.key} className={column.numeric ? "num" : undefined}>{column.hiddenLabel ? <span className="visually-hidden">{column.label}</span> : column.label}</th>)}<th className="admin-crud-actions-heading">Actions</th></tr></thead>
+                    <tbody>{visibleRecords.map((record) => <tr key={String(record[definition.idField])}>{columns.map((column) => <td key={column.key} className={column.numeric ? "num" : undefined}>{column.render(record)}</td>)}<td><div className="admin-crud-row-actions"><button type="button" className="admin-crud-view" aria-label={`View ${recordTitle(record)}`} disabled={savingRecord || deletingRecordId !== null} onClick={() => void openView(record)}>View</button><button type="button" className="admin-crud-edit" aria-label={`Edit ${recordTitle(record)}`} disabled={savingRecord || deletingRecordId !== null} onClick={() => void openEdit(record)}>Edit</button><button type="button" className="admin-crud-delete" aria-label={`Delete ${recordTitle(record)}`} disabled={savingRecord || deletingRecordId !== null} onClick={() => void deleteRecord(record)}>{deletingRecordId === record[definition.idField] ? "Deleting…" : "Delete"}</button></div></td></tr>)}</tbody>
                 </table>}
             </div>
 
@@ -225,22 +278,19 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
 
         <p className="admin-crud-disclaimer">Changes are saved to the hotel management system.</p>
 
-        {modal && <div className="admin-crud-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeModal(); }}>
-            <section className="admin-crud-modal" role="dialog" aria-modal="true" aria-labelledby="admin-crud-modal-title">
-                <div className="admin-crud-modal-head"><div><p className="eyebrow">ADMIN MANAGEMENT</p><h2 id="admin-crud-modal-title">{modal.mode === "create" ? `Add ${definition.singular}` : modal.mode === "edit" ? `Edit ${definition.singular}` : `${definition.singular} Details`}</h2></div><button type="button" aria-label="Close dialog" onClick={closeModal}>×</button></div>
+        {modal && <BookingModal titleId="admin-crud-modal-title" title={modalTitle} venue={modalVenue} closeLabel="Close dialog" onClose={closeModal} className="admin-inventory-modal">
                 {modal.mode === "view" ? <>
-                    <div className="admin-crud-details">{definition.fields.map((field) => <div className="admin-crud-detail-row" key={field.key}><span>{field.label}</span><strong>{asText(modal.record[field.key]) || "—"}</strong></div>)}</div>
+                    <div className="admin-crud-details">{columns.filter((column) => !column.hiddenLabel).map((column) => <div className="admin-crud-detail-row" key={column.key}><span>{column.label}</span><strong>{column.render(modal.record)}</strong></div>)}</div>
                     {notice && <div className="admin-crud-form-error" role="alert">{notice}</div>}
                     {supportsAmenities && <div className="admin-crud-amenities-details"><h3>Amenities</h3>{linkedAmenitiesLoading ? <LoadingIndicator label="Loading amenities…" /> : linkedAmenities.length ? <div className="admin-crud-amenity-list">{linkedAmenities.map((amenity) => <span className="admin-crud-amenity-chip" key={amenity.amenity_id}>{amenity.name}</span>)}</div> : <p>No amenities linked to this {definition.amenitySubject}.</p>}</div>}
                     <MediaManager entityType={definition.mediaEntityType} entityId={Number(modal.record[definition.idField])} manager />
-                    <div className="admin-crud-form-actions"><button type="button" className="admin-crud-cancel" onClick={closeModal}>Close</button><button type="button" className="admin-crud-add" onClick={() => void openEdit(modal.record)}>Edit Record</button></div>
+                    <div className="admin-crud-form-actions"><button type="button" className="admin-crud-cancel" onClick={closeModal}>Close</button><button type="button" className="admin-crud-add" onClick={() => void openEdit(modal.record)}>Edit {numbered ? singularLower : "details"}</button></div>
                 </> : <form noValidate onSubmit={(event) => void saveRecord(event)}>
                     {notice && <div className="admin-crud-form-error" role="alert">{notice}</div>}
-                    <div className="admin-crud-fields">{definition.fields.map((field) => <label key={field.key}><span>{field.label}{field.required && <span className="admin-crud-required"> *</span>}</span>{field.type === "select" ? <select required={field.required} value={formValues[field.key] ?? ""} onChange={(event) => setFormValues((current) => ({ ...current, [field.key]: event.target.value }))}><option value="">Select {field.label}</option>{(field.options ?? []).map((option) => <option value={option} key={option}>{option}</option>)}</select> : <input type={field.type} required={field.required} min={field.type === "number" ? field.min ?? 0 : undefined} max={field.type === "number" ? field.max : undefined} step={field.type === "number" ? "any" : undefined} value={formValues[field.key] ?? ""} onChange={(event) => { setFormValues((current) => ({ ...current, [field.key]: event.target.value })); if (definition.amenityParentField === field.key) { setSelectedAmenities([]); setAmenitiesLoaded(true); } }} />}</label>)}</div>
+                    <div className="admin-crud-fields">{definition.fields.map((field) => <label key={field.key}><span>{fieldLabel(field)}{field.required && <span className="admin-crud-required"> *</span>}</span>{parentOptions[field.key]?.length ? <select required={field.required} value={formValues[field.key] ?? ""} onChange={(event) => { setFormValues((current) => ({ ...current, [field.key]: event.target.value })); if (definition.amenityParentField === field.key) { setSelectedAmenities([]); setAmenitiesLoaded(true); } }}><option value="">Select {fieldLabel(field).toLowerCase()}</option>{parentOptions[field.key].map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select> : field.type === "select" ? <select required={field.required} value={formValues[field.key] ?? ""} onChange={(event) => setFormValues((current) => ({ ...current, [field.key]: event.target.value }))}><option value="">Select {fieldLabel(field).toLowerCase()}</option>{(field.options ?? []).map((option) => <option value={option} key={option}>{option}</option>)}</select> : <input type={field.type} required={field.required} min={field.type === "number" ? field.min ?? 0 : undefined} max={field.type === "number" ? field.max : undefined} step={field.type === "number" ? "any" : undefined} value={formValues[field.key] ?? ""} onChange={(event) => { setFormValues((current) => ({ ...current, [field.key]: event.target.value })); if (definition.amenityParentField === field.key) { setSelectedAmenities([]); setAmenitiesLoaded(true); } }} />}</label>)}</div>
                     {definition.shouldShowAmenitiesForm(modal.mode) && <div className="admin-crud-amenities-form"><div className="admin-crud-amenities-heading"><h3>{definition.amenitiesLabel}</h3><span>Optional</span></div><p>Select amenities available in this {definition.amenitySubject}. Amenities are loaded from the associated hotel.</p>{availableAmenitiesLoading ? <LoadingIndicator label="Loading amenities…" /> : availableAmenities.length ? <div className="admin-crud-amenities-options">{availableAmenities.map((amenity) => <label className="admin-crud-amenity-option" key={amenity.amenity_id}><input type="checkbox" disabled={savingRecord} checked={selectedAmenities.includes(amenity.amenity_id)} onChange={() => setSelectedAmenities((current) => current.includes(amenity.amenity_id) ? current.filter((id) => id !== amenity.amenity_id) : [...current, amenity.amenity_id])} /><span>{amenity.name}</span></label>)}</div> : <p>No amenities are available for this hotel.</p>}</div>}
-                    <div className="admin-crud-form-actions"><button type="button" className="admin-crud-cancel" disabled={savingRecord} onClick={closeModal}>Cancel</button><button type="submit" className="admin-crud-add" disabled={savingRecord || supportsAmenities && (availableAmenitiesLoading || linkedAmenitiesLoading)}>{savingRecord ? "Saving…" : supportsAmenities && (availableAmenitiesLoading || linkedAmenitiesLoading) ? "Loading amenities…" : modal.mode === "create" ? `Add ${definition.singular}` : "Save Changes"}</button></div>
+                    <div className="admin-crud-form-actions"><button type="button" className="admin-crud-cancel" disabled={savingRecord} onClick={closeModal}>Cancel</button><button type="submit" className="admin-crud-add" disabled={savingRecord || supportsAmenities && (availableAmenitiesLoading || linkedAmenitiesLoading)}>{savingRecord ? "Saving…" : supportsAmenities && (availableAmenitiesLoading || linkedAmenitiesLoading) ? "Loading amenities…" : modal.mode === "create" ? `Add ${singularLower}` : "Save changes"}</button></div>
                 </form>}
-            </section>
-        </div>}
+        </BookingModal>}
     </div>;
 }

@@ -11,10 +11,7 @@ const { HotelDetails } = await vite.ssrLoadModule("/src/components/HotelDetails.
 const { MockPaymentStep } = await vite.ssrLoadModule("/src/components/MockPaymentStep.tsx");
 
 const originalFetch = globalThis.fetch;
-const originalConfirm = window.confirm;
-let confirmCalls = 0;
-test.beforeEach(() => { confirmCalls = 0; window.confirm = () => { confirmCalls += 1; return true; }; });
-test.afterEach(() => { cleanup(); globalThis.fetch = originalFetch; window.confirm = originalConfirm; });
+test.afterEach(() => { cleanup(); globalThis.fetch = originalFetch; });
 test.after(async () => { await vite.close(); });
 
 const session = (user: unknown) => ({ user, loading: false, error: "", sessionWarning: false, login: async () => {}, register: async () => {}, logout: async () => {}, updateProfile: async () => {} });
@@ -204,7 +201,7 @@ test("H104 photos: Esc closes only the lightbox, keeps typed values and returns 
     assert.ok(screen.getByRole("dialog", { name: "Reserve a table" }));
     assert.equal((within(dialog).getByLabelText("Special requests (optional)") as HTMLTextAreaElement).value, "Window seat");
     assert.ok(document.activeElement === preview, "focus returns to the preview");
-    assert.equal(confirmCalls, 0);
+    assert.ok(!screen.queryByRole("alertdialog"), "no unsaved-changes prompt");
 });
 
 test("H104 photos: no restaurant photo means a fallback and no preview button", async () => {

@@ -13,9 +13,8 @@ const { RestaurantDetails } = await vite.ssrLoadModule("/src/components/Restaura
 const { CustomerCombinedBookings } = await vite.ssrLoadModule("/src/components/CustomerCombinedBookings.tsx");
 
 const originalFetch = globalThis.fetch;
-const originalConfirm = window.confirm;
-test.beforeEach(() => { window.confirm = () => true; api.setCsrfToken("token"); });
-test.afterEach(() => { cleanup(); globalThis.fetch = originalFetch; window.confirm = originalConfirm; api.clearCsrfToken(); });
+test.beforeEach(() => { api.setCsrfToken("token"); });
+test.afterEach(() => { cleanup(); globalThis.fetch = originalFetch; api.clearCsrfToken(); });
 test.after(async () => { await vite.close(); });
 
 const session = (user: unknown) => ({ user, loading: false, error: "", sessionWarning: false, login: async () => {}, register: async () => {}, logout: async () => {}, updateProfile: async () => {} });
@@ -112,7 +111,7 @@ const pay = async (dialog: HTMLElement) => {
 const expectBookingConfirmation = async () => {
     const confirmation = await screen.findByRole("dialog", { name: "Booking requested" }, { timeout: 4000 });
     assert.equal(confirmation.getAttribute("aria-modal"), "true");
-    assert.ok(within(confirmation).getByText("Payment successful (mock). Booking pending approval."));
+    assert.ok(within(confirmation).getByText("Payment successful. Booking pending approval."));
     assert.equal(screen.getAllByRole("dialog").length, 1, "the booking modal closed before the confirmation opened");
     assert.equal(screen.queryByRole("status", { name: /Payment successful/ }), null);
     return confirmation;

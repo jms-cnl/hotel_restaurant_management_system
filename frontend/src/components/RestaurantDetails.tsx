@@ -24,6 +24,7 @@ type Amenity = { amenity_id: number; name: string };
 const primaryMedia = (items: Media[]) => items.find((item) => item.is_primary) ?? items[0];
 /** Primary photo first, then the rest in their given order. */
 const primaryFirst = (items: Media[]) => { const primary = primaryMedia(items); return primary ? [primary, ...items.filter((item) => item !== primary)] : items; };
+const EMPTY_TABLE_REQUEST = { date: "", startTime: "", endTime: "", specialRequest: "", paymentStarted: false };
 const sortTablesByNumber = (tables: RestaurantTable[]) => [...tables].sort((a, b) => String(a.table_number).localeCompare(String(b.table_number), undefined, { numeric: true }));
 
 export function RestaurantDetails() {
@@ -45,7 +46,8 @@ export function RestaurantDetails() {
     const [bookingOpen, setBookingOpen] = useState(false);
     const [paymentStep, setPaymentStep] = useState(false);
     const [paymentValue, setPaymentValue] = useState<MockPaymentValue>(emptyMockPayment);
-    const bookingDirty = useDirtyForm({ ...form, paymentStarted: Object.values(paymentValue).some(Boolean) });
+    // Choosing or switching a table alone is not unsaved work; dates, times, the request and payment fields are.
+    const bookingDirty = useDirtyForm({ date: form.date, startTime: form.startTime, endTime: form.endTime, specialRequest: form.specialRequest, paymentStarted: Object.values(paymentValue).some(Boolean) });
     const [paymentError, setPaymentError] = useState("");
     const confirmation = useConfirmation();
     const [loading, setLoading] = useState(true);
@@ -145,7 +147,7 @@ export function RestaurantDetails() {
         setForm({ tableId: table ? String(table.table_id) : "", date: "", startTime: "", endTime: "", specialRequest: "" });
         setAvailability(emptyAvailability);
         setSelectionMessage("");
-        bookingDirty.reset({ tableId: table ? String(table.table_id) : "", date: "", startTime: "", endTime: "", specialRequest: "", paymentStarted: false });
+        bookingDirty.reset(EMPTY_TABLE_REQUEST);
         setPaymentStep(false);
         setPaymentValue(emptyMockPayment);
         setPaymentError("");
@@ -153,13 +155,13 @@ export function RestaurantDetails() {
         setBookingOpen(true);
     };
 
-    const closeBooking = () => {
-        if (!bookingDirty.confirmDiscard()) return;
+    const closeBooking = async () => {
+        if (!(await bookingDirty.confirmDiscard())) return;
         setBookingOpen(false);
         setPaymentStep(false);
         setPaymentValue(emptyMockPayment);
         setForm({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
-        bookingDirty.reset({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "", paymentStarted: false });
+        bookingDirty.reset(EMPTY_TABLE_REQUEST);
     };
 
     const reserve = async (event: FormEvent) => {
@@ -181,8 +183,8 @@ export function RestaurantDetails() {
             setBookingOpen(false);
             setForm({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
             setPaymentValue(emptyMockPayment);
-            bookingDirty.reset({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "", paymentStarted: false });
-            confirmation.show({ title: "Booking requested", body: "Payment successful (mock). Booking pending approval.", link: { label: "View my reservations", to: "/reservations" } });
+            bookingDirty.reset(EMPTY_TABLE_REQUEST);
+            confirmation.show({ title: "Booking requested", body: "Payment successful. Booking pending approval.", link: { label: "View my reservations", to: "/reservations" } });
         } catch (caught) {
             setPaymentError(caught instanceof Error && (caught.message === "Payment failed" || (caught as { status?: number }).status === 402)
                 ? "Payment failed. Try another card."

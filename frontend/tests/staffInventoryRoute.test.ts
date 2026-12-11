@@ -21,12 +21,9 @@ test("direct Staff /tables render is inside the manager dark theme", () => {
     assert.match(markup, /<h1>Tables<\/h1>/);
 });
 
-test("Rooms to Tables changes the keyed ResourcePage identity", () => {
-    const rooms = app.resourcePageForKind("rooms");
-    const tables = app.resourcePageForKind("tables");
-    assert.equal(rooms.key, "rooms");
-    assert.equal(tables.key, "tables");
-    assert.notEqual(rooms.key, tables.key);
+test("Staff /rooms and /tables render their own read-only page", () => {
+    assert.match(renderAt("/rooms", staff), /<h1>Rooms<\/h1>/);
+    assert.match(renderAt("/tables", staff), /<h1>Tables<\/h1>/);
 });
 
 test("auth-loading render uses the dark customer theme", () => {

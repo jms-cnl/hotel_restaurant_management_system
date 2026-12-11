@@ -58,7 +58,7 @@ test("H103c: profile edit form still opens with sentence-case labels", async () 
     assert.ok(screen.getByRole("button", { name: "Save changes" }));
     assert.ok(screen.getByRole("textbox", { name: "Phone number" }));
     fireEvent.click(screen.getByRole("button", { name: "Change password" }));
-    assert.ok(screen.getByRole("heading", { level: 2, name: "Change password" }));
+    assert.ok(await screen.findByRole("heading", { level: 2, name: "Change password" }));
 });
 
 for (const roleName of ["Staff", "Admin"]) {

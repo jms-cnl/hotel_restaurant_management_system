@@ -1031,7 +1031,7 @@
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid transparent;
+  border: 1px solid #4a5d72;
   border-radius: 50%;
   background: transparent;
   color: #b8c6d4;
@@ -3226,7 +3226,8 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
 
 .venue-table-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  /* H107: wide enough that "Table 12" and "Seats 14" stay on one line each beside the 64px photo. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
   gap: 10px;
 }
 
@@ -3254,7 +3255,8 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
 .venue-table-button:hover:not(:disabled) .venue-table-text > span { color: #e4bd70; }
 
 /* H105: each table shows its own photo beside its name; a navy tile with the number when it has none. */
-.venue-table-button { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
+.venue-table-button { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+.venue-table-text > span, .venue-table-button small { white-space: nowrap; }
 .venue-table-photo {
   display: grid;
   flex: none;
@@ -3476,7 +3478,7 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
   .booking-date-day { font-size: 1.9rem; }
   .profile-avatar { width: 60px; height: 60px; font-size: 1.35rem; }
   .home-hero-photos { top: 12px; right: 12px; }
-  .venue-table-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .venue-table-grid { grid-template-columns: 1fr; }
 }
 
 /* H103: shared Reservations header (Customer, Staff): sentence-case Playfair title and one quiet line. */
@@ -3533,6 +3535,7 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
   font: inherit;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 .confirmation-dialog .confirmation-done { border: 1px solid #d9ad48; background: #d9ad48; color: #111827; }
@@ -3546,4 +3549,129 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
   .confirmation-overlay { animation: booking-overlay-in 0.18s ease-out; }
   .confirmation-dialog { animation: booking-modal-in 0.2s ease-out; }
   .confirmation-dialog .confirmation-done, .confirmation-dialog .confirmation-link { transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+}
+
+/* H109: in-app confirm prompts (all roles) share the confirmation dialog card; destructive ones use the error colours. */
+.confirm-prompt-overlay { z-index: 1200; }
+.confirm-prompt .confirm-prompt-cancel,
+.confirm-prompt .confirm-prompt-confirm {
+  display: inline-flex;
+  flex: 1 1 140px;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 12px 20px;
+  border-radius: 7px;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.confirm-prompt .confirm-prompt-cancel { border: 1px solid #4a5d72; background: transparent; color: #f8f7f4; }
+.confirm-prompt .confirm-prompt-cancel:hover { border-color: #e4bd70; color: #e4bd70; }
+.confirm-prompt .confirm-prompt-confirm { border: 1px solid #d9ad48; background: #d9ad48; color: #111827; }
+.confirm-prompt .confirm-prompt-confirm:hover { border-color: #efca76; background: #efca76; }
+.confirm-prompt.is-danger .confirmation-icon { color: #f08a91; }
+.confirm-prompt .confirm-prompt-confirm.is-danger { border-color: #9b4d50; background: #46252d; color: #ffb9b9; }
+.confirm-prompt .confirm-prompt-confirm.is-danger:hover { border-color: #f08a91; background: #5a2d36; color: #ffd4d4; }
+.confirm-prompt .confirm-prompt-cancel:focus-visible,
+.confirm-prompt .confirm-prompt-confirm:focus-visible { outline: 2px solid #e4bd70; outline-offset: 3px; }
+
+/* H106: shared Staff and Admin pieces (page heading, stat tiles, status pills and menus, Active/History, pager). */
+.reservations-heading.page-heading-block { align-items: flex-end; flex-wrap: wrap; }
+.reservation-status { white-space: nowrap; }
+.reservation-status.rejected { background: #44282d; color: #f08a91; }
+.reservation-status.available { background: #1d3b35; color: #65d6a0; }
+.reservation-status.maintenance, .reservation-status.inactive, .reservation-status.occupied, .reservation-status.reserved { background: #303846; color: #c4cfdb; }
+
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 0 0 8px; }
+.stat-tile { display: flex; min-width: 0; flex-direction: column; gap: 10px; padding: 17px; border: 1px solid #2b3b50; border-radius: 10px; background: #1e2e3e; }
+.stat-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stat-tile-label { color: #aab9c9; font-size: 0.85rem; }
+.stat-tile-icon { display: inline-flex; color: #e4bd70; line-height: 0; }
+.stat-tile-value { color: #e4bd70; font-family: var(--font-family-display); font-size: 1.7rem; font-weight: 600; line-height: 1.1; }
+.stat-tile.is-success .stat-tile-value { color: #65bd87; }
+.stat-tile-note { color: #94a3b8; font-size: 0.78rem; }
+
+.status-change { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.status-change small { color: #94a3b8; font-size: 0.75rem; }
+.status-change .status-change-select {
+  width: auto;
+  min-width: 9.5rem;
+  max-width: none;
+  padding: 7px 30px 7px 10px;
+  border: 1px solid #34435d;
+  border-radius: 7px;
+  background-color: #17243a;
+  color: #e2e8f0;
+  font: inherit;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+.status-change .status-change-select:focus-visible { outline: 2px solid #e4bd70; outline-offset: 2px; }
+
+.reservation-toolbar { flex-wrap: wrap; }
+.reservation-toolbar-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.reservation-toolbar-filters > select { min-width: 150px; padding: 10px; border: 1px solid #293955; border-radius: 7px; outline: none; background: #17243a; color: #e2e8f0; font-size: 0.78rem; }
+.period-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 8px; background: #1e2e3e; }
+.period-switch button { padding: 8px 14px; border: none; border-radius: 6px; background: transparent; color: #94a3b8; font: inherit; font-size: 0.78rem; cursor: pointer; }
+.period-switch button.active { background: #2c3e55; color: #f5eee4; font-weight: var(--font-weight-bold); }
+.period-switch button:focus-visible, .list-pager button:focus-visible { outline: 2px solid #e4bd70; outline-offset: 2px; }
+
+.list-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 22px 0 6px; color: #aab9c9; font-size: 0.85rem; }
+.list-pager button { min-height: 38px; padding: 8px 16px; border: 1px solid #4a5d72; border-radius: 7px; background: transparent; color: #f8f7f4; font: inherit; cursor: pointer; }
+.list-pager button:hover:not(:disabled) { border-color: #e4bd70; color: #e4bd70; }
+.list-pager button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* H106: Staff Rooms and Tables. */
+.inventory-table td { vertical-align: middle; }
+.inventory-table .num { text-align: right; }
+.inventory-thumb { display: grid; width: 48px; height: 48px; place-items: center; overflow: hidden; border-radius: 8px; background: #13213a; }
+.inventory-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.inventory-thumb-fallback { color: #e4bd70; font-family: var(--font-family-display); font-size: 1.05rem; font-weight: 600; }
+.inventory-group { margin-top: 26px; }
+.inventory-group-title { margin: 0 0 12px; color: #f5eee4; font-family: var(--font-family-display); font-size: 1.35rem; font-weight: 600; }
+.inventory-details-button { min-height: 36px; padding: 7px 14px; border: 1px solid #4a5d72; border-radius: 7px; background: transparent; color: #f8f7f4; font: inherit; font-size: 0.8rem; white-space: nowrap; cursor: pointer; }
+.inventory-details-button:hover { border-color: #e4bd70; color: #e4bd70; }
+.inventory-details-button:focus-visible { outline: 2px solid #e4bd70; outline-offset: 2px; }
+.inventory-details-section { margin-top: 18px; }
+.inventory-details-section h3 { margin: 0 0 10px; color: #f5eee4; font-family: var(--font-family-display); font-size: 1.1rem; font-weight: 600; }
+.inventory-details-section ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.inventory-details-section li { padding: 5px 10px; border: 1px solid #34475a; border-radius: 999px; color: #c4cfdb; font-size: 0.8rem; }
+
+/* H106: Plan a combined stay in the booking-modal look. */
+.booking-modal.combined-stay-modal { max-width: 720px; }
+.combined-wizard.is-modal { padding: 0; background: none; }
+.combined-wizard.is-modal .wizard-steps { display: grid; max-width: none; margin: 18px 0 24px; padding: 0; list-style: none; }
+.combined-wizard.is-modal .combined-step > span { width: 32px; height: 32px; border-color: #4a5d72; background: transparent; font-weight: 600; }
+.combined-wizard.is-modal .combined-step.active > span { border-color: #d9ad48; background: #d9ad48; color: #111827; box-shadow: 0 0 0 4px rgb(217 173 72 / 18%); }
+.combined-wizard.is-modal .combined-step.completed > span { border-color: #d9ad48; background: transparent; color: #e4bd70; }
+.combined-wizard.is-modal .combined-step.completed:not(:last-child)::after { background: #d9ad48; }
+.combined-wizard .booking-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+.guest-step .booking-field { margin-bottom: 14px; }
+.guest-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.guest-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 1px solid #3a4c63; border-radius: 10px; background: rgb(16 24 39 / 55%); color: #f7f5ef; font: inherit; text-align: left; cursor: pointer; }
+.guest-card:hover { border-color: #e4bd70; }
+.guest-card:focus-visible { outline: 2px solid #e4bd70; outline-offset: 2px; }
+.guest-card.selected { border: 2px solid #d9ad48; padding: 13px 15px; cursor: default; }
+.guest-card-text { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.guest-card-text strong { font-family: var(--font-family-display); font-size: 1.05rem; font-weight: 600; }
+.guest-card-text small { overflow: hidden; color: #9aafc4; font-size: 0.82rem; text-overflow: ellipsis; }
+.guest-card-check { flex: none; color: #d9ad48; --guest-check-mark: #111827; }
+.guest-selected { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.guest-selected .guest-card { flex: 1 1 260px; width: auto; }
+
+/* H106: Staff Reports filter card (same layout as Admin Reports). */
+.manager-app .report-filter-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; gap: 14px; margin: 0 0 24px; padding: 18px; border: 1px solid #293955; border-radius: 12px; background: #111d30; }
+.manager-app .report-filter-card > label { display: grid; min-width: 0; gap: 6px; color: #b8c3d3; font-size: 0.8rem; }
+.manager-app .report-filter-card input, .manager-app .report-filter-card select { width: 100%; min-width: 0; min-height: 42px; padding: 10px 12px; border: 1px solid #34435d; border-radius: 7px; background: #0b1428; color: #e2e8f0; font: inherit; font-size: 0.82rem; }
+.manager-app .report-filter-card .report-select-field { grid-column: span 2; }
+.manager-app .report-filter-card .admin-report-filter-actions { display: flex; justify-content: flex-end; }
+.manager-app .report-filter-card .admin-crud-add { min-height: 42px; padding: 10px 18px; border: 1px solid #d9ad48; border-radius: 7px; background: #d9ad48; color: #101827; font: inherit; font-weight: 600; cursor: pointer; }
+@media (max-width: 600px) {
+  .manager-app .report-filter-card { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .manager-app .report-filter-card .report-select-field { grid-column: auto; }
+  .manager-app .report-filter-card .admin-crud-add { width: 100%; }
+  .combined-wizard .booking-actions > button { flex: 1 1 auto; }
 }

@@ -8,6 +8,7 @@ import { NotificationsIcon, ProfileIcon } from "./NavIcons";
 import { ThemeToggle } from "./ThemeToggle";
 import "../admin-theme.css";
 import "../light-admin.css";
+import { requestConfirm } from "./ConfirmDialog";
 
 const role = (user: ReturnType<typeof useAuth>["user"]) => user?.role?.role_name ?? "Staff";
 const userName = (user: ReturnType<typeof useAuth>["user"]) =>
@@ -18,7 +19,7 @@ export function AdminLayout({ children, warning }: { children: ReactNode; warnin
     const navigate = useNavigate();
 
     async function signOut() {
-        if (!window.confirm("Are you sure you want to sign out?")) return;
+        if (!(await requestConfirm({ title: "Sign out?", body: "You will need to sign in again to manage the hotel.", confirmLabel: "Sign out", cancelLabel: "Stay signed in" }))) return;
         await logout();
         navigate("/login", { replace: true });
     }
@@ -41,7 +42,7 @@ export function AdminLayout({ children, warning }: { children: ReactNode; warnin
                     <NavLink to="/notifications" className={({ isActive }) => `customer-profile-link notification-link${isActive ? " active" : ""}`} aria-label="Notifications" title="Notifications"><NotificationsIcon /></NavLink>
                     <NavLink to="/profile" className={({ isActive }) => `customer-profile-link${isActive ? " active" : ""}`} aria-label={`Profile for ${userName(user)} (${role(user)})`} title={`Profile for ${userName(user)} (${role(user)})`}><ProfileIcon /></NavLink>
                     <button type="button" className="customer-signout-button" onClick={() => void signOut()}>
-                        Sign Out
+                        Sign out
                     </button>
                 </div>
             </header>

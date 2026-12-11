@@ -78,7 +78,7 @@ test("H92: Staff profile renders inside the Staff layout with the full navbar", 
     await waitFor(() => assert.ok(screen.getByRole("heading", { name: "Sam Staff" })));
     assert.equal(document.querySelector(".manager-app .customer-logo")?.textContent, "Maison Valment", "Staff logo");
     assert.ok(screen.getByRole("link", { name: "Notifications" }));
-    assert.ok(screen.getByRole("button", { name: "Sign Out" }));
+    assert.ok(screen.getByRole("button", { name: "Sign out" }));
     assert.ok(document.querySelector(".manager-app .customer-profile-page"), "profile is rendered inside the Staff app shell");
 });
 

@@ -4198,3 +4198,21 @@
 @media (max-width: 520px) {
   .admin-app .profile-avatar { width: 60px; height: 60px; font-size: 1.35rem; }
 }
+
+/* H108: Admin pages share the page heading, stat tiles, quick links and the booking-modal look. */
+.admin-app .admin-crud-page > .page-heading-block,
+.admin-app .admin-page > .page-heading-block { margin-bottom: 18px; }
+.admin-app .reservations-heading-actions { display: flex; align-items: center; gap: 10px; }
+.admin-app .admin-crud-page > .stat-tiles { margin-bottom: 20px; }
+.admin-app .admin-crud-pills { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.admin-app .admin-crud-table .reservation-status { white-space: nowrap; }
+.admin-app .admin-quick-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 20px; }
+.admin-app .admin-quick-link { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid #2b3b50; border-radius: 10px; background: #1e2e3e; color: #e2e8f0; text-decoration: none; }
+.admin-app .admin-quick-link:hover { border-color: #d9ad48; }
+.admin-app .admin-quick-link:focus-visible { outline: 2px solid #e4bd70; outline-offset: 2px; }
+.admin-app .admin-quick-link-icon { display: inline-flex; color: #e4bd70; line-height: 0; }
+.admin-app .admin-quick-link-text { display: flex; min-width: 0; flex: 1; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.admin-app .admin-quick-link-text strong { color: #e4bd70; font-family: var(--font-family-display); font-size: 1.45rem; }
+.admin-app .admin-quick-link-arrow { color: #94a3b8; }
+.admin-app .admin-inventory-modal, .admin-app .admin-booking-modal { max-width: 680px; }
+.admin-app .admin-crud-detail-group h3 { margin: 16px 0 6px; color: #f5eee4; font-family: var(--font-family-display); font-size: 1.05rem; font-weight: 600; }

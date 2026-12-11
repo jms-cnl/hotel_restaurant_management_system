@@ -29,7 +29,7 @@ test("Staff Reservations and legacy Manage routes render the same merged workspa
         assert.equal(staffBookingRouteTarget(path), "/reservations");
         const markup = renderMergedPage();
         assert.match(markup, /Reservations/);
-        assert.match(markup, /Plan a Combined Stay/);
+        assert.match(markup, /Plan a combined stay/);
         assert.match(markup, /Filter by reservation status/);
     }
 });
@@ -45,7 +45,7 @@ test("Staff card view exposes accessible view icons and opens the table", () => 
     assert.equal(tableView.props["aria-pressed"], false);
     assert.equal(cardView.props.title, "Card view");
     assert.equal(cardView.props["aria-pressed"], true);
-    assert.match(markup, /Plan a Combined Stay/);
+    assert.match(markup, /Plan a combined stay/);
     assert.doesNotMatch(markup, /aria-label="Back"|>← Back</);
     const nextViews: string[] = [];
     const clickableButtons = toggleButtons("cards", view => nextViews.push(view));
@@ -73,41 +73,44 @@ test("Staff table view returns to cards with its accessible icon and has no Back
     assert.match(cardMarkup, /Filter by reservation status/);
 });
 
-test("Staff reservation card retains its status dropdown and Cancel action", () => {
+test("H106 Staff reservation card shows the status pill and a Change status menu of allowed moves (Cancel included)", () => {
     const markup = renderToStaticMarkup(createElement(StaffReservationActions, {
         item: { reservation_id: 31, reservation_type: "HOTEL", status: "Pending", check_in_date: "2026-12-01", check_out_date: "2026-12-02", user: { first_name: "Ada", last_name: "Lovelace", email: "ada@example.test" } },
-        onStatusChange: () => {}, onCancel: () => {},
+        onStatusChange: () => {},
     }));
-    assert.match(markup, /Status for reservation 31/);
-    assert.match(markup, /Cancel/);
+    assert.match(markup, /class="reservation-status status-pill pending">Pending</);
+    assert.match(markup, /aria-label="Change status for reservation 31"/);
+    assert.match(markup, />Change status</);
+    assert.match(markup, /value="Confirmed">Confirm<[\s\S]*value="Rejected">Reject<[\s\S]*value="Cancelled">Cancel</);
 });
 
 test("future Staff Hotel and combined status controls omit Completed", () => {
     const futureHotel = renderToStaticMarkup(createElement(StaffReservationActions, {
         item: { reservation_id: 44, reservation_type: "HOTEL", status: "Confirmed", check_out_date: "2026-12-20" },
-        now: new Date("2026-12-19T15:59:00.000Z"), onStatusChange: () => {}, onCancel: () => {},
+        now: new Date("2026-12-19T15:59:00.000Z"), onStatusChange: () => {},
     }));
-    assert.doesNotMatch(futureHotel, /<option>Completed<\/option>/);
+    assert.doesNotMatch(futureHotel, /value="Completed"/);
     const futureCombined = renderToStaticMarkup(createElement(CombinedStaffReservationActions, {
         item: { combined_booking_id: 45, status: "Confirmed", can_manage: true, reservation: [
             { reservation_type: "HOTEL", check_out_date: "2026-12-20" },
             { reservation_type: "RESTAURANT", reservation_date: "2026-12-20", end_time: "18:00:00" },
         ] },
-        now: new Date("2026-12-20T09:59:00.000Z"), onStatusChange: () => {}, onCancel: () => {},
+        now: new Date("2026-12-20T09:59:00.000Z"), onStatusChange: () => {},
     }));
-    assert.doesNotMatch(futureCombined, /<option>Completed<\/option>/);
+    assert.doesNotMatch(futureCombined, /value="Completed"/);
     const legacyCompleted = renderToStaticMarkup(createElement(StaffReservationActions, {
         item: { reservation_id: 46, reservation_type: "HOTEL", status: "Completed", check_out_date: "2026-12-20" },
-        now: new Date("2026-12-19T15:59:00.000Z"), onStatusChange: () => {}, onCancel: () => {},
+        now: new Date("2026-12-19T15:59:00.000Z"), onStatusChange: () => {},
     }));
-    assert.match(legacyCompleted, /<option (?=[^>]*selected)(?=[^>]*disabled)[^>]*>Completed<\/option>/);
+    assert.match(legacyCompleted, /status-pill completed">Completed</);
+    assert.doesNotMatch(legacyCompleted, /<select/, "Completed has no further moves, so no menu");
 });
 
 test("combined Staff cards render view-only note without controls and keep controls when manageable", () => {
-    const viewOnly = renderToStaticMarkup(createElement(CombinedStaffReservationActions, { item: { combined_booking_id: 50, status: "Pending", can_manage: false }, onStatusChange: () => {}, onCancel: () => {} }));
+    const viewOnly = renderToStaticMarkup(createElement(CombinedStaffReservationActions, { item: { combined_booking_id: 50, status: "Pending", can_manage: false }, onStatusChange: () => {} }));
     assert.match(viewOnly, /Dining at another restaurant — view only/);
-    assert.doesNotMatch(viewOnly, /<select|>Cancel</);
-    const manageable = renderToStaticMarkup(createElement(CombinedStaffReservationActions, { item: { combined_booking_id: 51, status: "Pending", can_manage: true }, onStatusChange: () => {}, onCancel: () => {} }));
-    assert.match(manageable, /Status for combined booking 51/);
-    assert.match(manageable, />Cancel</);
+    assert.doesNotMatch(viewOnly, /<select/);
+    const manageable = renderToStaticMarkup(createElement(CombinedStaffReservationActions, { item: { combined_booking_id: 51, status: "Pending", can_manage: true }, onStatusChange: () => {} }));
+    assert.match(manageable, /Change status for combined booking 51/);
+    assert.match(manageable, /value="Cancelled">Cancel</);
 });
