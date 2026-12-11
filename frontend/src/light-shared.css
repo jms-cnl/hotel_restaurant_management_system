@@ -377,3 +377,50 @@ html[data-theme="light"] .manager-app .dashboard-booking-icon,
 html[data-theme="light"] .manager-app .dashboard-payment-icon { color: var(--light-accent); }
 /* H96b/H113: Staff Reports Download PDF (light). */
 html[data-theme="light"] .manager-app .report-download-button { color: var(--light-accent); background-color: var(--light-surface); border-color: var(--light-accent); }
+
+/* =========================================
+   H114: Accessibility settings (light). Dark/default rules live in customer-theme.css.
+========================================= */
+html[data-theme="light"] .skip-link { color: var(--light-surface); background-color: var(--light-text); }
+html[data-theme="light"] .skip-link:focus,
+html[data-theme="light"] .skip-link:focus-visible { outline-color: var(--light-accent); }
+html[data-theme="light"] .a11y-overlay { background-color: var(--light-overlay); }
+html[data-theme="light"] .a11y-dialog { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); box-shadow: 0 24px 64px rgb(23 32 51 / 22%); }
+html[data-theme="light"] .a11y-dialog h2,
+html[data-theme="light"] .a11y-group legend,
+html[data-theme="light"] .a11y-switch { color: var(--light-text); }
+html[data-theme="light"] .a11y-dialog .a11y-close,
+html[data-theme="light"] .a11y-dialog .a11y-reset { color: var(--light-accent); background-color: var(--light-surface); border-color: var(--light-accent); }
+html[data-theme="light"] .a11y-dialog .a11y-close:hover,
+html[data-theme="light"] .a11y-dialog .a11y-reset:hover { background-color: var(--light-accent-bg); }
+html[data-theme="light"] .a11y-option { color: var(--light-text); border-color: var(--light-border); background-color: var(--light-surface); }
+html[data-theme="light"] .a11y-option:has(input:checked) { color: var(--light-text); border-color: var(--light-accent); background-color: var(--light-accent-bg); }
+html[data-theme="light"] .a11y-option input { accent-color: var(--light-accent); }
+html[data-theme="light"] .a11y-option:has(input:focus-visible),
+html[data-theme="light"] .a11y-dialog :focus-visible { outline-color: var(--light-accent); }
+html[data-theme="light"] .a11y-preview { color: var(--light-accent); }
+html[data-theme="light"] .a11y-switch input { border-color: var(--light-border); background-color: var(--light-surface-2); }
+html[data-theme="light"] .a11y-switch input::before { background-color: var(--light-text-muted); }
+html[data-theme="light"] .a11y-switch input:checked { border-color: var(--light-accent); background-color: var(--light-accent); }
+html[data-theme="light"] .a11y-switch input:checked::before { background-color: var(--light-surface); }
+
+/* High contrast (light): darker text, border and status tokens; solid backings behind text on photos. */
+html[data-theme="light"][data-contrast="high"] {
+  --light-text: #000000;
+  --light-text-muted: #1f2937;
+  --light-border: #2b3442;
+  --light-accent: #553b00;
+  --light-success-text: #0a3d22;
+  --light-warning-text: #4a2c00;
+  --light-danger-text: #6e0a14;
+  --light-info-text: #0a3150;
+  --light-hc-focus: #000000;
+}
+html[data-theme="light"][data-contrast="high"] :focus-visible { outline: 2px solid var(--light-hc-focus) !important; outline-offset: 2px !important; }
+html[data-theme="light"][data-contrast="high"] :is(input, select, textarea, fieldset, table, th, td, hr, .availability-calendar, [class*="card"]) { border-color: var(--light-border) !important; }
+html[data-theme="light"][data-contrast="high"] :is(input, select, textarea)::placeholder { color: var(--light-text-muted); opacity: 1; }
+html[data-theme="light"][data-contrast="high"] :is(.home-hero-content, .home-hero-photos, .booking-preview-count, .room-type-photo-controls > *) { color: var(--light-surface) !important; background-color: var(--light-text) !important; border-color: var(--light-surface) !important; }
+html[data-theme="light"][data-contrast="high"] :is(.auth-theme-toggle, .admin-app .admin-image-label) { color: var(--light-text) !important; background-color: var(--light-surface) !important; border-color: var(--light-border) !important; }
+html[data-theme="light"][data-contrast="high"] .reservation-status { border: 1px solid currentColor; }
+html[data-theme="light"][data-contrast="high"] .availability-day.is-unavailable,
+html[data-theme="light"][data-contrast="high"] .availability-swatch.is-unavailable { color: var(--light-text); }

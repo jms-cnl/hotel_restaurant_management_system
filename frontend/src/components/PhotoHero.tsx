@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { scrollBehavior } from "../accessibility";
 
 const PinIcon = () => <svg className="home-hero-pin" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
     <path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
@@ -14,8 +15,7 @@ export const scrollToSection = (event: MouseEvent<HTMLAnchorElement>) => {
     const target = document.getElementById(event.currentTarget.hash.slice(1));
     if (!target) return;
     event.preventDefault();
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    target.scrollIntoView?.({ behavior: scrollBehavior(), block: "start" });
 };
 
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;

@@ -5,6 +5,7 @@ import { AdminTabGroup, adminTabs } from "../adminTabs";
 import { AdminNavDropdown } from "./AdminNavDropdown";
 import { BrandLogo } from "./BrandLogo";
 import { NotificationsIcon, ProfileIcon } from "./NavIcons";
+import { AccessibilitySettings, SkipLink } from "./AccessibilitySettings";
 import { ThemeToggle } from "./ThemeToggle";
 import "../admin-theme.css";
 import "../light-admin.css";
@@ -26,6 +27,7 @@ export function AdminLayout({ children, warning }: { children: ReactNode; warnin
 
     return (
         <div className="customer-app admin-app">
+            <SkipLink />
             <header className="customer-navbar">
                 <Link to="/dashboard" className="customer-logo">
                     <BrandLogo />
@@ -38,6 +40,7 @@ export function AdminLayout({ children, warning }: { children: ReactNode; warnin
                 </nav>
 
                 <div className="customer-nav-actions">
+                    <AccessibilitySettings />
                     <ThemeToggle />
                     <NavLink to="/notifications" className={({ isActive }) => `customer-profile-link notification-link${isActive ? " active" : ""}`} aria-label="Notifications" title="Notifications"><NotificationsIcon /></NavLink>
                     <NavLink to="/profile" className={({ isActive }) => `customer-profile-link${isActive ? " active" : ""}`} aria-label={`Profile for ${userName(user)} (${role(user)})`} title={`Profile for ${userName(user)} (${role(user)})`}><ProfileIcon /></NavLink>
@@ -47,7 +50,7 @@ export function AdminLayout({ children, warning }: { children: ReactNode; warnin
                 </div>
             </header>
 
-            <main className="customer-main">{warning}{children}</main>
+            <main className="customer-main" id="main-content" tabIndex={-1}>{warning}{children}</main>
         </div>
     );
 }

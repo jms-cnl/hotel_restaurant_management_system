@@ -4,6 +4,7 @@ import { useAuth } from "../auth";
 import { staffAccountLinks, staffNavigationItems } from "../staffNavigation";
 import { BrandLogo } from "./BrandLogo";
 import { NotificationsIcon, ProfileIcon } from "./NavIcons";
+import { AccessibilitySettings, SkipLink } from "./AccessibilitySettings";
 import { ThemeToggle } from "./ThemeToggle";
 
 const role = (user: ReturnType<typeof useAuth>["user"]) => user?.role?.role_name ?? "Staff";
@@ -20,6 +21,7 @@ export function StaffLayout({ children, warning }: { children: ReactNode; warnin
     }
 
     return <div className="manager-app customer-app">
+        <SkipLink />
         <header className="customer-navbar">
             <Link to="/dashboard" className="customer-logo">
                 <BrandLogo />
@@ -28,6 +30,7 @@ export function StaffLayout({ children, warning }: { children: ReactNode; warnin
                 {staffNavigationItems.map((item) => <NavLink key={item.to} to={item.to}>{item.label}</NavLink>)}
             </nav>
             <div className="customer-nav-actions">
+                <AccessibilitySettings />
                 <ThemeToggle />
                 {staffAccountLinks.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => `customer-profile-link notification-link${isActive ? " active" : ""}`} aria-label={item.label} title={item.label}><NotificationsIcon /></NavLink>)}
                 <NavLink to="/profile" className={({ isActive }) => `customer-profile-link${isActive ? " active" : ""}`} aria-label={`Profile for ${userName(user)} (${role(user)})`} title={`Profile for ${userName(user)} (${role(user)})`}><ProfileIcon /></NavLink>
@@ -36,6 +39,6 @@ export function StaffLayout({ children, warning }: { children: ReactNode; warnin
                 </button>
             </div>
         </header>
-        <main className="customer-main">{warning}{children}</main>
+        <main className="customer-main" id="main-content" tabIndex={-1}>{warning}{children}</main>
     </div>;
 }

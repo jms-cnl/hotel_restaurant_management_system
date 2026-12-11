@@ -32,7 +32,7 @@
   position: relative;
   z-index: 1;
   font-family: var(--font-family-display);
-  font-size: 25px;
+  font-size: 1.5625rem;
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.5px;
 }
@@ -96,7 +96,7 @@
 .eyebrow {
   margin: 0 0 16px;
   color: #d6b982;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: var(--font-weight-bold);
   letter-spacing: 2.5px;
 }
@@ -105,7 +105,7 @@
   max-width: 800px;
   margin: 0 auto;
   font-family: var(--font-family-display);
-  font-size: clamp(42px, 6vw, 68px);
+  font-size: clamp(2.625rem, 6vw, 4.25rem);
   line-height: 1.12;
   letter-spacing: -1.5px;
 }
@@ -114,7 +114,7 @@
   max-width: 570px;
   margin: 22px auto 38px;
   color: #aab4c4;
-  font-size: 16px;
+  font-size: var(--font-size-base);
   line-height: 1.8;
 }
 
@@ -247,7 +247,7 @@
   background: #0b1428;
   color: #f8f7f4;
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
@@ -277,12 +277,12 @@
 .section-heading h2 {
   margin: 0;
   font-family: var(--font-family-display);
-  font-size: clamp(27px, 4vw, 36px);
+  font-size: clamp(1.6875rem, 4vw, 2.25rem);
 }
 
 .section-heading > a {
   color: #e7c99a;
-  font-size: 13px;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 
@@ -296,14 +296,14 @@
 
 .empty-state h3 {
   margin-top: 0;
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 
 .empty-state p {
   max-width: 520px;
   margin: 0 auto;
   color: #aab4c4;
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   line-height: var(--line-height-relaxed);
 }
 
@@ -2115,12 +2115,12 @@ label.senior-pwd-option { display: flex; flex-direction: row; align-items: flex-
 
   .search-bar input {
     padding: 10px 8px;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 
   .search-bar button {
     padding: 11px 13px;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 
   .filter-bar {
@@ -2241,7 +2241,7 @@ label.senior-pwd-option { display: flex; flex-direction: row; align-items: flex-
 
   .login-button, .signup-button {
     padding: 9px 11px;
-    font-size: 12px;
+    font-size: var(--font-size-xs);
   }
 
   .nav-links {
@@ -3733,3 +3733,180 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
 .manager-app .report-filter-card .admin-report-filter-actions { gap: 10px; flex-wrap: wrap; }
 .manager-app .report-download-button { min-height: 42px; padding: 10px 16px; border: 1px solid #d9ad48; border-radius: 7px; background: transparent; color: #f5d98f; font: inherit; font-weight: 600; cursor: pointer; }
 .manager-app .report-download-button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* =========================================
+   H114: Accessibility settings (text size, high contrast, reduce motion, underline links),
+   the settings dialog and the skip link. Dark/default colours here; light ones in light-*.css.
+========================================= */
+
+/* Text size: everything sized in rem follows the root size. */
+html[data-text-size="large"] { font-size: 112.5%; }
+html[data-text-size="xlarge"] { font-size: 125%; }
+html[data-text-size="large"] :is(.customer-navbar, .customer-nav-links, .customer-nav-actions, .home-hero-actions, .confirmation-actions),
+html[data-text-size="xlarge"] :is(.customer-navbar, .customer-nav-links, .customer-nav-actions, .home-hero-actions, .confirmation-actions) { flex-wrap: wrap; }
+html[data-text-size="xlarge"] :is(button, .customer-nav-register, .customer-nav-links a, .admin-nav-dropdown-toggle, .home-hero-primary, .home-hero-secondary, .home-hero-photos, .combined-stay-button, .report-download-button, .staff-dashboard-badge, .dashboard-booking-text strong, .venue-table-text > span, .venue-table-button small) { white-space: normal; overflow-wrap: break-word; text-overflow: clip; }
+html[data-text-size="xlarge"] :is(.customer-main, .listing-section, .auth-card) { min-width: 0; overflow-wrap: break-word; }
+html[data-text-size="xlarge"] .customer-navbar > .customer-nav-links { min-width: 0; }
+
+/* Reduce motion: the in-app setting or the device preference. */
+html[data-reduce-motion="on"] { scroll-behavior: auto !important; }
+html[data-reduce-motion="on"] *,
+html[data-reduce-motion="on"] *::before,
+html[data-reduce-motion="on"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+/* Underline links: text links only; anchors drawn as buttons or icons keep their look. */
+html[data-underline-links] a { text-decoration: underline; text-underline-offset: 0.18em; }
+html[data-underline-links] a:is([class*="button"], .home-hero-primary, .home-hero-secondary, .customer-profile-link, .customer-logo, .auth-brand, .skip-link) { text-decoration: none; }
+
+/* Skip link: first focusable element, shown on focus. */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  background: #e4bd70;
+  color: #101827;
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+  transform: translateY(calc(-100% - 16px));
+}
+.skip-link:focus,
+.skip-link:focus-visible { transform: none; outline: 2px solid #ffffff; outline-offset: 2px; }
+#main-content:focus { outline: none; }
+
+/* Settings button: icon plus a visible label on wide screens, icon only on narrow ones. */
+.theme-icon-button.a11y-settings-button,
+.customer-nav-actions .theme-icon-button.a11y-settings-button { display: inline-flex; align-items: center; gap: 6px; line-height: 1; }
+.a11y-settings-label { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); line-height: 1.2; white-space: nowrap; }
+.auth-theme-toggle { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 850px) {
+  .a11y-settings-label { display: none; }
+}
+@media (max-width: 600px) {
+  .customer-auth-page { padding-top: 60px; }
+}
+
+/* Settings dialog. */
+.a11y-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 10, 18, 0.72);
+}
+.a11y-dialog {
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 30rem);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 1.25rem;
+  border: 1px solid #34415a;
+  border-radius: 14px;
+  background: #121f37;
+  box-shadow: 0 24px 64px #0008;
+  color: #f8f7f4;
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+  text-align: left;
+  overflow-wrap: break-word;
+}
+.a11y-dialog-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.a11y-dialog h2 { margin: 0; color: #ffffff; font-family: var(--font-family-display); font-size: var(--font-size-2xl); font-weight: 600; }
+.a11y-dialog .a11y-close,
+.a11y-dialog .a11y-reset {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid #e4bd70;
+  border-radius: 8px;
+  background: transparent;
+  color: #f0d194;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+.a11y-dialog .a11y-close:hover,
+.a11y-dialog .a11y-reset:hover { background: #2a2414; }
+.a11y-dialog .a11y-reset { width: 100%; }
+.a11y-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.a11y-group legend { margin-bottom: 0.5rem; padding: 0; color: #f8f7f4; font-weight: var(--font-weight-semibold); }
+.a11y-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.a11y-option {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #4a5d72;
+  border-radius: 8px;
+  color: #e5e9f0;
+  cursor: pointer;
+}
+.a11y-option:has(input:checked) { border-color: #e4bd70; background: #2a2414; color: #ffffff; }
+.a11y-option input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; padding: 0; accent-color: #e4bd70; }
+.a11y-option:has(input:focus-visible) { outline: 2px solid #e4bd70; outline-offset: 2px; }
+.a11y-preview { margin: -0.25rem 0 0; color: #f0d194; font-family: var(--font-family-display); font-size: var(--font-size-2xl); line-height: 1.2; }
+.a11y-switch { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; color: #f8f7f4; font-weight: var(--font-weight-semibold); cursor: pointer; }
+.a11y-switch input {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  border: 2px solid #8a97a8;
+  border-radius: 999px;
+  background: #1b2840;
+  appearance: none;
+  cursor: pointer;
+}
+.a11y-switch input::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.5rem - 8px);
+  height: calc(1.5rem - 8px);
+  border-radius: 50%;
+  background: #c9d3df;
+}
+.a11y-switch input:checked { border-color: #e4bd70; background: #e4bd70; }
+.a11y-switch input:checked::before { background: #101827; transform: translateX(1.25rem); }
+.a11y-dialog :focus-visible { outline: 2px solid #e4bd70; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .a11y-switch input::before { transition: transform 0.15s ease; }
+}
+
+/* High contrast (dark): brighter text and borders, solid backings behind text on photos, visible focus everywhere. */
+html[data-contrast="high"]:not([data-theme="light"]) :is(body, p, li, dt, dd, td, th, label, legend, caption, figcaption, small, h1, h2, h3, h4, h5, h6, span, strong, em, time):not(:is(button, a, .reservation-status, .availability-day, .combined-step, .skip-link) *):not(.reservation-status, .availability-swatch, .notification-dot) { color: #ffffff !important; }
+html[data-contrast="high"]:not([data-theme="light"]) :is(input, select, textarea, fieldset, table, th, td, hr, .availability-calendar, [class*="card"]) { border-color: #c9d3df !important; }
+html[data-contrast="high"]:not([data-theme="light"]) :is(input, select, textarea)::placeholder { color: #d5dbe4; opacity: 1; }
+html[data-contrast="high"] :focus-visible { outline: 2px solid #ffd479 !important; outline-offset: 2px !important; }
+html[data-contrast="high"]:not([data-theme="light"]) :is(.home-hero-content, .home-hero-photos, .booking-preview-count, .room-type-photo-controls > *, .auth-theme-toggle, .admin-app .admin-image-label) { background: #0b1428 !important; border-color: #c9d3df !important; color: #ffffff !important; }
+html[data-contrast="high"] .home-hero::before { background: none; }
+html[data-contrast="high"] .home-hero-content { margin: clamp(12px, 3vw, 32px); border: 1px solid; border-radius: 12px; }
+html[data-contrast="high"] .auth-theme-toggle { padding: 4px; border: 1px solid; border-radius: 10px; }
+html[data-contrast="high"]:not([data-theme="light"]) .reservation-status { border: 1px solid currentColor !important; background: #000000 !important; color: #ffffff !important; }
+html[data-contrast="high"]:not([data-theme="light"]) .reservation-status:is(.confirmed, .completed, .available, .paid) { color: #8ef0bf !important; }
+html[data-contrast="high"]:not([data-theme="light"]) .reservation-status:is(.pending, .unpaid) { color: #ffd98a !important; }
+html[data-contrast="high"]:not([data-theme="light"]) .reservation-status:is(.cancelled, .rejected) { color: #ffb8bd !important; }
+html[data-contrast="high"]:not([data-theme="light"]) .availability-day.is-available,
+html[data-contrast="high"]:not([data-theme="light"]) .availability-swatch.is-available { border-color: #8ef0bf; background: #06281a; color: #e6fff1; }
+html[data-contrast="high"]:not([data-theme="light"]) .availability-day.is-booked,
+html[data-contrast="high"]:not([data-theme="light"]) .availability-swatch.is-booked { border-color: #ffb8bd; background: #330b0e; color: #ffe8ea; }
+html[data-contrast="high"]:not([data-theme="light"]) .availability-day.is-unavailable,
+html[data-contrast="high"]:not([data-theme="light"]) .availability-swatch.is-unavailable { border-color: #c9d3df; background: #0d1420; color: #eef1f5; }
+html[data-contrast="high"]:not([data-theme="light"]) .availability-day.is-check-in,
+html[data-contrast="high"]:not([data-theme="light"]) .availability-day.is-check-out,
+html[data-contrast="high"]:not([data-theme="light"]) .availability-swatch.is-selected { border-color: #ffffff; background: #ffd479; color: #000000; }
+html[data-contrast="high"]:not([data-theme="light"]) .availability-day.is-in-range { border-color: #ffd479; background: #2e2408; color: #ffffff; }
+html[data-contrast="high"]:not([data-theme="light"]) .a11y-dialog { border-color: #c9d3df; background: #0b1428; }
+html[data-contrast="high"]:not([data-theme="light"]) .a11y-option { border-color: #c9d3df; color: #ffffff; }
