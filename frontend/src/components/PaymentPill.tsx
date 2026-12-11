@@ -2,8 +2,8 @@ import type { PaymentStatus } from "../types";
 
 export const getPaymentPill = (status?: PaymentStatus | null) => {
     const normalized = status?.toLowerCase();
-    if (normalized === "paid") return { label: "Paid (mock)", tone: "paid" as const };
-    if (normalized === "refunded") return { label: "Refunded (mock)", tone: "refunded" as const };
+    if (normalized === "paid") return { label: "Paid", tone: "paid" as const };
+    if (normalized === "refunded") return { label: "Refunded", tone: "refunded" as const };
     return { label: "Unpaid", tone: "unpaid" as const };
 };
 

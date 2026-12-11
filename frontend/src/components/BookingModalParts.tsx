@@ -1,4 +1,4 @@
-import { useId, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 
 /** The part of an address before its first comma: the floor or street line. */
 export const addressFirstLine = (address?: string | null) => (address ?? "").split(",")[0].trim();
@@ -43,5 +43,51 @@ export function BookingField({ label, error, note, children }: { label: string; 
         {children({ id, "aria-invalid": Boolean(error), "aria-describedby": error ? errorId : undefined })}
         {error && <small id={errorId} className="booking-field-error" role="alert">{error}</small>}
         {note}
+    </div>;
+}
+
+const DIALOG_FOCUSABLE = "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+/**
+ * Focus handling for a booking-look modal: focus moves into the dialog, Tab stays inside it, Esc asks to close,
+ * the page behind does not scroll, and focus returns to the opener when the dialog goes away.
+ */
+export function useDialogFocus(onEscape: () => void) {
+    const dialogRef = useRef<HTMLElement>(null);
+    const returnTo = useRef(typeof document === "undefined" ? null : document.activeElement as HTMLElement | null);
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        dialog?.querySelector<HTMLElement>(DIALOG_FOCUSABLE)?.focus();
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            const target = returnTo.current;
+            if (target && target.isConnected && target !== document.body) target.focus();
+        };
+    }, []);
+    const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onEscape(); return; }
+        if (event.key !== "Tab" || !dialogRef.current) return;
+        const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(DIALOG_FOCUSABLE));
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    return { dialogRef, onKeyDown };
+}
+
+/** The booking-look modal shell: overlay (click = close), dialog card, header with close button. */
+export function BookingModal({ titleId, title, venue, address, closeLabel, onClose, className = "", children }: {
+    titleId: string; title: string; venue: string; address?: string | null; closeLabel: string; onClose: () => void; className?: string; children: ReactNode;
+}) {
+    const { dialogRef, onKeyDown } = useDialogFocus(onClose);
+    return <div className="booking-overlay" role="presentation" onClick={onClose}>
+        <section className={`booking-modal${className ? ` ${className}` : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} ref={dialogRef} onKeyDown={onKeyDown} onClick={(event) => event.stopPropagation()}>
+            <BookingModalHeader titleId={titleId} title={title} venue={venue} address={address} onClose={onClose} closeLabel={closeLabel} />
+            {children}
+        </section>
     </div>;
 }

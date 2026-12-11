@@ -173,8 +173,8 @@ export function HotelDetails() {
         setError("");
     };
 
-    const closeBooking = () => {
-        if (!bookingDirty.confirmDiscard()) return;
+    const closeBooking = async () => {
+        if (!(await bookingDirty.confirmDiscard())) return;
         setSelectedRoom(null);
         setBookingOpen(false);
         setDates(roomRequestInitial.dates);
@@ -209,7 +209,7 @@ export function HotelDetails() {
             setSpecialRequest("");
             setPaymentValue(emptyMockPayment);
             bookingDirty.reset(roomRequestInitial);
-            confirmation.show({ title: "Booking requested", body: "Payment successful (mock). Booking pending approval.", link: { label: "View my reservations", to: "/reservations" } });
+            confirmation.show({ title: "Booking requested", body: "Payment successful. Booking pending approval.", link: { label: "View my reservations", to: "/reservations" } });
         } catch (caught) {
             setPaymentError(caught instanceof Error && (caught.message === "Payment failed" || (caught as { status?: number }).status === 402)
                 ? "Payment failed. Try another card."
@@ -282,8 +282,8 @@ export function HotelDetails() {
                             {(props) => <BookingResourceOptions {...props} kind="room" items={rooms.filter((room) => room.status.toLowerCase() === "available")} unavailableIds={availability.unavailableRoomIds} value={selectedRoom ? String(selectedRoom.room_id) : ""} onChange={(roomId) => { setSelectedRoom(rooms.find((room) => String(room.room_id) === roomId) ?? null); setSelectionMessage(""); }} />}
                         </BookingField>
                         <div className="booking-form-row">
-                            <BookingField label="Check-in" error={fieldError("checkIn")}>{(props) => <input {...props} type="date" min={bookingBounds.today} required value={dates.checkIn} onChange={(event) => { setDates({ ...dates, checkIn: event.target.value }); setSelectedRoom(null); setSelectionMessage(""); }} />}</BookingField>
-                            <BookingField label="Check-out" error={fieldError("checkOut")}>{(props) => <input {...props} type="date" min={getCheckOutMin(dates.checkIn, bookingBounds.today)} required value={dates.checkOut} onChange={(event) => { setDates({ ...dates, checkOut: event.target.value }); setSelectedRoom(null); setSelectionMessage(""); }} />}</BookingField>
+                            <BookingField label="Check-in" error={fieldError("checkIn")}>{(props) => <input {...props} type="date" min={bookingBounds.today} required value={dates.checkIn} onChange={(event) => { setDates({ ...dates, checkIn: event.target.value }); setSelectionMessage(""); }} />}</BookingField>
+                            <BookingField label="Check-out" error={fieldError("checkOut")}>{(props) => <input {...props} type="date" min={getCheckOutMin(dates.checkIn, bookingBounds.today)} required value={dates.checkOut} onChange={(event) => { setDates({ ...dates, checkOut: event.target.value }); setSelectionMessage(""); }} />}</BookingField>
                         </div>
                         <BookingField label="Special requests (optional)">{(props) => <textarea {...props} rows={3} value={specialRequest} onChange={(event) => setSpecialRequest(event.target.value)} placeholder="Anything we should know before your stay" />}</BookingField>
                         <button type="submit" className="booking-submit-button" disabled={saving || availability.loading || !selectedRoom}>Continue to payment</button>

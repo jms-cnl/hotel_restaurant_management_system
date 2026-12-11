@@ -2,6 +2,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { apiDelete, apiGet, apiPost, apiPut } from "../api";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
+import { requestConfirm } from "./ConfirmDialog";
+import { PageHeading } from "./PageHeading";
+import { StatTile, StatTiles } from "./StatTile";
+import { HotelIcon } from "./NavIcons";
 
 type HotelRecord = { hotel_id: number; name: string };
 type AmenityRecord = { amenity_id: number; hotel_id: number; name: string; description?: string | null };
@@ -10,7 +14,7 @@ type AmenityForm = { name: string; description: string };
 const emptyForm: AmenityForm = { name: "", description: "" };
 
 export function AdminAmenitiesSummary({ amenities }: { amenities: readonly AmenityRecord[] }) {
-    return <div className="admin-crud-summary"><div className="admin-crud-summary-card"><span>Total Amenities</span><strong>{amenities.length}</strong></div></div>;
+    return <StatTiles label="Amenities summary"><StatTile icon={<HotelIcon />} label="Amenities" value={amenities.length} /></StatTiles>;
 }
 
 export function AdminAmenitiesTable({ amenities, onEdit, onDelete, deletingId, saving }: {
@@ -101,7 +105,7 @@ export function AdminAmenitiesPage() {
     };
 
     const remove = async (amenity: AmenityRecord) => {
-        if (!window.confirm(`Delete ${amenity.name}?`)) return;
+        if (!(await requestConfirm({ title: "Delete this amenity?", body: `${amenity.name} will be removed from rooms and restaurants that use it.`, confirmLabel: "Delete", cancelLabel: "Keep", tone: "danger" }))) return;
         setDeletingId(amenity.amenity_id);
         setError("");
         try {
@@ -116,12 +120,10 @@ export function AdminAmenitiesPage() {
     };
 
     return <div className="admin-crud-page">
+        <PageHeading title="Amenities" description="Hotel amenities and the rooms, tables and restaurants that offer them." actions={!editing && <button className="admin-crud-add" type="button" disabled={loading || saving || deletingId !== null} onClick={openCreate}>Add amenity</button>} />
         <AdminAmenitiesSummary amenities={amenities} />
         <div className="admin-crud-panel">
-            <div className="admin-crud-section-heading">
-                <div><h2>Amenities</h2><p>Manage hotel amenities and their room and restaurant links.</p></div>
-                {!editing && <button className="admin-crud-add" type="button" disabled={loading || saving || deletingId !== null} onClick={openCreate}>+ Add Amenity</button>}
-            </div>
+
             {error && <div className="admin-crud-form-error" role="alert">{error}</div>}
             {confirmation.dialog}
             {formOpen && <form onSubmit={(event) => void save(event)}>

@@ -104,7 +104,7 @@ for (const [role, element] of [["Staff", () => createElement(pages.ManagerNotifi
         assert.ok(within(unread).getByText("Unread"));
         assert.ok(within(unread).getByText(/^Today, /));
         if (role === "Staff") assert.ok(within(unread).getByRole("button", { name: "Mark as read" }));
-        else assert.ok(screen.getByRole("button", { name: "Mark displayed as read" }));
+        else assert.ok(screen.getByRole("button", { name: "Mark all as read" }));
         assert.ok(within(rowFor("Payment received")).queryByText("Unread") === null);
     });
 }

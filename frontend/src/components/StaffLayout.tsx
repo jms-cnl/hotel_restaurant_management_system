@@ -32,7 +32,7 @@ export function StaffLayout({ children, warning }: { children: ReactNode; warnin
                 {staffAccountLinks.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => `customer-profile-link notification-link${isActive ? " active" : ""}`} aria-label={item.label} title={item.label}><NotificationsIcon /></NavLink>)}
                 <NavLink to="/profile" className={({ isActive }) => `customer-profile-link${isActive ? " active" : ""}`} aria-label={`Profile for ${userName(user)} (${role(user)})`} title={`Profile for ${userName(user)} (${role(user)})`}><ProfileIcon /></NavLink>
                 <button type="button" className="customer-signout-button" onClick={() => void signOut()}>
-                    Sign Out
+                    Sign out
                 </button>
             </div>
         </header>

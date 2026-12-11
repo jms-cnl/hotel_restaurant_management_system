@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { HOTEL_RESTAURANT_STATUSES, type Hotel } from "../types";
+import { PageHeading } from "./PageHeading";
 
 export type PropertySettingsValues = Pick<Hotel, "name" | "address" | "description" | "contact_number" | "email" | "status">;
 
@@ -34,7 +35,7 @@ export function PropertySettingsForm({
     };
 
     return <section className="admin-crud-page property-settings-page">
-        <div className="page-heading"><h1>Property settings</h1></div>
+        <PageHeading title="Property settings" description="The hotel's public details, contact information and photos." />
         <div className="admin-crud-panel">
             <div className="admin-crud-section-heading"><div><h2>Hotel details</h2><p>Edit the existing hotel profile.</p></div></div>
             {error && <div className="admin-crud-form-error" role="alert">{error}</div>}

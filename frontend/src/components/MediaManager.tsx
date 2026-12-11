@@ -6,6 +6,7 @@ import { MEDIA_ACCEPT, prepareMediaUploads, uploadMediaSequentially, type MediaU
 import type { Media } from "../types";
 import { useConfirmation } from "./ConfirmationDialog";
 import { useLightbox } from "./ImageLightbox";
+import { requestConfirm } from "./ConfirmDialog";
 
 type MediaEntityType = "hotel" | "restaurant" | "room" | "table";
 type UploadSummary = MediaUploadResult & { skipped: SkippedMedia[] };
@@ -100,7 +101,7 @@ export function MediaManager({ entityType, entityId, manager }: { entityType: Me
     };
 
     const remove = async (mediaId: number) => {
-        if (!window.confirm("Delete this image?")) return;
+        if (!(await requestConfirm({ title: "Delete this image?", body: "It will be removed from the gallery.", confirmLabel: "Delete", cancelLabel: "Keep", tone: "danger" }))) return;
         try {
             await apiDelete(`/media/${mediaId}`);
             confirmation.show({ title: "Photo deleted", body: "Image deleted" });

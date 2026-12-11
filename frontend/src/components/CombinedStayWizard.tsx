@@ -8,6 +8,18 @@ import type { RestaurantTable, Room, User } from "../types";
 import { createAvailabilityChecker, emptyAvailability, resolveAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { useDirtyForm } from "../dirtyForm";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { BookingModal } from "./BookingModalParts";
+
+type Guest = { id: string; full_name: string; email: string };
+
+const GuestCheck = () => <svg className="guest-card-check" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9" fill="currentColor" /><path d="m6 10.4 2.6 2.6L14 7.6" fill="none" stroke="var(--guest-check-mark, #111827)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+
+/** A guest as a selectable card: name and email; the chosen one gets a check and a gold border. */
+function GuestCard({ guest, selected, onSelect }: { guest: Guest; selected: boolean; onSelect?: () => void }) {
+    const content = <><span className="guest-card-text"><strong>{guest.full_name || guest.email}</strong><small>{guest.email}</small></span>{selected && <GuestCheck />}</>;
+    return onSelect ? <button type="button" className={`guest-card${selected ? " selected" : ""}`} aria-pressed={selected} onClick={onSelect}>{content}</button>
+        : <div className={`guest-card${selected ? " selected" : ""}`}>{content}</div>;
+}
 
 type WizardForm = {
     room_id: string;
@@ -81,19 +93,26 @@ export function CombinedStayReview({ hotelName, roomType, roomNumber, checkIn, c
     return <><h2 className="combined-review-title">Review your complete stay</h2>{guestName && <div className="combined-review-card"><h3>Guest</h3><p>{guestName}</p>{guestEmail && <p>{guestEmail}</p>}</div>}<div className="combined-review-card"><h3>Hotel and room</h3><p>{hotelName}</p><p>{roomType}, room {roomNumber}</p><p>{checkIn} → {checkOut}</p>{rate !== undefined && <><p>{nights} {nights === 1 ? "night" : "nights"} × ₱{rate.toLocaleString("en-PH")}/night</p><strong>₱{(nights * rate).toLocaleString("en-PH")} total</strong></>}</div><div className="combined-review-card"><h3>Dining reservation</h3><p>{restaurantName}</p><p>Table {tableNumber}</p><p>{diningDate}, {startTime}–{endTime}</p></div></>;
 }
 
-export function CombinedStayWizard({ user, onCreated }: { user: User | null; onCreated: () => void }) {
+/** Staff "Plan a combined stay" in the booking-modal look; closing with unsaved choices asks first. */
+export function CombinedStayWizardModal({ user, onCreated, onClose }: { user: User | null; onCreated: () => void; onClose: () => void }) {
+    return <CombinedStayWizard user={user} onCreated={onCreated} onClose={onClose} />;
+}
+
+export function CombinedStayWizard({ user, onCreated, onClose }: { user: User | null; onCreated: () => void; onClose?: () => void }) {
     const isStaff = user?.role?.role_name === "Staff";
     const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [error, setError] = useState(""); const [step, setStep] = useState(1); const [inventoryLoading, setInventoryLoading] = useState(true); const [selectedHotelId, setSelectedHotelId] = useState(""); const [selectedRestaurantId, setSelectedRestaurantId] = useState(""); const [form, setForm] = useState({ room_id: "", check_in_date: "", check_out_date: "", table_id: "", reservation_date: "", start_time: "", end_time: "" });
-    const [guestQuery, setGuestQuery] = useState(""); const [guests, setGuests] = useState<Array<{ id: string; full_name: string; email: string }>>([]); const [selectedGuest, setSelectedGuest] = useState<{ id: string; full_name: string; email: string } | null>(null);
-    const dirtyValues = { form, selectedHotelId, selectedRestaurantId, guestQuery, guestId: selectedGuest?.id ?? "" };
+    const [guestQuery, setGuestQuery] = useState(""); const [guests, setGuests] = useState<Guest[]>([]); const [selectedGuest, setSelectedGuest] = useState<Guest | null>(null);
+    // The first hotel and restaurant are picked for the user once rooms and tables load: those defaults are not unsaved work.
+    const defaultHotelId = rooms[0] ? String(rooms[0].hotel_id) : "";
+    const defaultRestaurantId = tables[0] ? String(tables[0].restaurant_id) : "";
+    const dirtyValues = { form, selectedHotelId: selectedHotelId === defaultHotelId ? "" : selectedHotelId, selectedRestaurantId: selectedRestaurantId === defaultRestaurantId ? "" : selectedRestaurantId, guestQuery, guestId: selectedGuest?.id ?? "" };
     const bookingDirty = useDirtyForm(dirtyValues);
     const checker = useRef(createAvailabilityChecker(apiGet<AvailabilityResult>)); const [availability, setAvailability] = useState<AvailabilityState>(emptyAvailability); const [selectionMessage, setSelectionMessage] = useState("");
     useEffect(() => { Promise.all([apiGet<Room[]>("/rooms"), apiGet<RestaurantTable[]>("/tables")]).then(([roomData, tableData]) => { setRooms(roomData); setTables(tableData); if (roomData[0]) setSelectedHotelId(String(roomData[0].hotel_id)); if (tableData[0]) setSelectedRestaurantId(String(tableData[0].restaurant_id)); }).catch(e => setError(e instanceof Error ? e.message : "Unable to load rooms and tables")).finally(() => setInventoryLoading(false)); }, []);
-    useEffect(() => { if (!inventoryLoading) bookingDirty.reset({ form: initialWizardForm, selectedHotelId, selectedRestaurantId, guestQuery: "", guestId: "" }); }, [inventoryLoading]);
     useEffect(() => {
         if (!isStaff) return;
         let current = true;
-        apiGet<Array<{ id: string; full_name: string; email: string }>>(`/staff/customers?q=${encodeURIComponent(guestQuery)}`)
+        apiGet<Guest[]>(`/staff/customers?q=${encodeURIComponent(guestQuery)}`)
             .then(results => { if (current) setGuests(results); })
             .catch(e => { if (current) setError(e instanceof Error ? e.message : "Unable to search customers"); });
         return () => { current = false; };
@@ -132,15 +151,19 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
         if (availability.loading || (step === roomStep && availability.unavailableRoomIds.includes(Number(form.room_id))) || (step === restaurantStep && availability.unavailableTableIds.includes(Number(form.table_id)))) return;
         setStep(value => Math.min(lastStep, value + 1));
     };
-    return <section className={`combined-wizard${isStaff ? " staff-combined-wizard" : ""}`}>
-        <div className="combined-wizard-container">
-            <header className="combined-wizard-header"><h1>Plan your complete stay</h1><p>Select a room, then choose a table and dining time.</p></header>
+    const requestClose = async () => { if (onClose && await bookingDirty.confirmDiscard()) onClose(); };
+    const body = <>
             {error && <p className="combined-error" role="alert">{error}</p>}
             {availability.loading && <p role="status">Checking availability…</p>}{availability.error && <p className="customer-form-note" role="status">{availability.error}</p>}{selectionMessage && <p className="customer-form-note" role="status">{selectionMessage}</p>}
             {inventoryLoading && <LoadingIndicator label="Loading rooms and tables…" />}
-            <div className={`combined-steps${isStaff ? " four-step" : ""}`}>{[...(isStaff ? [{ number: 1, label: "Guest" }] : []), { number: roomStep, label: "Hotel & Room" }, { number: restaurantStep, label: "Restaurant" }, { number: reviewStep, label: "Review" }].map(item => <div key={item.number} className={`combined-step ${step === item.number ? "active" : ""} ${step > item.number ? "completed" : ""}`}><span>{step > item.number ? "✓" : item.number}</span><small>{item.label}</small></div>)}</div>
+            <ol className={`combined-steps wizard-steps${isStaff ? " four-step" : ""}`} aria-label="Steps">{[...(isStaff ? [{ number: 1, label: "Guest" }] : []), { number: roomStep, label: "Room" }, { number: restaurantStep, label: "Table" }, { number: reviewStep, label: "Review" }].map(item => <li key={item.number} className={`combined-step ${step === item.number ? "active" : ""} ${step > item.number ? "completed" : ""}`} aria-current={step === item.number ? "step" : undefined}><span aria-hidden="true">{step > item.number ? "✓" : item.number}</span><small>{item.label}</small></li>)}</ol>
             <form className="combined-wizard-form" onSubmit={submit}>
-                {isStaff && step === 1 && <section className="combined-fields"><h3 className="wizard-section-title">Choose a guest</h3><label>Guest<input type="search" value={guestQuery} onChange={event => setGuestQuery(event.target.value)} placeholder="Search customers by name or email" required={!selectedGuest} /></label>{selectedGuest && <p>Selected: {selectedGuest.full_name} ({selectedGuest.email})</p>}<div className="combined-room-list">{guests.map(guest => <button type="button" key={guest.id} className="combined-room-option" aria-pressed={selectedGuest?.id === guest.id} onClick={() => setSelectedGuest(guest)}><strong>{guest.full_name}</strong><small>{guest.email}</small></button>)}</div></section>}
+                {isStaff && step === 1 && <section className="combined-fields guest-step" aria-labelledby="guest-step-title"><h3 className="wizard-section-title" id="guest-step-title">Choose a guest</h3>
+                    {selectedGuest ? <div className="guest-selected"><GuestCard guest={selectedGuest} selected /><button type="button" className="booking-secondary-button guest-change-button" onClick={() => setSelectedGuest(null)}>Change guest</button></div> : <>
+                        <div className="booking-field"><label htmlFor="guest-search">Search guests</label><input id="guest-search" type="search" value={guestQuery} onChange={event => setGuestQuery(event.target.value)} placeholder="Name or email" /></div>
+                        {guests.length ? <div className="guest-results" role="group" aria-label="Matching guests">{guests.map(guest => <GuestCard key={guest.id} guest={guest} selected={false} onSelect={() => { setSelectedGuest(guest); setError(""); }} />)}</div> : <p className="customer-form-note">No guests match this search.</p>}
+                    </>}
+                </section>}
                 {step === roomStep && <>
                     <h3 className="wizard-section-title">Choose your hotel</h3>
                     <div className={`combined-hotel-grid${hotelIds.length === 1 ? " single-choice" : ""}`}>{hotelIds.map(hotelId => { const hotel = rooms.find(room => room.hotel_id === hotelId)?.hotel; return <button type="button" key={hotelId} className={`combined-hotel-card ${selectedHotelId === String(hotelId) ? "selected" : ""}`} onClick={() => { setSelectedHotelId(String(hotelId)); setForm({ ...form, room_id: "" }); }} aria-pressed={selectedHotelId === String(hotelId)}><span className="combined-card-copy"><strong>{hotel?.name ?? `Hotel #${hotelId}`}</strong><small>{hotel?.address ?? ""}</small></span></button>; })}</div>
@@ -150,8 +173,16 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
                 </>}
                 {step === restaurantStep && <CombinedStayDiningStep restaurantIds={restaurantIds} tables={tables} selectedRestaurantId={selectedRestaurantId} form={form} bookingBounds={bookingBounds} diningDateBounds={diningDateBounds} unavailableTableIds={availability.unavailableTableIds} onFormChange={setForm} onRestaurantChange={restaurantId => { setSelectedRestaurantId(restaurantId); setForm({ ...form, table_id: "" }); }} />}
                 {step === reviewStep && <CombinedStayReview hotelName={selectedHotel?.name ?? (selectedRoom ? `Hotel #${selectedRoom.hotel_id}` : "—")} roomType={selectedRoom?.room_type} roomNumber={selectedRoom?.room_number} checkIn={form.check_in_date} checkOut={form.check_out_date} pricePerNight={selectedRoom?.price_per_night} restaurantName={selectedRestaurant?.name ?? (selectedTable ? `Restaurant #${selectedTable.restaurant_id}` : "—")} tableNumber={selectedTable?.table_number} diningDate={form.reservation_date} startTime={form.start_time} endTime={form.end_time} guestName={selectedGuest?.full_name} guestEmail={selectedGuest?.email} />}
-                <div className="combined-form-actions">{step > 1 && <button type="button" className="combined-secondary-button" onClick={() => { setError(""); setStep(value => value - 1); }}>Back</button>}{step < lastStep ? <button key="continue" type="button" className="combined-primary-button" disabled={availability.loading && (step === roomStep || step === restaurantStep)} onClick={advance}>Continue</button> : <button key="submit" type="submit" className="combined-primary-button" disabled={!canCreateReservations(user) || (isStaff && !selectedGuest)}>Create combined booking</button>}</div>
+                <div className="combined-form-actions booking-actions">{step > 1 && <button type="button" className="booking-secondary-button" onClick={() => { setError(""); setStep(value => value - 1); }}>Back</button>}{step < lastStep ? <button key="continue" type="button" className="booking-submit-button" disabled={availability.loading && (step === roomStep || step === restaurantStep)} onClick={advance}>Continue</button> : <button key="submit" type="submit" className="booking-submit-button" disabled={!canCreateReservations(user) || (isStaff && !selectedGuest)}>Create combined booking</button>}</div>
             </form>
+    </>;
+    if (onClose) return <BookingModal titleId="combined-stay-title" title="Plan a combined stay" venue={rooms[0]?.hotel?.name ?? "Room and table together"} className="combined-stay-modal" closeLabel="Close combined stay planner" onClose={() => void requestClose()}>
+        <div className="combined-wizard staff-combined-wizard is-modal">{body}</div>
+    </BookingModal>;
+    return <section className={`combined-wizard${isStaff ? " staff-combined-wizard" : ""}`}>
+        <div className="combined-wizard-container">
+            <header className="combined-wizard-header"><h1>Plan your complete stay</h1><p>Select a room, then choose a table and dining time.</p></header>
+            {body}
         </div>
     </section>;
 }

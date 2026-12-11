@@ -64,19 +64,41 @@ export function NotificationsView({ description, error, loading, items, onMarkRe
 
 function useNotifications() {
     const [items, setItems] = useState<NotificationItem[]>([]); const [error, setError] = useState(""); const [loading, setLoading] = useState(true);
+    const [markingAll, setMarkingAll] = useState(false);
     const load = () => { setLoading(true); return apiGet<NotificationItem[]>("/notifications").then(setItems).catch(e => setError(e.message)).finally(() => setLoading(false)); };
     useEffect(() => { void load(); }, []);
     const markRead = async (id: number) => { try { await apiPatch(`/notifications/${id}/read`, {}); load(); } catch (e) { setError(e instanceof Error ? e.message : "Unable to update notification"); } };
-    return { items, error, loading, markRead };
+    /** Marks every unread item with one request each, then reloads the list. */
+    const markAllRead = async () => {
+        const unread = items.filter((item) => !item.is_read);
+        if (!unread.length || markingAll) return;
+        setMarkingAll(true);
+        setError("");
+        try { await Promise.all(unread.map((item) => apiPatch(`/notifications/${item.notification_id}/read`, {}))); }
+        catch (e) { setError(e instanceof Error ? e.message : "Unable to mark notifications as read."); }
+        finally { await load(); setMarkingAll(false); }
+    };
+    return { items, error, loading, markRead, markAllRead, markingAll };
+}
+
+/** "Mark all as read", shown only while something is unread. */
+function MarkAllReadToolbar({ items, busy, onMarkAll }: { items: NotificationItem[]; busy: boolean; onMarkAll: () => void }) {
+    if (!items.some((item) => !item.is_read)) return null;
+    return <div className="notifications-toolbar">
+        <p>You have unread notifications.</p>
+        <button type="button" className="notification-read-button" disabled={busy} onClick={onMarkAll}>{busy ? "Marking as read…" : "Mark all as read"}</button>
+    </div>;
 }
 
 export function CustomerNotifications() {
-    const { items, error, loading, markRead } = useNotifications();
-    return <NotificationsView description="Updates about your reservations and account." error={error} loading={loading} items={items} onMarkRead={(id) => void markRead(id)} />;
+    const { items, error, loading, markRead, markAllRead, markingAll } = useNotifications();
+    return <NotificationsView description="Updates about your reservations and account." error={error} loading={loading} items={items} onMarkRead={(id) => void markRead(id)}
+        toolbar={!loading && <MarkAllReadToolbar items={items} busy={markingAll} onMarkAll={() => void markAllRead()} />} />;
 }
 
 export function ManagerNotifications() {
-    const { items, error, loading, markRead } = useNotifications();
+    const { items, error, loading, markRead, markAllRead, markingAll } = useNotifications();
     return <NotificationsView description="Updates about bookings and guests." error={error} loading={loading} items={items} onMarkRead={(id) => void markRead(id)}
+        toolbar={!loading && <MarkAllReadToolbar items={items} busy={markingAll} onMarkAll={() => void markAllRead()} />}
         empty="No notifications yet. Updates about bookings will show here." />;
 }

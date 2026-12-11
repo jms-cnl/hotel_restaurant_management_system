@@ -11,10 +11,10 @@ const { CombinedStayWizard } = await vite.ssrLoadModule("/src/components/Combine
 const api = await vite.ssrLoadModule("/src/api.ts");
 const auth = await vite.ssrLoadModule("/src/auth.tsx");
 const { Reservations } = await vite.ssrLoadModule("/src/components/StaffReservationsPage.tsx");
+const { ConfirmPromptHost } = await vite.ssrLoadModule("/src/components/ConfirmDialog.tsx");
 
 const originalFetch = globalThis.fetch;
-const originalConfirm = window.confirm;
-test.afterEach(() => { cleanup(); globalThis.fetch = originalFetch; window.confirm = originalConfirm; api.clearCsrfToken(); });
+test.afterEach(() => { cleanup(); globalThis.fetch = originalFetch; api.clearCsrfToken(); });
 test.after(async () => { await vite.close(); });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -48,7 +48,7 @@ const mockApi = (calls: Calls = [], { reservationsFail = false } = {}) => {
 
 const renderReservations = async (calls: Calls = [], options = {}) => {
     mockApi(calls, options);
-    render(createElement(MemoryRouter, null, createElement(CustomerReservations)));
+    render(createElement(MemoryRouter, null, createElement(ConfirmPromptHost), createElement(CustomerReservations)));
     await waitFor(() => assert.ok(screen.getByRole("heading", { level: 1, name: "My reservations" })));
     await waitFor(() => assert.equal(screen.queryByText("Loading your reservations…"), null));
 };
@@ -111,8 +111,8 @@ test("H103b: combined rows show both parts and keep the combined tag link", asyn
 test("H103b: cancel still deletes the reservation and reports it", async () => {
     const calls: Calls = [];
     await renderReservations(calls);
-    window.confirm = () => true;
     fireEvent.click(within(rowFor("Maison Valment")).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog", { name: "Cancel this reservation?" })).getByRole("button", { name: "Cancel reservation" }));
     const cancelled = await screen.findByRole("dialog", { name: "Reservation cancelled" });
     assert.ok(within(cancelled).getByText("Reservation cancelled."));
     assert.ok(calls.some((call) => call.method === "DELETE" && call.url.endsWith("/reservations/101")));
@@ -140,7 +140,7 @@ test("H103b: the staff combined wizard drops its all-caps eyebrows but keeps its
     await waitFor(() => assert.ok(screen.getByRole("heading", { level: 1, name: "Plan your complete stay" })));
     assert.doesNotMatch(document.body.textContent ?? "", allCaps);
     assert.ok(screen.getByText("Choose a guest"));
-    assert.ok(screen.getByText("Hotel & Room"));
+    assert.ok(screen.getByText("Room"));
     assert.ok(screen.getByRole("button", { name: "Continue" }));
 });
 
@@ -153,7 +153,7 @@ for (const roleName of ["Staff", "Admin"]) {
         render(createElement(MemoryRouter, null, createElement(auth.AuthContext.Provider, { value: managerSession(manager(roleName)) }, createElement(Reservations))));
         assert.ok(screen.getByRole("heading", { level: 1, name: "Reservations" }));
         assert.doesNotMatch(document.body.textContent ?? "", /WORKSPACE/);
-        const row = await waitFor(() => screen.getAllByRole("article").find((item) => within(item).queryByText("14"))!);
+        const row = await waitFor(() => { const found = screen.getAllByRole("article").find((item) => within(item).queryByText("14")); assert.ok(found, "the reservation card"); return found; });
         const date = within(row).getByText("14").closest("time")!;
         assert.equal(date.getAttribute("datetime"), "2030-03-14");
         assert.ok(within(date).getByText("Mar"));

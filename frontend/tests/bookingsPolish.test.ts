@@ -14,10 +14,11 @@ test("Bookings workspace tabs use the existing active pill-tab treatment", async
     assert.match(css, /\.admin-app \.reservation-tabs button\.active/);
 });
 
-test("Combined Bookings identifies Admin viewers as Admins", async () => {
+test("Combined bookings uses the shared heading with no workspace eyebrow", async () => {
     const bookingDisplayPages = await readFile(new URL("../src/components/BookingDisplayPages.tsx", import.meta.url), "utf8");
 
-    assert.match(bookingDisplayPages, /<p className="eyebrow">\{isAdmin\(user\) \? "ADMIN WORKSPACE" : "STAFF WORKSPACE"\}<\/p><h1>Combined Bookings<\/h1>/);
+    assert.match(bookingDisplayPages, /<ReservationsHeader title="Combined bookings"/);
+    assert.doesNotMatch(bookingDisplayPages, /WORKSPACE/);
 });
 
 test("Completed status stays on one line in the Combined Bookings table", async () => {
@@ -31,7 +32,7 @@ test("Staff combined cards use the same Pending and Confirmed cancellation rule 
         readFile(new URL("../src/components/StaffReservationsPage.tsx", import.meta.url), "utf8"),
         readFile(new URL("../src/components/CustomerReservations.tsx", import.meta.url), "utf8"),
     ]);
-    assert.match(app, /manager && canCancelCombinedBooking\(item\.status\).*className="cancel-reservation-button"/);
+    assert.match(app, /CombinedStaffReservationActions/);
     assert.match(customerCards, /canCancelCombinedBooking\(booking\.status\)/);
     assert.deepEqual(["Pending", "Confirmed", "Completed", "Cancelled"].map(canCancelCombinedBooking), [true, true, false, false]);
 });

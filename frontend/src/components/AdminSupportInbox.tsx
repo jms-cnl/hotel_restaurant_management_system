@@ -2,6 +2,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { createAdminSupportInboxModel, supportMessageCustomerLabel } from "../adminSupportInbox";
 import type { SupportMessageStatus } from "../adminSupportInbox";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { PageHeading } from "./PageHeading";
 
 type InboxModel = NonNullable<ReturnType<typeof createAdminSupportInboxModel>>;
 const formatDate = (value: string) => new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -11,7 +12,7 @@ export function AdminSupportInbox({ model }: { model?: InboxModel }) {
     useSyncExternalStore(inbox.subscribe, inbox.getSnapshot, inbox.getSnapshot);
     useEffect(() => { if (!model) void inbox.load(); }, [inbox, model]);
     return <section className="admin-crud-page support-inbox-page">
-        <div className="admin-page-heading"><div><h1>Support inbox</h1><p className="staff-manage-description">Review and resolve customer messages.</p></div></div>
+        <PageHeading title="Support inbox" description="Review and resolve customer messages." />
         {inbox.errorMessage && <div className="admin-crud-form-error" role="alert">{inbox.errorMessage}</div>}
         <div className="support-inbox-layout">
             <section className="support-inbox-list" aria-label="Support messages">

@@ -28,3 +28,7 @@ export const roomBookingAmount = (checkIn: string, checkOut: string, rate: numbe
 };
 export const tableBookingAmount = () => 500;
 export const combinedBookingAmount = (checkIn: string, checkOut: string, rate: number) => roomBookingAmount(checkIn, checkOut, rate) + tableBookingAmount();
+/** Digits only, at most 16: what the card number field stores and sends. */
+export const cardNumberDigits = (text: string) => text.replace(/\D/g, "").slice(0, 16);
+/** "4242424242424242" shown as "4242 4242 4242 4242". */
+export const formatCardNumber = (text: string) => cardNumberDigits(text).replace(/(\d{4})(?=\d)/g, "$1 ");

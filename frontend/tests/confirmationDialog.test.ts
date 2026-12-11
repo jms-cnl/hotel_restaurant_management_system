@@ -16,17 +16,17 @@ const { MediaManager } = await vite.ssrLoadModule("/src/components/MediaManager.
 const { AdminPropertySettingsPage } = await vite.ssrLoadModule("/src/components/AdminPropertySettingsPage.tsx");
 const { AdminAmenitiesPage } = await vite.ssrLoadModule("/src/components/AdminAmenitiesPage.tsx");
 const { AdminUsersPage } = await vite.ssrLoadModule("/src/components/AdminUsersPage.tsx");
+const { ConfirmPromptHost } = await vite.ssrLoadModule("/src/components/ConfirmDialog.tsx");
 
 const originalFetch = globalThis.fetch;
-const originalConfirm = window.confirm;
-test.beforeEach(() => { window.confirm = () => true; api.setCsrfToken("token"); });
-test.afterEach(() => { cleanup(); globalThis.fetch = originalFetch; window.confirm = originalConfirm; api.clearCsrfToken(); document.body.style.overflow = ""; });
+test.beforeEach(() => { api.setCsrfToken("token"); });
+test.afterEach(() => { cleanup(); globalThis.fetch = originalFetch; api.clearCsrfToken(); document.body.style.overflow = ""; });
 test.after(async () => { await vite.close(); });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const person = (role_name: string) => ({ user_id: "u1", role_id: 1, first_name: "Ana", last_name: "Reyes", email: "ana@example.test", phone: "", role: { role_name } });
 const session = (user: unknown) => ({ user, loading: false, error: "", sessionWarning: false, login: async () => {}, register: async () => {}, logout: async () => {}, updateProfile: async () => {} });
-const withSession = (roleName: string, element: unknown) => createElement(MemoryRouter, null, createElement(auth.AuthContext.Provider, { value: session(person(roleName)) }, element));
+const withSession = (roleName: string, element: unknown) => createElement(MemoryRouter, null, createElement(auth.AuthContext.Provider, { value: session(person(roleName)) }, createElement(ConfirmPromptHost), element));
 
 const expectConfirmation = async (title: string, body: string) => {
     const dialog = await screen.findByRole("dialog", { name: title }, { timeout: 3000 });
@@ -128,6 +128,7 @@ test("H105 customer: cancelling a reservation shows the Reservation cancelled di
     reservationsApi();
     render(withSession("Customer", createElement(CustomerReservations)));
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog", { name: "Cancel this reservation?" })).getByRole("button", { name: "Cancel reservation" }));
     const dialog = await expectConfirmation("Reservation cancelled", "Reservation cancelled.");
     await closeWithDone(dialog);
 });
@@ -169,7 +170,7 @@ test("H105 staff: changing a reservation status shows a dialog instead of a bann
         return json([]);
     }) as typeof fetch;
     render(withSession("Staff", createElement(Reservations)));
-    fireEvent.change(await screen.findByLabelText("Status for reservation 101"), { target: { value: "Confirmed" } });
+    fireEvent.change(await screen.findByLabelText("Change status for reservation 101"), { target: { value: "Confirmed" } });
     const dialog = await expectConfirmation("Reservation updated", "Status updated");
     await closeWithDone(dialog);
 });
@@ -201,6 +202,7 @@ test("H105 admin: deleting an amenity shows the Amenity deleted dialog", async (
     }) as typeof fetch;
     render(withSession("Admin", createElement(AdminAmenitiesPage)));
     fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog", { name: "Delete this amenity?" })).getByRole("button", { name: "Delete" }));
     const dialog = await expectConfirmation("Amenity deleted", "Amenity deleted.");
     await closeWithDone(dialog);
 });

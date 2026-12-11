@@ -138,18 +138,22 @@ test("H87: Property dropdown opens with the keyboard, moves with arrows, closes 
     assert.equal(screen.queryByRole("menu"), null, "menu closes after navigating");
 });
 
-test("H87: dropdown links still trigger the unsaved-changes prompt", () => {
+test("H87/H109: dropdown links still trigger the unsaved-changes prompt, now an in-app dialog", async () => {
     function DirtyPage() { dirtyForm.useDirtyForm(true); return createElement(LocationProbe); }
-    const prompts: string[] = [];
-    const originalConfirm = window.confirm;
-    window.confirm = (message?: string) => { prompts.push(String(message)); return false; };
-    try {
-        renderAdmin("/hotels", createElement(DirtyPage));
+    const { ConfirmPromptHost } = await vite.ssrLoadModule("/src/components/ConfirmDialog.tsx");
+    renderAdmin("/hotels", createElement("div", null, createElement(ConfirmPromptHost), createElement(DirtyPage)));
+    const openRooms = () => {
         fireEvent.click(screen.getByRole("button", { name: "Property" }));
         fireEvent.click(screen.getByRole("menuitem", { name: "Rooms" }));
-        assert.deepEqual(prompts, [dirtyForm.UNSAVED_CHANGES_MESSAGE]);
-        assert.equal(screen.getByTestId("location").textContent, "/hotels", "cancelling keeps the user on the page");
-    } finally { window.confirm = originalConfirm; }
+    };
+    openRooms();
+    const prompt = await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+    fireEvent.click(within(prompt).getByRole("button", { name: "Stay" }));
+    await waitFor(() => assert.ok(!screen.queryByRole("alertdialog"), "the prompt closed"));
+    assert.equal(screen.getByTestId("location").textContent, "/hotels", "Stay keeps the user on the page");
+    if (!screen.queryByRole("menuitem", { name: "Rooms" })) openRooms(); else fireEvent.click(screen.getByRole("menuitem", { name: "Rooms" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog", { name: "Leave without saving?" })).getByRole("button", { name: "Leave" }));
+    await waitFor(() => assert.equal(screen.getByTestId("location").textContent, "/rooms"));
 });
 
 test("H90/H105: success messages open a confirmation dialog with a decorative icon and the message, distinct from inline error alerts", () => {

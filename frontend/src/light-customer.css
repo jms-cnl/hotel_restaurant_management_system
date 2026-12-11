@@ -462,11 +462,28 @@ html[data-theme="light"] .mock-payment-amount strong { color: var(--light-accent
 html[data-theme="light"] .confirmation-overlay { background-color: var(--light-overlay); }
 html[data-theme="light"] .confirmation-dialog { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); box-shadow: 0 24px 80px var(--light-overlay); }
 html[data-theme="light"] .confirmation-dialog .confirmation-icon { color: var(--light-accent); }
+html[data-theme="light"] .confirmation-dialog .confirmation-icon > circle:first-child { fill: var(--light-accent-bg); }
 html[data-theme="light"] .confirmation-dialog .confirmation-title { color: var(--light-text); }
 html[data-theme="light"] .confirmation-dialog .confirmation-body { color: var(--light-text-muted); }
-html[data-theme="light"] .confirmation-dialog .confirmation-done { color: var(--light-surface); background-color: var(--light-accent); border-color: var(--light-accent); }
-html[data-theme="light"] .confirmation-dialog .confirmation-done:hover { color: var(--light-surface); background-color: var(--light-text); border-color: var(--light-text); }
+/* H107: Done matches the other light primary buttons (profile save, support submit). */
+html[data-theme="light"] .confirmation-dialog .confirmation-done { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-accent); }
+html[data-theme="light"] .confirmation-dialog .confirmation-done:hover { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-text); }
 html[data-theme="light"] .confirmation-dialog .confirmation-link { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
 html[data-theme="light"] .confirmation-dialog .confirmation-link:hover { color: var(--light-accent); border-color: var(--light-accent); }
 html[data-theme="light"] .confirmation-dialog .confirmation-done:focus-visible,
 html[data-theme="light"] .confirmation-dialog .confirmation-link:focus-visible { outline-color: var(--light-accent); }
+
+/* H107: the booking modal close button keeps a visible outline at rest, as in dark mode. */
+html[data-theme="light"] .booking-modal-close { border-color: var(--light-border); }
+
+/* H109: in-app confirm prompts in light mode; destructive confirms use the danger tokens. */
+html[data-theme="light"] .confirm-prompt .confirm-prompt-cancel { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .confirm-prompt .confirm-prompt-cancel:hover { color: var(--light-accent); border-color: var(--light-accent); }
+html[data-theme="light"] .confirm-prompt .confirm-prompt-confirm { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-accent); }
+html[data-theme="light"] .confirm-prompt .confirm-prompt-confirm:hover { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-text); }
+html[data-theme="light"] .confirm-prompt.is-danger .confirmation-icon { color: var(--light-danger-text); }
+html[data-theme="light"] .confirm-prompt.is-danger .confirmation-icon > circle:first-child { fill: var(--light-danger-bg); }
+html[data-theme="light"] .confirm-prompt .confirm-prompt-confirm.is-danger { color: var(--light-danger-text); background-color: var(--light-danger-bg); border-color: var(--light-danger-text); }
+html[data-theme="light"] .confirm-prompt .confirm-prompt-confirm.is-danger:hover { color: var(--light-surface); background-color: var(--light-danger-text); border-color: var(--light-danger-text); }
+html[data-theme="light"] .confirm-prompt .confirm-prompt-cancel:focus-visible,
+html[data-theme="light"] .confirm-prompt .confirm-prompt-confirm:focus-visible { outline-color: var(--light-accent); }

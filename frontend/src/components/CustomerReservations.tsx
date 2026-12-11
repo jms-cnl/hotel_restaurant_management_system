@@ -10,6 +10,10 @@ import type { CombinedBooking, Reservation, RestaurantTable, Room } from "../typ
 import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
 import { BookingDateBlock, BookingDetails, formatBookingDate } from "./BookingDateBlock";
+import { requestConfirm } from "./ConfirmDialog";
+import { bookingsForPeriod, isActiveStatus, pageOf, type BookingPeriod } from "../reservationLists";
+import { PeriodSwitch, periodForStatus } from "./PeriodSwitch";
+import { Pager } from "./Pager";
 
 const statusClass = (status: string) => status.toLowerCase().replaceAll(" ", "-");
 export function CombinedDiningTime({ startTime, endTime }: { startTime?: string | null; endTime?: string | null }) {
@@ -42,6 +46,8 @@ export function CustomerReservations() {
     const confirmation = useConfirmation();
     const [cancelling, setCancelling] = useState("");
     const [highlightedCombinedId, setHighlightedCombinedId] = useState<number | null>(requestedCombinedId);
+    const [period, setPeriod] = useState<BookingPeriod>("active");
+    const [page, setPage] = useState(1);
 
     const load = async () => {
         setLoading(true);
@@ -82,8 +88,26 @@ export function CustomerReservations() {
     };
     useEffect(() => { void load(); }, []);
 
-    const visibleReservations = useMemo(() => customerReservationsForCategory(items, category, status), [items, category, status]);
-    const visibleCombined = useMemo(() => combinedItems.filter((item) => status === "all" || item.status === status), [combinedItems, status]);
+    const categoryReservations = useMemo(() => customerReservationsForCategory(items, category, status), [items, category, status]);
+    const statusCombined = useMemo(() => combinedItems.filter((item) => status === "all" || item.status === status), [combinedItems, status]);
+    // Active = Pending and Confirmed (soonest first); History = Cancelled, Rejected and Completed (latest first); 10 a page.
+    const periodReservations = useMemo(() => bookingsForPeriod(categoryReservations, period), [categoryReservations, period]);
+    const periodCombined = useMemo(() => bookingsForPeriod(statusCombined, period), [statusCombined, period]);
+    const paged = pageOf<Reservation | CombinedBooking>(category === "COMBINED" ? periodCombined : periodReservations, page);
+    const visibleReservations = category === "COMBINED" ? [] : paged.rows as Reservation[];
+    const visibleCombined = category === "COMBINED" ? paged.rows as CombinedBooking[] : [];
+    const otherPeriodHasItems = (category === "COMBINED" ? statusCombined : categoryReservations).some((item) => isActiveStatus(item.status) !== (period === "active"));
+    useEffect(() => { setPage(1); }, [category, status, period]);
+    useEffect(() => {
+        // A combined booking opened from a link or a "Part of combined" tag: show its list and page.
+        if (category !== "COMBINED" || highlightedCombinedId === null) return;
+        const booking = combinedItems.find((item) => item.combined_booking_id === highlightedCombinedId);
+        if (!booking) return;
+        const bookingPeriod: BookingPeriod = isActiveStatus(booking.status) ? "active" : "history";
+        if (bookingPeriod !== period) { setPeriod(bookingPeriod); return; }
+        const index = periodCombined.findIndex((item) => item.combined_booking_id === highlightedCombinedId);
+        if (index >= 0) setPage(Math.floor(index / 10) + 1);
+    }, [category, highlightedCombinedId, combinedItems, period, periodCombined]);
     useEffect(() => {
         if (category !== "COMBINED" || highlightedCombinedId === null) return;
         const target = document.getElementById(getCombinedBookingTargetId(highlightedCombinedId));
@@ -97,7 +121,8 @@ export function CustomerReservations() {
     const upcomingCount = countUpcomingBookings(items, combinedItems, getTodayInManila());
 
     const cancelReservation = async (reservation: Reservation) => {
-        if (!canCancelReservation(reservation) || !window.confirm("Cancel this reservation?")) return;
+        if (!canCancelReservation(reservation)) return;
+        if (!(await requestConfirm({ title: "Cancel this reservation?", body: "This can't be undone.", confirmLabel: "Cancel reservation", cancelLabel: "Keep it", tone: "danger" }))) return;
         setCancelling(`reservation:${reservation.reservation_id}`);
         setError("");
         try {
@@ -112,7 +137,8 @@ export function CustomerReservations() {
     };
 
     const cancelCombinedBooking = async (booking: CombinedBooking) => {
-        if (!canCancelCombinedBooking(booking.status) || !window.confirm("Cancel this combined booking?")) return;
+        if (!canCancelCombinedBooking(booking.status)) return;
+        if (!(await requestConfirm({ title: "Cancel this combined booking?", body: "Both the room and the table will be cancelled. This can't be undone.", confirmLabel: "Cancel booking", cancelLabel: "Keep it", tone: "danger" }))) return;
         setCancelling(`combined:${booking.combined_booking_id}`);
         setError("");
         try {
@@ -143,7 +169,7 @@ export function CustomerReservations() {
             <div className="reservation-tabs" role="group" aria-label="Filter reservation type">
                 {[ ["HOTEL", "Hotel"], ["RESTAURANT", "Dining"], ["COMBINED", "Combined"] ].map(([value, label]) => <button key={value} type="button" className={category === value ? "active" : ""} aria-pressed={category === value} onClick={() => setCategory(value)}>{label}</button>)}
             </div>
-            <select aria-label="Filter by reservation status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option>{["Pending", "Confirmed", "Cancelled", "Rejected", "Completed"].map((value) => <option key={value} value={value}>{value}</option>)}</select>
+            <div className="reservation-toolbar-filters"><PeriodSwitch value={period} onChange={setPeriod} /><select aria-label="Filter by reservation status" value={status} onChange={(event) => { setStatus(event.target.value); setPeriod((current) => periodForStatus(event.target.value === "all" ? "" : event.target.value) ?? current); }}><option value="all">All statuses</option>{["Pending", "Confirmed", "Cancelled", "Rejected", "Completed"].map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
         </div>
         {loading ? <div className="reservations-empty-state"><LoadingIndicator label="Loading your reservations…" /></div> : category === "COMBINED" ? visibleCombined.length ? <div className="reservation-list">
             {visibleCombined.map((booking) => {
@@ -170,6 +196,7 @@ export function CustomerReservations() {
             })}
         </div> : collectionState(combinedError, visibleCombined.length) === "unavailable"
             ? <div className="reservations-empty-state"><h2>Combined bookings are unavailable</h2><p>Check your connection and reload the page.</p></div>
+            : otherPeriodHasItems ? <div className="reservations-empty-state"><h2>{period === "active" ? "No active combined stays" : "No past combined stays"}</h2><p>Switch to {period === "active" ? "History" : "Active"} to see your other combined stays.</p></div>
             : <div className="reservations-empty-state"><h2>No combined stays yet</h2><p>Book a room and a table together and it will show up here.</p><div><Link to="/combined-bookings" className="combined-stay-button">Plan a combined stay</Link></div></div> : visibleReservations.length ? <div className="reservation-list">
             {visibleReservations.map((item) => {
                 const hotel = item.room?.hotel;
@@ -196,6 +223,7 @@ export function CustomerReservations() {
                     </div>
                 </article>;
             })}
-        </div> : <div className="reservations-empty-state"><h2>{error ? "Reservations are unavailable" : "No reservations yet"}</h2><p>{error ? "Check your connection and reload the page." : "Book a room or a table and it will show up here."}</p><div><Link to="/hotels" className="combined-stay-button">Explore hotels</Link> <Link to="/restaurants" className="combined-stay-button">Explore restaurants</Link></div></div>}
+        </div> : !error && otherPeriodHasItems ? <div className="reservations-empty-state"><h2>{period === "active" ? "No active reservations" : "No past reservations"}</h2><p>Switch to {period === "active" ? "History" : "Active"} to see your other reservations.</p></div> : <div className="reservations-empty-state"><h2>{error ? "Reservations are unavailable" : "No reservations yet"}</h2><p>{error ? "Check your connection and reload the page." : "Book a room or a table and it will show up here."}</p><div><Link to="/hotels" className="combined-stay-button">Explore hotels</Link> <Link to="/restaurants" className="combined-stay-button">Explore restaurants</Link></div></div>}
+        {!loading && <Pager page={paged.page} pageCount={paged.pageCount} onChange={setPage} label="Reservation pages" />}
     </div>;
 }

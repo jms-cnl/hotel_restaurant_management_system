@@ -21,17 +21,16 @@ export function Profile() {
     const [error, setError] = useState(""); const confirmation = useConfirmation();
     const [activeTab, setActiveTab] = useState<"info" | "password">("info"); const [editingProfile, setEditingProfile] = useState(false);
     const profileInitial = { first_name: user?.first_name ?? "", last_name: user?.last_name ?? "", phone: user?.phone ?? "" };
-    const profileDirty = useDirtyForm(editingProfile ? form : false);
+    // Dirty only when a field really differs from the saved profile: a missing phone and "" are the same, and edges are trimmed.
+    const profileDirty = useDirtyForm(editingProfile && !sameProfileValues(form, profileInitial));
     const passwordDirty = useDirtyForm(Boolean(passwordForm.current || passwordForm.next || passwordForm.confirm));
-    const toggleProfileEditing = () => {
+    const toggleProfileEditing = async () => {
         if (editingProfile) {
-            if (!profileDirty.confirmDiscard()) return;
+            if (!(await profileDirty.confirmDiscard())) return;
             setForm(profileInitial);
-            profileDirty.reset(false);
             setEditingProfile(false);
         } else {
             setForm(profileInitial);
-            profileDirty.reset(profileInitial);
             setEditingProfile(true);
         }
     };
@@ -39,16 +38,15 @@ export function Profile() {
         setPasswordForm({ current: "", next: "", confirm: "" });
         passwordDirty.reset(false);
     };
-    const changeProfileTab = (tab: "info" | "password") => {
+    const changeProfileTab = async (tab: "info" | "password") => {
         if (tab === activeTab) return;
         if (activeTab === "info" && editingProfile) {
-            if (!profileDirty.confirmDiscard()) return;
+            if (!(await profileDirty.confirmDiscard())) return;
             setForm(profileInitial);
-            profileDirty.reset(false);
             setEditingProfile(false);
         }
         if (activeTab === "password" && passwordDirty.dirty) {
-            if (!passwordDirty.confirmDiscard()) return;
+            if (!(await passwordDirty.confirmDiscard())) return;
             clearPasswordForm();
         }
         setActiveTab(tab);
@@ -97,7 +95,7 @@ export function Profile() {
         ? countCustomerBookingStats(customerReservations, customerCombinedBookings)
         : null;
     const profileStats = deriveCustomerProfileStats(customerReservations, profileBookingCounts, profileUpcomingCount);
-    const submit = async (event: FormEvent) => { event.preventDefault(); setError(""); if (!isValidPhone(form.phone)) { setError(PHONE_ERROR_MESSAGE); return; } try { await updateProfile(form); confirmation.show({ title: "Profile saved", body: "Profile updated" }); setEditingProfile(false); profileDirty.reset(false); } catch (e) { setError(e instanceof Error ? e.message : "Update failed"); } };
+    const submit = async (event: FormEvent) => { event.preventDefault(); setError(""); if (!isValidPhone(form.phone)) { setError(PHONE_ERROR_MESSAGE); return; } try { await updateProfile(form); confirmation.show({ title: "Profile saved", body: "Profile updated" }); setEditingProfile(false); } catch (e) { setError(e instanceof Error ? e.message : "Update failed"); } };
     const changePassword = async (event: FormEvent) => { event.preventDefault(); setError(""); if (passwordErrors(passwordForm.next).length) { setError(`Password does not meet the requirements: ${passwordErrors(passwordForm.next).join(", ")}`); return; } if (passwordForm.next !== passwordForm.confirm) { setError("Password confirmation does not match"); return; } try { const result = await apiPost<{ message: string }>("/auth/change-password", { current_password: passwordForm.current, new_password: passwordForm.next }); confirmation.show({ title: "Password updated", body: result.message }); clearPasswordForm(); } catch (e) { setError(e instanceof Error ? e.message : "Password change failed"); } };
     const changeCustomerPassword = async (event: FormEvent) => { event.preventDefault(); setError(""); if (passwordErrors(passwordForm.next).length) { setError(`Password does not meet the requirements: ${passwordErrors(passwordForm.next).join(", ")}`); return; } if (passwordForm.next !== passwordForm.confirm) { setError("Password confirmation does not match"); return; } try { const result = await customerPasswordRequest(); confirmation.show({ title: "Password updated", body: result.message }); clearPasswordForm(); } catch (e) { setError(e instanceof Error ? e.message : "Password change failed"); } };
     const fullName = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
@@ -119,12 +117,12 @@ export function Profile() {
             </section>
             {manager && notices}
             <nav className="profile-tabs" aria-label="Profile sections">
-                <button type="button" className={activeTab === "info" ? "active" : ""} aria-pressed={activeTab === "info"} onClick={() => changeProfileTab("info")}>Profile info</button>
-                <button type="button" className={activeTab === "password" ? "active" : ""} aria-pressed={activeTab === "password"} onClick={() => changeProfileTab("password")}>Change password</button>
+                <button type="button" className={activeTab === "info" ? "active" : ""} aria-pressed={activeTab === "info"} onClick={() => void changeProfileTab("info")}>Profile info</button>
+                <button type="button" className={activeTab === "password" ? "active" : ""} aria-pressed={activeTab === "password"} onClick={() => void changeProfileTab("password")}>Change password</button>
             </nav>
             {activeTab === "info" && <section className="profile-content-card">
                 {!manager && notices}
-                <div className="profile-section-heading"><h2>Profile information</h2><button type="button" className="profile-outline-button" onClick={toggleProfileEditing}>{editingProfile ? "Cancel" : "Edit profile"}</button></div>
+                <div className="profile-section-heading"><h2>Profile information</h2><button type="button" className="profile-outline-button" onClick={() => void toggleProfileEditing()}>{editingProfile ? "Cancel" : "Edit profile"}</button></div>
                 {editingProfile ? <form className="profile-edit-form" onSubmit={submit}>
                     <label>First name<input value={form.first_name} onChange={event => setForm({ ...form, first_name: event.target.value })} required /></label>
                     <label>Last name<input value={form.last_name} onChange={event => setForm({ ...form, last_name: event.target.value })} required /></label>
@@ -153,3 +151,8 @@ export function Profile() {
         </div>
     </main>;
 }
+
+type ProfileValues = { first_name?: string | null; last_name?: string | null; phone?: string | null };
+const cleanProfileValues = (values: ProfileValues) => [values.first_name, values.last_name, values.phone].map((value) => (value ?? "").trim());
+/** True when the edit form holds the same profile as the saved one, ignoring outer spaces and null vs "". */
+export const sameProfileValues = (a: ProfileValues, b: ProfileValues) => cleanProfileValues(a).join("\u0000") === cleanProfileValues(b).join("\u0000");

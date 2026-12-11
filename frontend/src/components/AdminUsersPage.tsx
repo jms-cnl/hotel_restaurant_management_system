@@ -4,6 +4,10 @@ import { canChangeUserRole, confirmRoleChange, staffUsers, type AdminManagementU
 import { useAuth } from "../auth";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
+import { requestConfirm } from "./ConfirmDialog";
+import { PageHeading } from "./PageHeading";
+import { StatTile, StatTiles } from "./StatTile";
+import { DiningIcon, GuestsIcon, ProfileIcon } from "./NavIcons";
 
 type RestaurantRecord = { restaurant_id: number; name: string };
 type StaffAssignment = {
@@ -64,7 +68,7 @@ export function AdminUsersPage() {
 
     const changeRole = async (target: AdminManagementUser, role: string) => {
         if (!canChangeUserRole(target.user_id, currentUser?.user_id, target.role) || role === target.role) return;
-        if (!confirmRoleChange(target.role, role, (message) => window.confirm(message))) return;
+        if (!(await confirmRoleChange(target.role, role, requestConfirm))) return;
         setRoleSavingId(target.user_id);
         setError("");
         try {
@@ -110,12 +114,12 @@ export function AdminUsersPage() {
 
     return <div className="admin-crud-page">
         {confirmation.dialog}
-        <div className="admin-page-heading"><div><p className="eyebrow">ADMIN MANAGEMENT</p><h1>Role Assignments</h1><p className="staff-manage-description">Review accounts, update Staff or Customer roles and assign Staff to restaurants.</p></div></div>
-        <div className="admin-crud-summary">
-            <div className="admin-crud-summary-card"><span>Total Users</span><strong>{users.length}</strong></div>
-            <div className="admin-crud-summary-card"><span>Staff</span><strong>{staff.length}</strong></div>
-            <div className="admin-crud-summary-card"><span>Assignments</span><strong>{assignments.length}</strong></div>
-        </div>
+        <PageHeading title="Role assignments" description="Review accounts, update Staff or Customer roles and assign Staff to restaurants." />
+        <StatTiles label="Role summary">
+            <StatTile icon={<GuestsIcon />} label="Users" value={users.length} />
+            <StatTile icon={<ProfileIcon />} label="Staff" value={staff.length} />
+            <StatTile icon={<DiningIcon />} label="Restaurant assignments" value={assignments.length} />
+        </StatTiles>
         <div className="admin-crud-panel">
             <div className="admin-crud-section-heading"><div><h2>Users</h2><p>Review accounts and update Staff or Customer roles.</p></div></div>
             <AdminPanelFeedback label="Users messages" error={error} />

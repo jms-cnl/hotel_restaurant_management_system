@@ -18,19 +18,19 @@ test("staff assignment picker includes Staff users only", () => {
     assert.deepEqual(staffUsers(users).map((user) => user.user_id), ["staff-id"]);
 });
 
-test("demotion confirmation can cancel Staff-to-Customer changes", () => {
-    let prompt = "";
-    const approved = confirmRoleChange("Staff", "Customer", (message) => {
-        prompt = message;
+test("demotion confirmation can cancel Staff-to-Customer changes", async () => {
+    let asked = "";
+    const approved = await confirmRoleChange("Staff", "Customer", async (options) => {
+        asked = `${options.title} ${options.body}`;
         return false;
     });
-    assert.equal(prompt, "Demote to Customer? Their restaurant assignments will be removed.");
+    assert.equal(asked, "Demote to Customer? Their restaurant assignments will be removed.");
     assert.equal(approved, false);
 });
 
-test("other role changes do not require demotion confirmation", () => {
+test("other role changes do not require demotion confirmation", async () => {
     let prompted = false;
-    const approved = confirmRoleChange("Customer", "Staff", () => {
+    const approved = await confirmRoleChange("Customer", "Staff", async () => {
         prompted = true;
         return false;
     });
