@@ -352,7 +352,8 @@ button:hover { background: #e5e7eb; }
 .manager-app .staff-status-select.pending { border-color: #98613b; }
 .manager-app .staff-status-select.cancelled { border-color: #9b4d50; }
 .manager-app .staff-status-select.completed { border-color: #657d99; }
-.manager-app .reservations-heading > div:last-child { display: flex; align-items: center; gap: 10px; }
+/* Only the actions container lines up in a row; the title block (h1 + description) always stacks (H116). */
+.manager-app .reservations-heading > .reservations-heading-actions { display: flex; align-items: center; gap: 10px; }
 .manager-app .staff-view-toggle {
   display: inline-flex; align-items: center; gap: 2px; padding: 3px;
   border: 1px solid #48546a; border-radius: 9px; background: #111c2e;

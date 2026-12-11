@@ -42,7 +42,8 @@ export const updateCurrentUserProfile = async (
         .from("user")
         .update(profile)
         .eq("user_id", authData.user.id)
-        .select()
+        // Same shape as GET /users/me, so the client keeps the user's role after a save (H116).
+        .select("*, role(*)")
         .single();
 
     if (error) {

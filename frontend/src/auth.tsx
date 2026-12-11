@@ -16,6 +16,10 @@ type AuthContextValue = {
 };
 type SessionStatus = { user: { id: string }; profile: { role_name: string }; session: { last_activity_at: string } | null };
 
+/** A profile save never changes the role: if the response has none, keep the current user's role so the interface cannot drop to Customer (H116). */
+export const mergeUpdatedProfile = (current: User | null, updated: User): User =>
+    updated.role?.role_name || !current?.role ? updated : { ...updated, role: current.role };
+
 export const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: PropsWithChildren) {
     const navigate = useNavigate();
@@ -198,7 +202,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     };
 
     const updateProfile = async (payload: Record<string, unknown>) => {
-        const updated = await authSession.updateProfile(payload);
+        const updated = mergeUpdatedProfile(userRef.current, await authSession.updateProfile(payload));
         userRef.current = updated;
         setUser(updated);
     };

@@ -3351,15 +3351,20 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
   margin: 32px 0 28px;
 }
 
+/* A <label>: undo the global label column, gap and semibold weight (H116) so the icon sits inside the field. */
 .dine-search {
   position: relative;
   display: flex;
   flex: 1 1 280px;
+  flex-direction: row;
+  gap: 0;
   max-width: 420px;
   align-items: center;
+  font-weight: var(--font-weight-regular, 400);
 }
 
-.dine-search-icon { position: absolute; left: 14px; color: #9aafc4; pointer-events: none; }
+/* Vertically centred inside the input's 42px left padding, at any text size. */
+.dine-search-icon { position: absolute; top: 50%; left: 14px; color: #9aafc4; pointer-events: none; transform: translateY(-50%); }
 
 .dine-search input {
   width: 100%;
@@ -3370,6 +3375,7 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
   color: #f7f5ef;
   background: rgb(16 24 39 / 70%);
   font: inherit;
+  font-weight: var(--font-weight-regular, 400);
 }
 
 .dine-search input::placeholder { color: #8b9bb0; }
