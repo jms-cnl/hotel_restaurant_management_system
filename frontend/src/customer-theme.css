@@ -3445,6 +3445,9 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
 .booking-details dt { color: #94a3b8; font-size: 0.78rem; }
 .booking-details dd { margin: 4px 0 0; overflow-wrap: anywhere; color: #e2e8f0; font-size: 0.9rem; }
 .booking-details dd strong { font-weight: inherit; }
+/* H120: values wrap, never clip; the stay time sits on its own line under the date. */
+.booking-details dd { min-width: 0; white-space: normal; }
+.booking-details dd .booking-detail-time { display: block; margin-top: 2px; font-size: 0.85em; }
 .reservation-tabs button:focus-visible,
 .cancel-reservation-button:focus-visible,
 .combined-booking-tag:focus-visible { outline: 2px solid #e4bd70; outline-offset: 2px; }

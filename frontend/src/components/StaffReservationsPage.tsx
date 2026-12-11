@@ -14,7 +14,7 @@ import { PaymentPill } from "./PaymentPill";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
 import { ReservationsHeader, ReservationsTabs, type ReservationCategory } from "./ReservationsChrome";
-import { BookingDateBlock, BookingDetails, formatBookingDate } from "./BookingDateBlock";
+import { BookingDateBlock, BookingDetails, formatBookingDate, StayDateTime } from "./BookingDateBlock";
 import { STANDARD_CHECK_IN_TIME, STANDARD_CHECK_OUT_TIME, withCheckTime } from "../bookingTime";
 import { StatTile, StatTiles } from "./StatTile";
 import { CalendarIcon, CombinedIcon, DiningIcon, HotelIcon } from "./NavIcons";
@@ -40,6 +40,8 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
     const { user } = useAuth();
     const manager = isManager(user);
     const isStaff = role(user) === "Staff";
+    // H123: Admins do not plan combined stays; the button and its wizard are for Staff (and Customers on their own pages).
+    const canPlanCombinedStay = role(user) !== "Admin";
     const [items, setItems] = useState<Reservation[]>([]);
     const [combinedItems, setCombinedItems] = useState<CombinedBooking[]>([]);
     const [itemsLoading, setItemsLoading] = useState(true);
@@ -157,7 +159,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                     <BookingDateBlock date={hotelReservation?.check_in_date ?? diningReservation?.reservation_date} />
                     <div className="reservation-details">
                         <div className="reservation-card-heading"><div><h2>{propertyName}</h2><p>Guest: {guestName(item)}</p><p>{room ? `Room ${room.room_number}` : ""}{table ? `${room ? ", " : ""}Table ${table.table_number}` : ""}</p></div><div className="reservation-card-pills"><PaymentPill status={item.payment_status} /><SeniorPwdBadge rows={item.reservation ?? []} audience="staff" /></div></div>
-                        <BookingDetails items={[["Check-in", withCheckTime(formatBookingDate(hotelReservation?.check_in_date), hotelReservation?.check_in_time)], ["Dining date", formatBookingDate(diningReservation?.reservation_date)], ["Reservations", item.reservation?.length ?? 0], ...bookingAmountItems(item.reservation ?? [])]} />
+                        <BookingDetails items={[["Check-in", <StayDateTime date={hotelReservation?.check_in_date} time={hotelReservation?.check_in_time} />], ["Dining date", formatBookingDate(diningReservation?.reservation_date)], ["Reservations", item.reservation?.length ?? 0], ...bookingAmountItems(item.reservation ?? [])]} />
                         <div className="reservation-card-footer"><small>Combined booking #{item.combined_booking_id}</small>{manager && combinedStatusControl(item)}</div>
                     </div>
                 </article>;
@@ -177,8 +179,8 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                             <div className="reservation-card-pills"><PaymentPill status={item.payment_status} /><SeniorPwdBadge rows={[item]} audience="staff" /></div>
                         </div>
                         <BookingDetails items={[
-                            [isHotel ? "Check-in" : "Date", isHotel ? withCheckTime(formatBookingDate(start), item.check_in_time) : formatBookingDate(start)],
-                            [isHotel ? "Check-out" : "Time", isHotel ? withCheckTime(formatBookingDate(item.check_out_date), item.check_out_time) : timeRange(item)],
+                            [isHotel ? "Check-in" : "Date", isHotel ? <StayDateTime date={start} time={item.check_in_time} /> : formatBookingDate(start)],
+                            [isHotel ? "Check-out" : "Time", isHotel ? <StayDateTime date={item.check_out_date} time={item.check_out_time} /> : timeRange(item)],
                             [isHotel ? "Duration" : "Table", isHotel ? nights === null ? "—" : getNightCountLabel(nights) : table?.table_number ?? "—"],
                             ...bookingAmountItems([item]),
                         ]} />
@@ -193,9 +195,9 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
 
     return <>
         <section className="reservations-page">
-            <ReservationsHeader description="View booking details and manage hotel, dining, and combined reservations." actions={<><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>Plan a combined stay</button>{isStaff && <StaffReservationsViewToggle view={manageView ? "table" : "cards"} onViewChange={view => { setManageView(view === "table"); setSelected(null); setSelectedCombined(null); }} />}</>} />
+            <ReservationsHeader description="View booking details and manage hotel, dining, and combined reservations." actions={<>{canPlanCombinedStay && <button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>Plan a combined stay</button>}{isStaff && <StaffReservationsViewToggle view={manageView ? "table" : "cards"} onViewChange={view => { setManageView(view === "table"); setSelected(null); setSelectedCombined(null); }} />}</>} />
             {confirmation.dialog}{error && <div className="alert error">{error}</div>}
-            {showCombinedWizard && <CombinedStayWizardModal user={user} onClose={() => setShowCombinedWizard(false)} onCreated={() => { setShowCombinedWizard(false); void refreshStaffReservationLists(load, loadCombined); confirmation.show({ title: "Booking created", body: "Combined booking created" }); }} />}
+            {canPlanCombinedStay && showCombinedWizard && <CombinedStayWizardModal user={user} onClose={() => setShowCombinedWizard(false)} onCreated={() => { setShowCombinedWizard(false); void refreshStaffReservationLists(load, loadCombined); confirmation.show({ title: "Booking created", body: "Combined booking created" }); }} />}
             <StatTiles label="Reservation summary">
                 <StatTile icon={<HotelIcon />} label="Hotel bookings" value={hotelCount} />
                 <StatTile icon={<DiningIcon />} label="Dining reservations" value={diningCount} />

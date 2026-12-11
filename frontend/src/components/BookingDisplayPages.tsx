@@ -8,7 +8,7 @@ import { PaymentPill } from "./PaymentPill";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
 import { ReservationsHeader } from "./ReservationsChrome";
-import { BookingDateBlock, BookingDetails, formatBookingDate } from "./BookingDateBlock";
+import { BookingDateBlock, BookingDetails, formatBookingDate, StayDateTime } from "./BookingDateBlock";
 import { CombinedStaffReservationActions } from "./StaffReservationActions";
 import { StatusPill } from "./StatusPill";
 import { PageHeading } from "./PageHeading";
@@ -50,7 +50,7 @@ export function CombinedBookings() {
                     <BookingDateBlock date={hotelReservation?.check_in_date ?? diningReservation?.reservation_date} />
                     <div className="reservation-details">
                         <div className="reservation-card-heading"><div><h2>{guest}</h2><p>{parts || "Room and table"}</p></div><div className="reservation-card-pills"><PaymentPill status={item.payment_status} /><SeniorPwdBadge rows={item.reservation ?? []} audience="staff" /></div></div>
-                        <BookingDetails items={[["Check-in", withCheckTime(formatBookingDate(hotelReservation?.check_in_date), hotelReservation?.check_in_time)], ["Check-out", withCheckTime(formatBookingDate(hotelReservation?.check_out_date), hotelReservation?.check_out_time)], ["Dining", dining || "—"], ...bookingAmountItems(item.reservation ?? [])]} />
+                        <BookingDetails items={[["Check-in", <StayDateTime date={hotelReservation?.check_in_date} time={hotelReservation?.check_in_time} />], ["Check-out", <StayDateTime date={hotelReservation?.check_out_date} time={hotelReservation?.check_out_time} />], ["Dining", dining || "—"], ...bookingAmountItems(item.reservation ?? [])]} />
                         <div className="reservation-card-footer"><small>Combined booking #{item.combined_booking_id}</small>{manager ? <CombinedStaffReservationActions item={item} canManage={!staff || Boolean(item.can_manage)} onStatusChange={next => void status(item, next)} /> : <StatusPill status={item.status} />}</div>
                     </div>
                 </article>;

@@ -1,3 +1,4 @@
+import { formatClockTime } from "../bookingTime";
 import type { ReactNode } from "react";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -30,6 +31,12 @@ export function BookingDateBlock({ date }: { date?: string | null }) {
 }
 
 /** Sentence-case label/value pairs for a booking row. */
+/** H120: a stay date with its H119 time on its own small line, so a card never clips "2:00 PM"; the date alone on legacy rows. */
+export function StayDateTime({ date, time }: { date?: string | null; time?: string | null }) {
+    const clock = formatClockTime(time);
+    return <>{formatBookingDate(date)}{clock && <small className="booking-detail-time">{clock}</small>}</>;
+}
+
 export function BookingDetails({ items }: { items: Array<[label: string, value: ReactNode]> }) {
     return <dl className="booking-details">{items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }

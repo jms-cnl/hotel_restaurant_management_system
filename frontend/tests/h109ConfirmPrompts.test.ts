@@ -186,9 +186,17 @@ test("H109 admin: deleting an image asks first", async () => {
 
 test("H109 admin: demoting Staff to Customer asks first; other role changes do not", async () => {
     const people = [{ user_id: "s1", first_name: "Sam", last_name: "Staff", email: "sam@valment.test", role: "Staff" }, { user_id: "c1", first_name: "Ana", last_name: "Reyes", email: "ana@example.test", role: "Customer" }];
-    const calls = mockFetch((url, method) => method === "PATCH" ? { message: "ok" } : url.includes("/admin/users") ? people : []);
+    // H120: users are found one at a time by email.
+    const calls = mockFetch((url, method) => method === "PATCH" ? { message: "ok" }
+        : url.includes("/admin/users/lookup") ? people.find((person) => url.includes(encodeURIComponent(person.email)))
+        : url.includes("/admin/users/summary") ? { users: 2, staff: 1 } : []);
     const patches = () => calls.filter((call) => call.method === "PATCH").map((call) => call.url.replace(/^.*\/api/, ""));
     renderWithHost(createElement(AdminUsersPage));
+    const find = async (email: string) => {
+        fireEvent.change(await screen.findByLabelText("User email"), { target: { value: email } });
+        fireEvent.click(screen.getByRole("button", { name: "Find user" }));
+    };
+    await find("sam@valment.test");
     const samRole = await screen.findByRole("combobox", { name: "Role for sam@valment.test" });
     fireEvent.change(samRole, { target: { value: "Customer" } });
     const prompt = await findPrompt("Demote to Customer?");
@@ -199,6 +207,7 @@ test("H109 admin: demoting Staff to Customer asks first; other role changes do n
     fireEvent.change(samRole, { target: { value: "Customer" } });
     fireEvent.click(within(await findPrompt("Demote to Customer?")).getByRole("button", { name: "Demote" }));
     await waitFor(() => assert.deepEqual(patches(), ["/admin/users/s1/role"]));
+    await find("ana@example.test");
     fireEvent.change(await screen.findByRole("combobox", { name: "Role for ana@example.test" }), { target: { value: "Staff" } });
     await waitFor(() => assert.equal(patches().length, 2));
     assert.ok(!screen.queryByRole("alertdialog"), "promotion does not ask");
