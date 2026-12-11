@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { apiGet, apiPatch, apiPost } from "../api";
 import { useAuth } from "../auth";
 import { isManager, role } from "../appAccess";
-import { countUpcomingBookings, getBookingDateTimeBounds, getNightCountLabel, getTodayInManila, validateDiningBooking, validateHotelBookingDates } from "../reservationStats";
+import { countUpcomingBookings, getBookingDateTimeBounds, getNightCountLabel, getTodayInManila, validateDiningBooking, validateHotelBookingDates, validateHotelCheckTimes } from "../reservationStats";
 import { combinedBookingCountDisplay, loadCombinedBookingCountWithState } from "../adminBookings";
 import { bookingsForPeriod, pageOf, type BookingPeriod } from "../reservationLists";
 import { type CombinedBooking, type Reservation, type ReservationHistory, type RestaurantTable, type Room } from "../types";
@@ -15,6 +15,7 @@ import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
 import { ReservationsHeader, ReservationsTabs, type ReservationCategory } from "./ReservationsChrome";
 import { BookingDateBlock, BookingDetails, formatBookingDate } from "./BookingDateBlock";
+import { STANDARD_CHECK_IN_TIME, STANDARD_CHECK_OUT_TIME, withCheckTime } from "../bookingTime";
 import { StatTile, StatTiles } from "./StatTile";
 import { CalendarIcon, CombinedIcon, DiningIcon, HotelIcon } from "./NavIcons";
 import { Pager } from "./Pager";
@@ -74,12 +75,14 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
     const submit = async (event: FormEvent) => {
         event.preventDefault(); setError("");
         const validationError = type === "HOTEL"
-            ? validateHotelBookingDates(form.check_in_date ?? "", form.check_out_date ?? "")
+            ? validateHotelBookingDates(form.check_in_date ?? "", form.check_out_date ?? "") || validateHotelCheckTimes(form.check_in_date ?? "", form.check_in_time ?? STANDARD_CHECK_IN_TIME, form.check_out_time ?? STANDARD_CHECK_OUT_TIME)
             : validateDiningBooking(form.reservation_date ?? "", form.start_time ?? "", form.end_time ?? "");
         if (validationError) { setError(validationError); return; }
         // The checkbox keeps "true" or "" in the text form; the API takes a boolean, on hotel bookings only.
-        const { senior_pwd_discount: seniorPwd, ...fields } = form;
-        try { await apiPost("/reservations", { ...fields, reservation_type: type, room_id: type === "HOTEL" ? Number(form.room_id) : null, table_id: type === "RESTAURANT" ? Number(form.table_id) : null, ...(type === "HOTEL" && seniorPwd === "true" ? { senior_pwd_discount: true } : {}) }); setForm({}); confirmation.show({ title: "Booking created", body: "Reservation created" }); load(); } catch (e) { setError(e instanceof Error ? e.message : "Reservation failed"); }
+        // H119: the room times (prefilled 14:00 / 12:00) go with a hotel booking only.
+        const { senior_pwd_discount: seniorPwd, check_in_time: checkInTime, check_out_time: checkOutTime, ...fields } = form;
+        const roomTimes = type === "HOTEL" ? { check_in_time: checkInTime || STANDARD_CHECK_IN_TIME, check_out_time: checkOutTime || STANDARD_CHECK_OUT_TIME } : {};
+        try { await apiPost("/reservations", { ...fields, reservation_type: type, room_id: type === "HOTEL" ? Number(form.room_id) : null, table_id: type === "RESTAURANT" ? Number(form.table_id) : null, ...roomTimes, ...(type === "HOTEL" && seniorPwd === "true" ? { senior_pwd_discount: true } : {}) }); setForm({}); confirmation.show({ title: "Booking created", body: "Reservation created" }); load(); } catch (e) { setError(e instanceof Error ? e.message : "Reservation failed"); }
     };
     const show = async (item: Reservation) => { setSelected(item); setSelectedCombined(null); try { setHistory(await apiGet<ReservationHistory[]>(`/reservations/${item.reservation_id}/history`)); } catch (e) { setError(e instanceof Error ? e.message : "History failed"); } };
     const showCombined = async (item: CombinedBooking) => { setSelected(null); setSelectedCombined(item); const child = item.reservation?.[0]; if (child) { try { setHistory(await apiGet<ReservationHistory[]>(`/reservations/${child.reservation_id}/history`)); } catch (e) { setError(e instanceof Error ? e.message : "History failed"); } } else setHistory([]); };
@@ -124,7 +127,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                 <thead><tr><th>Reservation</th><th>Guest</th><th>Property / Booking</th><th>Date</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead>
                 <tbody>{isCombined ? pageCombined.map(item => {
                     const { hotelReservation, diningReservation, room, table } = combinedParts(item);
-                    return <tr key={item.combined_booking_id}><td><strong>#{item.combined_booking_id}</strong><small>{item.reservation?.length ?? 0} reservations</small></td><td>{guestName(item)}</td><td><strong>{room?.hotel?.name ?? (room ? `Hotel #${room.hotel_id}` : "—")}{table?.restaurant?.name ? ` + ${table.restaurant.name}` : ""}</strong><small>{room ? `Room ${room.room_number}` : "—"}{table ? `${room ? ", " : ""}Table ${table.table_number}` : ""}</small></td><td>{formatBookingDate(hotelReservation?.check_in_date ?? diningReservation?.reservation_date)}{hotelReservation?.check_out_date && <small>Until {formatBookingDate(hotelReservation.check_out_date)}</small>}</td><td>{combinedStatusControl(item)}</td><td><PaymentPill status={item.payment_status} /></td><td><div className="staff-table-actions"><button type="button" onClick={() => showCombined(item)}>View</button></div></td></tr>;
+                    return <tr key={item.combined_booking_id}><td><strong>#{item.combined_booking_id}</strong><small>{item.reservation?.length ?? 0} reservations</small></td><td>{guestName(item)}</td><td><strong>{room?.hotel?.name ?? (room ? `Hotel #${room.hotel_id}` : "—")}{table?.restaurant?.name ? ` + ${table.restaurant.name}` : ""}</strong><small>{room ? `Room ${room.room_number}` : "—"}{table ? `${room ? ", " : ""}Table ${table.table_number}` : ""}</small></td><td>{hotelReservation?.check_in_date ? withCheckTime(formatBookingDate(hotelReservation.check_in_date), hotelReservation.check_in_time) : formatBookingDate(diningReservation?.reservation_date)}{hotelReservation?.check_out_date && <small>Until {withCheckTime(formatBookingDate(hotelReservation.check_out_date), hotelReservation.check_out_time)}</small>}</td><td>{combinedStatusControl(item)}</td><td><PaymentPill status={item.payment_status} /></td><td><div className="staff-table-actions"><button type="button" onClick={() => showCombined(item)}>View</button></div></td></tr>;
                 }) : pageReservations.map(item => {
                     const room = roomFor(item);
                     const table = tableFor(item);
@@ -133,14 +136,14 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                         <td><strong>#{item.reservation_id}</strong><small>{isHotel ? "Hotel" : "Dining"}</small></td>
                         <td>{guestName(item)}</td>
                         <td><strong>{room?.hotel?.name ?? table?.restaurant?.name ?? "—"}</strong><small>{room ? `${room.room_type} · Room ${room.room_number}` : table ? `Table ${table.table_number}` : "—"}{room?.price_per_night != null ? ` · ₱${Number(room.price_per_night).toLocaleString("en-PH")}/night` : ""}</small></td>
-                        <td>{formatBookingDate(isHotel ? item.check_in_date : item.reservation_date)}{isHotel && item.check_out_date && <small>Until {formatBookingDate(item.check_out_date)}</small>}{!isHotel && item.start_time && item.end_time && <small>{timeRange(item)}</small>}</td>
+                        <td>{isHotel ? withCheckTime(formatBookingDate(item.check_in_date), item.check_in_time) : formatBookingDate(item.reservation_date)}{isHotel && item.check_out_date && <small>Until {withCheckTime(formatBookingDate(item.check_out_date), item.check_out_time)}</small>}{!isHotel && item.start_time && item.end_time && <small>{timeRange(item)}</small>}</td>
                         <td>{reservationStatusControl(item)}</td><td><PaymentPill status={item.payment_status} /></td>
                         <td><div className="staff-table-actions"><button type="button" onClick={() => show(item)}>View</button></div></td>
                     </tr>;
                 })}{listLoading ? <tr><td colSpan={7} className="staff-empty-state"><LoadingIndicator label="Loading reservations…" /></td></tr> : listed.length === 0 && <tr><td colSpan={7} className="staff-empty-state">No reservations match your search.</td></tr>}</tbody>
             </table>
         </div>
-        {selected && <section className="staff-manage-panel"><h2>Reservation #{selected.reservation_id}</h2><p><strong>Type:</strong> {selected.reservation_type === "HOTEL" ? "Hotel" : "Dining"}</p><p><strong>Guest:</strong> {guestName(selected)}</p><p><strong>Property:</strong> {roomFor(selected)?.hotel?.name ?? tableFor(selected)?.restaurant?.name ?? "—"}</p><p><strong>Room / Booking:</strong> {selected.room ? `${selected.room.room_type} · Room ${selected.room.room_number}` : selected.restaurant_table ? `Table ${selected.restaurant_table.table_number}` : "—"}</p><p><strong>Date:</strong> {formatBookingDate(selected.check_in_date ?? selected.reservation_date)}</p>{selected.check_out_date && <p><strong>Check-out:</strong> {formatBookingDate(selected.check_out_date)}</p>}{selected.start_time && <p><strong>Time:</strong> {timeRange(selected)}</p>}<p><strong>Status:</strong> {selected.status}</p>{bookingAmountItems([selected]).map(([label, value]) => <p key={label}><strong>{label}:</strong> {value}</p>)}<SeniorPwdBadge rows={[selected]} audience="staff" /><h3>Status history</h3>{history.length ? <ul>{history.map(entry => <li key={entry.history_id}>{entry.status} at {entry.changed_at}: {entry.remarks ?? ""}</li>)}</ul> : <p>No history.</p>}<button type="button" className="staff-secondary-button" onClick={() => setSelected(null)}>Close details</button></section>}
+        {selected && <section className="staff-manage-panel"><h2>Reservation #{selected.reservation_id}</h2><p><strong>Type:</strong> {selected.reservation_type === "HOTEL" ? "Hotel" : "Dining"}</p><p><strong>Guest:</strong> {guestName(selected)}</p><p><strong>Property:</strong> {roomFor(selected)?.hotel?.name ?? tableFor(selected)?.restaurant?.name ?? "—"}</p><p><strong>Room / Booking:</strong> {selected.room ? `${selected.room.room_type} · Room ${selected.room.room_number}` : selected.restaurant_table ? `Table ${selected.restaurant_table.table_number}` : "—"}</p><p><strong>Date:</strong> {selected.check_in_date ? withCheckTime(formatBookingDate(selected.check_in_date), selected.check_in_time) : formatBookingDate(selected.reservation_date)}</p>{selected.check_out_date && <p><strong>Check-out:</strong> {withCheckTime(formatBookingDate(selected.check_out_date), selected.check_out_time)}</p>}{selected.start_time && <p><strong>Time:</strong> {timeRange(selected)}</p>}<p><strong>Status:</strong> {selected.status}</p>{bookingAmountItems([selected]).map(([label, value]) => <p key={label}><strong>{label}:</strong> {value}</p>)}<SeniorPwdBadge rows={[selected]} audience="staff" /><h3>Status history</h3>{history.length ? <ul>{history.map(entry => <li key={entry.history_id}>{entry.status} at {entry.changed_at}: {entry.remarks ?? ""}</li>)}</ul> : <p>No history.</p>}<button type="button" className="staff-secondary-button" onClick={() => setSelected(null)}>Close details</button></section>}
         {selectedCombined && <section className="staff-manage-panel"><h2>Combined stay #{selectedCombined.combined_booking_id}</h2><p><strong>Guest:</strong> {guestName(selectedCombined)}</p><p><strong>Status:</strong> {selectedCombined.status}</p>{bookingAmountItems(selectedCombined.reservation ?? []).map(([label, value]) => <p key={label}><strong>{label}:</strong> {value}</p>)}<SeniorPwdBadge rows={selectedCombined.reservation ?? []} audience="staff" />{selectedCombined.reservation?.[0] && <><h3>Status history · Reservation #{selectedCombined.reservation[0].reservation_id}</h3>{history.length ? <ul>{history.map(entry => <li key={entry.history_id}>{entry.status} at {entry.changed_at}: {entry.remarks ?? ""}</li>)}</ul> : <p>No history.</p>}</>}<button type="button" className="staff-secondary-button" onClick={() => setSelectedCombined(null)}>Close details</button></section>}
     </>;
 
@@ -154,7 +157,7 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                     <BookingDateBlock date={hotelReservation?.check_in_date ?? diningReservation?.reservation_date} />
                     <div className="reservation-details">
                         <div className="reservation-card-heading"><div><h2>{propertyName}</h2><p>Guest: {guestName(item)}</p><p>{room ? `Room ${room.room_number}` : ""}{table ? `${room ? ", " : ""}Table ${table.table_number}` : ""}</p></div><div className="reservation-card-pills"><PaymentPill status={item.payment_status} /><SeniorPwdBadge rows={item.reservation ?? []} audience="staff" /></div></div>
-                        <BookingDetails items={[["Check-in", formatBookingDate(hotelReservation?.check_in_date)], ["Dining date", formatBookingDate(diningReservation?.reservation_date)], ["Reservations", item.reservation?.length ?? 0], ...bookingAmountItems(item.reservation ?? [])]} />
+                        <BookingDetails items={[["Check-in", withCheckTime(formatBookingDate(hotelReservation?.check_in_date), hotelReservation?.check_in_time)], ["Dining date", formatBookingDate(diningReservation?.reservation_date)], ["Reservations", item.reservation?.length ?? 0], ...bookingAmountItems(item.reservation ?? [])]} />
                         <div className="reservation-card-footer"><small>Combined booking #{item.combined_booking_id}</small>{manager && combinedStatusControl(item)}</div>
                     </div>
                 </article>;
@@ -174,8 +177,8 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
                             <div className="reservation-card-pills"><PaymentPill status={item.payment_status} /><SeniorPwdBadge rows={[item]} audience="staff" /></div>
                         </div>
                         <BookingDetails items={[
-                            [isHotel ? "Check-in" : "Date", formatBookingDate(start)],
-                            [isHotel ? "Check-out" : "Time", isHotel ? formatBookingDate(item.check_out_date) : timeRange(item)],
+                            [isHotel ? "Check-in" : "Date", isHotel ? withCheckTime(formatBookingDate(start), item.check_in_time) : formatBookingDate(start)],
+                            [isHotel ? "Check-out" : "Time", isHotel ? withCheckTime(formatBookingDate(item.check_out_date), item.check_out_time) : timeRange(item)],
                             [isHotel ? "Duration" : "Table", isHotel ? nights === null ? "—" : getNightCountLabel(nights) : table?.table_number ?? "—"],
                             ...bookingAmountItems([item]),
                         ]} />

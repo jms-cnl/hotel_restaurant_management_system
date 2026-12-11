@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { apiGet, apiPatch } from "../api";
 import { useAuth } from "../auth";
 import { isAdmin, isManager } from "../appAccess";
-import { formatAdminCombinedBookingDateTime } from "../bookingTime";
+import { formatAdminCombinedBookingDateTime, withCheckTime } from "../bookingTime";
 import type { CombinedBooking, Hotel, Restaurant, RestaurantTable, Room } from "../types";
 import { PaymentPill } from "./PaymentPill";
 import { LoadingIndicator } from "./LoadingIndicator";
@@ -50,7 +50,7 @@ export function CombinedBookings() {
                     <BookingDateBlock date={hotelReservation?.check_in_date ?? diningReservation?.reservation_date} />
                     <div className="reservation-details">
                         <div className="reservation-card-heading"><div><h2>{guest}</h2><p>{parts || "Room and table"}</p></div><div className="reservation-card-pills"><PaymentPill status={item.payment_status} /><SeniorPwdBadge rows={item.reservation ?? []} audience="staff" /></div></div>
-                        <BookingDetails items={[["Check-in", formatBookingDate(hotelReservation?.check_in_date)], ["Check-out", formatBookingDate(hotelReservation?.check_out_date)], ["Dining", dining || "—"], ...bookingAmountItems(item.reservation ?? [])]} />
+                        <BookingDetails items={[["Check-in", withCheckTime(formatBookingDate(hotelReservation?.check_in_date), hotelReservation?.check_in_time)], ["Check-out", withCheckTime(formatBookingDate(hotelReservation?.check_out_date), hotelReservation?.check_out_time)], ["Dining", dining || "—"], ...bookingAmountItems(item.reservation ?? [])]} />
                         <div className="reservation-card-footer"><small>Combined booking #{item.combined_booking_id}</small>{manager ? <CombinedStaffReservationActions item={item} canManage={!staff || Boolean(item.can_manage)} onStatusChange={next => void status(item, next)} /> : <StatusPill status={item.status} />}</div>
                     </div>
                 </article>;
@@ -91,7 +91,7 @@ const reportTitle: Record<AdminReportType, string> = {
 const reportNumber = (value: unknown) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const reportMoney = (value: unknown) => new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 }).format(reportNumber(value));
 const reportDate = (reservation: Record<string, any>) => reservation.reservation_type === "HOTEL"
-    ? `${reservation.check_in_date ?? "—"}${reservation.check_out_date ? ` – ${reservation.check_out_date}` : ""}`
+    ? `${withCheckTime(reservation.check_in_date ?? "—", reservation.check_in_time)}${reservation.check_out_date ? ` – ${withCheckTime(reservation.check_out_date, reservation.check_out_time)}` : ""}`
     : reservation.reservation_date ?? "—";
 const reportResource = (reservation: Record<string, any>) => {
     const room = Array.isArray(reservation.room) ? reservation.room[0] : reservation.room;

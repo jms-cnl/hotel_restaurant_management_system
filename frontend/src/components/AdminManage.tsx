@@ -7,6 +7,7 @@ import { PaymentPill } from "./PaymentPill";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { BookingModal } from "./BookingModalParts";
 import { formatBookingDate } from "./BookingDateBlock";
+import { withCheckTime } from "../bookingTime";
 import { CombinedDiningTime } from "./CustomerReservations";
 import { PageHeading } from "./PageHeading";
 import { StatTile, StatTiles } from "./StatTile";
@@ -96,7 +97,7 @@ export function AdminManage() {
     const records = useMemo<DisplayRecord[]>(() => {
         if (activeSection === "roomReservations") return roomReservations.map(item => {
             const room = item.room ?? roomMap.get(Number(item.room_id));
-            const values = [String(item.reservation_id), guestName(item), room?.room_number ?? text(item.room_id), text(item.check_in_date?.slice(0, 10)), text(item.check_out_date?.slice(0, 10)), item.status];
+            const values = [String(item.reservation_id), guestName(item), room?.room_number ?? text(item.room_id), withCheckTime(text(item.check_in_date?.slice(0, 10)), item.check_in_time), withCheckTime(text(item.check_out_date?.slice(0, 10)), item.check_out_time), item.status];
             return { id: item.reservation_id, status: item.status, values, searchValues: values, paymentStatus: item.payment_status, paymentReference: item.payment_reference };
         });
         if (activeSection === "tableReservations") return tableReservations.map(item => {
@@ -112,7 +113,7 @@ export function AdminManage() {
             const customer = booking.user ? `${booking.user.first_name} ${booking.user.last_name}`.trim() || booking.user.email : "—";
             const roomLabel = hotel ? `#${hotel.reservation_id}${room ? ` · ${room.room_number}` : ""}` : "—";
             const tableLabel = restaurant ? `#${restaurant.reservation_id}${table ? ` · ${table.table_number}` : ""}` : "—";
-            const schedule = [hotel?.check_in_date?.slice(0, 10), hotel?.check_out_date?.slice(0, 10), restaurant?.reservation_date?.slice(0, 10)]
+            const schedule = [hotel?.check_in_date && withCheckTime(hotel.check_in_date.slice(0, 10), hotel.check_in_time), hotel?.check_out_date && withCheckTime(hotel.check_out_date.slice(0, 10), hotel.check_out_time), restaurant?.reservation_date?.slice(0, 10)]
                 .filter(Boolean).join(" · ") || "—";
             const values = [String(booking.combined_booking_id), customer, roomLabel, tableLabel, schedule, booking.status];
             return { id: booking.combined_booking_id, status: booking.status, values, searchValues: values, booking, paymentStatus: booking.payment_status, paymentReference: booking.payment_reference };
@@ -203,8 +204,8 @@ export function AdminManage() {
                     {!("reservation_id" in selected) && <h3>{child.reservation_type === "HOTEL" ? "Room" : "Table"} · reservation #{child.reservation_id}</h3>}
                     {child.reservation_type === "HOTEL" ? <>
                         <DetailRow label="Room" value={child.room ? `Room ${child.room.room_number}${child.room.room_type ? ` · ${child.room.room_type}` : ""}` : child.room_id != null ? `Room ${child.room_id}` : "—"} />
-                        <DetailRow label="Check-in" value={formatBookingDate(child.check_in_date)} />
-                        <DetailRow label="Check-out" value={formatBookingDate(child.check_out_date)} />
+                        <DetailRow label="Check-in" value={withCheckTime(formatBookingDate(child.check_in_date), child.check_in_time)} />
+                        <DetailRow label="Check-out" value={withCheckTime(formatBookingDate(child.check_out_date), child.check_out_time)} />
                     </> : <>
                         <DetailRow label="Table" value={child.restaurant_table ? `Table ${child.restaurant_table.table_number}${child.restaurant_table.restaurant?.name ? ` at ${child.restaurant_table.restaurant.name}` : ""}` : child.table_id != null ? `Table ${child.table_id}` : "—"} />
                         <DetailRow label="Date" value={formatBookingDate(child.reservation_date)} />

@@ -2,9 +2,9 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiGet, apiPost } from "../api";
 import { isVenueBookable } from "../customerData";
-import { createCombinedWizardSteps, getCombinedWizardStepError, type CombinedWizardForm, type WizardStep } from "../combinedWizardSteps";
-import { validateCombinedBookingDates } from "../reservationStats";
-import { formatReservationTime } from "../bookingTime";
+import { createCombinedWizardSteps, getCombinedWizardStepError, initialCombinedWizardForm, type CombinedWizardForm, type WizardStep } from "../combinedWizardSteps";
+import { validateCombinedBookingDates, validateHotelCheckTimes } from "../reservationStats";
+import { formatReservationTime, withCheckTime } from "../bookingTime";
 import { MockPaymentStep } from "./MockPaymentStep";
 import { combinedPaymentBreakdown, emptyMockPayment, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import { invalidateRoomCalendar } from "./AvailabilityCalendar";
@@ -19,7 +19,7 @@ import { useConfirmation } from "./ConfirmationDialog";
 import { BookingDateBlock, BookingDetails, formatBookingDate } from "./BookingDateBlock";
 import { getCombinedBookingNavigationState } from "../customerReservationNavigation";
 
-const initialForm: CombinedWizardForm = { roomId: "", checkIn: "", checkOut: "", tableId: "", date: "", startTime: "", endTime: "" };
+const initialForm: CombinedWizardForm = initialCombinedWizardForm;
 
 export function CombinedBookingDiningTime({ date, startTime, endTime }: { date?: string | null; startTime?: string | null; endTime?: string | null }) {
     return <strong>{formatBookingDate(date)}, {formatReservationTime(startTime)}–{formatReservationTime(endTime)}</strong>;
@@ -86,7 +86,7 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
     };
     const advance = () => {
         if (activeStep.id === "review") {
-            const validationError = validateCombinedBookingDates(form.checkIn, form.checkOut, form.date, form.startTime, form.endTime);
+            const validationError = validateCombinedBookingDates(form.checkIn, form.checkOut, form.date, form.startTime, form.endTime) || validateHotelCheckTimes(form.checkIn, form.checkInTime, form.checkOutTime);
             if (validationError) { setError(validationError); return; }
             dispatchPaymentFlow({ type: "continue" });
             setError("");
@@ -105,11 +105,11 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
     };
 
     const pay = async (result: MockPaymentResult) => {
-        const validationError = validateCombinedBookingDates(form.checkIn, form.checkOut, form.date, form.startTime, form.endTime);
+        const validationError = validateCombinedBookingDates(form.checkIn, form.checkOut, form.date, form.startTime, form.endTime) || validateHotelCheckTimes(form.checkIn, form.checkInTime, form.checkOutTime);
         if (validationError) { setError(validationError); return; }
         try {
             const created = await apiPost<(Partial<CombinedBooking> & { reservations?: Reservation[] }) | null>("/combined-bookings/hotel-restaurant", buildCustomerCombinedPaymentPayload({
-                roomId: Number(form.roomId), checkIn: form.checkIn, checkOut: form.checkOut,
+                roomId: Number(form.roomId), checkIn: form.checkIn, checkOut: form.checkOut, checkInTime: form.checkInTime, checkOutTime: form.checkOutTime,
                 tableId: Number(form.tableId), date: form.date, startTime: form.startTime, endTime: form.endTime, seniorPwd,
             }, result));
             invalidateRoomCalendar(Number(form.roomId));
@@ -154,8 +154,8 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
                     <div className="reservation-details">
                         <div className="reservation-card-heading"><div><h2>Stay and dinner</h2><p>{item.reservation?.length ?? 0} {item.reservation?.length === 1 ? "reservation" : "reservations"}{item.created_at ? `, requested ${formatBookingDate(item.created_at)}` : ""}</p></div><div className="reservation-card-pills"><span className={`reservation-status ${item.status.toLowerCase()}`}>{item.status}</span><PaymentPill status={item.payment_status} reference={item.payment_reference} showReference /></div></div>
                         <BookingDetails items={[
-                            ["Check-in", formatBookingDate(stay?.check_in_date)],
-                            ["Check-out", formatBookingDate(stay?.check_out_date)],
+                            ["Check-in", withCheckTime(formatBookingDate(stay?.check_in_date), stay?.check_in_time)],
+                            ["Check-out", withCheckTime(formatBookingDate(stay?.check_out_date), stay?.check_out_time)],
                             ["Dining date", formatBookingDate(dining?.reservation_date)],
                             ["Time", dining ? `${formatReservationTime(dining.start_time)}–${formatReservationTime(dining.end_time)}` : "—"],
                         ]} />
