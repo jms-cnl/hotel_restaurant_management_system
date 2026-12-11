@@ -174,21 +174,25 @@ export const getTableReport = async (filters: ReportFilters = {}, req?: Request)
 
 const billableStatuses = new Set(["Confirmed", "Completed"]);
 
+/** Mock revenue for one reservation: hotel price_per_night x nights; restaurant bookings carry no price. */
+export const reservationRevenue = (reservation: Record<string, any>) => {
+    if (reservation.reservation_type !== "HOTEL") return 0;
+    const room = Array.isArray(reservation.room) ? reservation.room[0] : reservation.room;
+    const price = Number(room?.price_per_night ?? 0);
+    const checkIn = reservation.check_in_date ? new Date(reservation.check_in_date) : null;
+    const checkOut = reservation.check_out_date ? new Date(reservation.check_out_date) : null;
+    const nights = checkIn && checkOut ? Math.max(1, Math.ceil((checkOut.getTime() - checkIn.getTime()) / 86400000)) : 0;
+    return price * nights;
+};
+
 export const getRevenueReport = async (filters: ReportFilters = {}) => {
     const reservations = (await getReservationRows(filters)).filter((reservation) => billableStatuses.has(reservation.status));
     const hotelReservations = reservations.filter((reservation) => reservation.reservation_type === "HOTEL");
-    const hotelRevenue = hotelReservations.reduce((total, reservation) => {
-        const room = Array.isArray(reservation.room) ? reservation.room[0] : reservation.room;
-        const price = Number(room?.price_per_night ?? 0);
-        const checkIn = reservation.check_in_date ? new Date(reservation.check_in_date) : null;
-        const checkOut = reservation.check_out_date ? new Date(reservation.check_out_date) : null;
-        const nights = checkIn && checkOut ? Math.max(1, Math.ceil((checkOut.getTime() - checkIn.getTime()) / 86400000)) : 0;
-        return total + price * nights;
-    }, 0);
+    const hotelRevenue = hotelReservations.reduce((total, reservation) => total + reservationRevenue(reservation), 0);
     return { totalRevenue: hotelRevenue, hotelRevenue, restaurantRevenue: 0, reservations };
 };
 
-const manilaDateKey = (date: Date) => {
+export const manilaDateKey = (date: Date) => {
     const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
     const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
     return `${part("year")}-${part("month")}-${part("day")}`;
