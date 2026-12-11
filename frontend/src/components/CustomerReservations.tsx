@@ -14,6 +14,7 @@ import { requestConfirm } from "./ConfirmDialog";
 import { bookingsForPeriod, isActiveStatus, pageOf, type BookingPeriod } from "../reservationLists";
 import { PeriodSwitch, periodForStatus } from "./PeriodSwitch";
 import { Pager } from "./Pager";
+import { scrollBehavior } from "../accessibility";
 import { bookingAmountItems, SeniorPwdBadge } from "./BookingAmounts";
 
 const statusClass = (status: string) => status.toLowerCase().replaceAll(" ", "-");
@@ -113,8 +114,7 @@ export function CustomerReservations() {
         if (category !== "COMBINED" || highlightedCombinedId === null) return;
         const target = document.getElementById(getCombinedBookingTargetId(highlightedCombinedId));
         if (!target) return;
-        const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-        target.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "center" });
+        target.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
         const timeout = window.setTimeout(() => setHighlightedCombinedId(null), 2400);
         return () => window.clearTimeout(timeout);
     }, [category, highlightedCombinedId, visibleCombined]);

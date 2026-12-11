@@ -4,6 +4,7 @@ import { useAuth } from "../auth";
 import { customerSupportNavigationLink } from "../customerSupportForm";
 import { BrandLogo } from "./BrandLogo";
 import { NotificationsIcon, ProfileIcon } from "./NavIcons";
+import { AccessibilitySettings, SkipLink } from "./AccessibilitySettings";
 import { ThemeToggle } from "./ThemeToggle";
 
 const customerLinks = [
@@ -21,6 +22,7 @@ export function CustomerLayout({ children }: { children: ReactNode }) {
     };
 
     return <div className="customer-app">
+        <SkipLink />
         <header className="customer-navbar">
             <Link className="customer-logo" to="/home"><BrandLogo /></Link>
             <nav className="customer-nav-links" aria-label="Customer navigation">
@@ -29,6 +31,7 @@ export function CustomerLayout({ children }: { children: ReactNode }) {
                 {supportLink && <NavLink key={supportLink.path} to={supportLink.path}>{supportLink.label}</NavLink>}
             </nav>
             <div className="customer-nav-actions">
+                <AccessibilitySettings />
                 <ThemeToggle />
                 {user ? <>
                     <NavLink className={({ isActive }) => `customer-profile-link notification-link${isActive ? " active" : ""}`} to="/notifications" aria-label="Notifications" title="Notifications"><NotificationsIcon /></NavLink>
@@ -40,6 +43,6 @@ export function CustomerLayout({ children }: { children: ReactNode }) {
                 </>}
             </div>
         </header>
-        <main className="customer-main">{children}</main>
+        <main className="customer-main" id="main-content" tabIndex={-1}>{children}</main>
     </div>;
 }
