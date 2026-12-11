@@ -2,13 +2,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { apiGet, apiPatch } from "../api";
 import { useAuth } from "../auth";
 import { isAdmin, isManager } from "../appAccess";
-import { formatAdminCombinedBookingDateTime, withCheckTime } from "../bookingTime";
+import { withCheckTime } from "../bookingTime";
 import type { CombinedBooking, Hotel, Restaurant, RestaurantTable, Room } from "../types";
 import { PaymentPill } from "./PaymentPill";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
 import { ReservationsHeader } from "./ReservationsChrome";
-import { BookingDateBlock, BookingDetails, formatBookingDate, StayDateTime } from "./BookingDateBlock";
+import { BookingDateBlock, BookingDetails, DiningDateTime, formatBookingDate, StayDateTime } from "./BookingDateBlock";
 import { CombinedStaffReservationActions } from "./StaffReservationActions";
 import { StatusPill } from "./StatusPill";
 import { PageHeading } from "./PageHeading";
@@ -44,13 +44,12 @@ export function CombinedBookings() {
                 const room = rooms.find(candidate => candidate.room_id === hotelReservation?.room_id) ?? hotelReservation?.room;
                 const table = tables.find(candidate => candidate.table_id === diningReservation?.table_id) ?? diningReservation?.restaurant_table;
                 const guest = item.user ? `${item.user.first_name} ${item.user.last_name}`.trim() || item.user.email : "—";
-                const dining = formatAdminCombinedBookingDateTime(diningReservation?.reservation_date, diningReservation?.start_time, diningReservation?.end_time);
                 const parts = [room ? `Room ${room.room_number}` : "", table ? `Table ${table.table_number}${table.restaurant?.name ? ` at ${table.restaurant.name}` : ""}` : ""].filter(Boolean).join(" + ");
                 return <article className="reservation-card booking-row" key={item.combined_booking_id}>
                     <BookingDateBlock date={hotelReservation?.check_in_date ?? diningReservation?.reservation_date} />
                     <div className="reservation-details">
                         <div className="reservation-card-heading"><div><h2>{guest}</h2><p>{parts || "Room and table"}</p></div><div className="reservation-card-pills"><PaymentPill status={item.payment_status} /><SeniorPwdBadge rows={item.reservation ?? []} audience="staff" /></div></div>
-                        <BookingDetails items={[["Check-in", <StayDateTime date={hotelReservation?.check_in_date} time={hotelReservation?.check_in_time} />], ["Check-out", <StayDateTime date={hotelReservation?.check_out_date} time={hotelReservation?.check_out_time} />], ["Dining", dining || "—"], ...bookingAmountItems(item.reservation ?? [])]} />
+                        <BookingDetails items={[["Check-in", <StayDateTime date={hotelReservation?.check_in_date} time={hotelReservation?.check_in_time} />], ["Check-out", <StayDateTime date={hotelReservation?.check_out_date} time={hotelReservation?.check_out_time} />], ["Dining", diningReservation?.reservation_date ? <DiningDateTime date={diningReservation.reservation_date} startTime={diningReservation.start_time} endTime={diningReservation.end_time} /> : "—"], ...bookingAmountItems(item.reservation ?? [])]} />
                         <div className="reservation-card-footer"><small>Combined booking #{item.combined_booking_id}</small>{manager ? <CombinedStaffReservationActions item={item} canManage={!staff || Boolean(item.can_manage)} onStatusChange={next => void status(item, next)} /> : <StatusPill status={item.status} />}</div>
                     </div>
                 </article>;

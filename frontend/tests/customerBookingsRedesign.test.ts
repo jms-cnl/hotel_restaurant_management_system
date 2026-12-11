@@ -93,7 +93,7 @@ test("H103b: a dining row has the reservation date block, table and time", async
     assert.ok(within(date).getByText("Apr"));
     assert.ok(within(date).getByText("Tue"));
     assert.equal(detail(row, "Table"), "Table 3");
-    assert.equal(detail(row, "Time"), "18:00–20:00");
+    assert.equal(detail(row, "Time"), "6:00 PM – 8:00 PM");
     assert.doesNotMatch(row.textContent ?? "", /DINING|TABLE|TIME/);
 });
 
@@ -104,7 +104,7 @@ test("H103b: combined rows show both parts and keep the combined tag link", asyn
     const row = await waitFor(() => screen.getAllByRole("article").find((item) => within(item).queryByText("Combined booking #7"))!);
     assert.equal(detail(row, "Check-in"), "Thu, 4 Apr 2030");
     assert.equal(detail(row, "Dining date"), "Fri, 5 Apr 2030");
-    assert.equal(detail(row, "Time"), "18:00–20:00");
+    assert.equal(detail(row, "Time"), "6:00 PM – 8:00 PM");
     assert.equal(within(row).getByText("4").closest("time")?.getAttribute("datetime"), "2030-04-04");
 });
 

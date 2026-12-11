@@ -1,4 +1,4 @@
-import { formatClockTime } from "../bookingTime";
+import { formatClockRange, formatClockTime } from "../bookingTime";
 import type { ReactNode } from "react";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -35,6 +35,12 @@ export function BookingDateBlock({ date }: { date?: string | null }) {
 export function StayDateTime({ date, time }: { date?: string | null; time?: string | null }) {
     const clock = formatClockTime(time);
     return <>{formatBookingDate(date)}{clock && <small className="booking-detail-time">{clock}</small>}</>;
+}
+
+/** H124: a dining date like a stay date, with "5:00 PM – 7:00 PM" on its own small line below. */
+export function DiningDateTime({ date, startTime, endTime }: { date?: string | null; startTime?: string | null; endTime?: string | null }) {
+    const range = formatClockRange(startTime, endTime);
+    return <>{formatBookingDate(date)}{range && <small className="booking-detail-time">{range}</small>}</>;
 }
 
 export function BookingDetails({ items }: { items: Array<[label: string, value: ReactNode]> }) {
