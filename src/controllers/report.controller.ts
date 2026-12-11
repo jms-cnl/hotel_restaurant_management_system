@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { getAnalyticsReport, parseAnalyticsRange } from "../services/analytics.service.js";
 import { getOccupancyReport, getReservationReport, getRevenueReport, getTableReport, parseReportFilters, ReportError } from "../services/report.service.js";
 
 const handleReportError = (res: Response, error: unknown, message: string) => {
@@ -37,6 +38,15 @@ export const getOccupancyReportController = async (req: Request, res: Response) 
         res.json(report);
     } catch (error) {
         handleReportError(res, error, "Failed to retrieve occupancy report");
+    }
+};
+
+export const getAnalyticsReportController = async (req: Request, res: Response) => {
+    try {
+        const now = new Date();
+        res.json(await getAnalyticsReport(req, parseAnalyticsRange(req.query as Record<string, unknown>, now), now));
+    } catch (error) {
+        handleReportError(res, error, "Failed to retrieve analytics");
     }
 };
 
