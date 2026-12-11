@@ -32,6 +32,43 @@ export const getAdminUsers = async (req: Request) => {
     }));
 };
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const toAdminUser = (user: { user_id: string; first_name: string | null; last_name: string | null; email: string; role: unknown }) => ({
+    user_id: user.user_id,
+    first_name: user.first_name,
+    last_name: user.last_name,
+    email: user.email,
+    role: roleNameOf(user.role)
+});
+
+/** H120: one registered user by email: trimmed, exact and case-insensitive (ILIKE with its wildcards escaped). */
+export const lookupAdminUserByEmail = async (req: Request, rawEmail: unknown) => {
+    const email = typeof rawEmail === "string" ? rawEmail.trim() : "";
+    if (!EMAIL_PATTERN.test(email)) throw new AdminUserError("Enter a valid email address");
+    const pattern = email.replace(/[\\%_]/g, (character) => `\\${character}`);
+    const { data, error } = await getRequestSupabase(req)
+        .from("user")
+        .select("user_id, first_name, last_name, email, role(role_name)")
+        .ilike("email", pattern)
+        .limit(1);
+    if (error) throw error;
+    const user = data?.[0];
+    if (!user) throw new AdminUserError("No registered user with that email.", 404);
+    return toAdminUser(user);
+};
+
+/** H120: the Role assignments tiles without loading every user: exact counts only. */
+export const getAdminUserSummary = async (req: Request) => {
+    const client = getRequestSupabase(req);
+    const [all, staff] = await Promise.all([
+        client.from("user").select("user_id", { count: "exact", head: true }),
+        client.from("user").select("user_id, role!inner(role_name)", { count: "exact", head: true }).eq("role.role_name", "Staff"),
+    ]);
+    if (all.error) throw all.error;
+    if (staff.error) throw staff.error;
+    return { users: all.count ?? 0, staff: staff.count ?? 0 };
+};
+
 export const updateAdminUserRole = async (req: Request, userId: string, requestedRole: unknown) => {
     if (!USER_ID_PATTERN.test(userId)) throw new AdminUserError("Invalid user id");
     if (!isAssignableRole(requestedRole)) throw new AdminUserError("Invalid role");

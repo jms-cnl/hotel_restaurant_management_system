@@ -212,10 +212,14 @@ test("H105 admin: changing a user's role shows the Role updated dialog", async (
     globalThis.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
         const url = String(input);
         if (init.method === "PATCH") return json({ ok: true });
-        if (url.includes("/admin/users")) return json(users);
+        // H120: the page looks one user up by email instead of listing everyone.
+        if (url.includes("/admin/users/lookup")) return json(users[0]);
+        if (url.includes("/admin/users/summary")) return json({ users: 1, staff: 0 });
         return json([]);
     }) as typeof fetch;
     render(withSession("Admin", createElement(AdminUsersPage)));
+    fireEvent.change(await screen.findByLabelText("User email"), { target: { value: "ben@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Find user" }));
     fireEvent.change(await screen.findByLabelText("Role for ben@example.test"), { target: { value: "Staff" } });
     const dialog = await expectConfirmation("Role updated", "Ben Cruz role updated.");
     await closeWithDone(dialog);

@@ -227,6 +227,8 @@ test("H119 Admin walk-in hotel form: Time in / Time out prefilled, min when toda
 const stored = { reservation_id: 5, user_id: "u1", reservation_type: "HOTEL", room_id: 51, check_in_date: CHECK_IN, check_out_date: CHECK_OUT, check_in_time: "14:00:00", check_out_time: "12:00:00", status: "Pending", payment_status: "paid", room: rooms[0], user: person("Customer") };
 const legacy = { ...stored, reservation_id: 6, check_in_time: null, check_out_time: null };
 const value = (card: HTMLElement, label: string) => within(card).getByText(label, { selector: "dt" }).nextElementSibling?.textContent ?? "";
+// H120: on cards the time sits on its own small line under the date.
+const timeLine = (card: HTMLElement, label: string) => within(card).getByText(label, { selector: "dt" }).nextElementSibling?.querySelector(".booking-detail-time")?.textContent;
 
 test("H119 Customer My Reservations shows 2:00 PM / 12:00 PM beside the dates; legacy rows show the date only", async () => {
     globalThis.fetch = (async (input: RequestInfo | URL) => json(String(input).includes("/reservations") ? [stored, legacy] : [])) as typeof fetch;
@@ -234,8 +236,8 @@ test("H119 Customer My Reservations shows 2:00 PM / 12:00 PM beside the dates; l
     const cards = await waitFor(() => { const found = [...document.querySelectorAll(".reservation-card")] as HTMLElement[]; assert.equal(found.length, 2); return found; });
     const storedCard = cards.find((card) => card.textContent!.includes("#5"))!;
     const legacyCard = cards.find((card) => card !== storedCard)!;
-    assert.match(value(storedCard, "Check-in"), /, 2:00 PM$/);
-    assert.match(value(storedCard, "Check-out"), /, 12:00 PM$/);
+    assert.equal(timeLine(storedCard, "Check-in"), "2:00 PM");
+    assert.equal(timeLine(storedCard, "Check-out"), "12:00 PM");
     assert.doesNotMatch(value(legacyCard, "Check-in"), /PM|AM/);
     assert.doesNotMatch(value(legacyCard, "Check-out"), /PM|AM/);
 });
@@ -245,8 +247,8 @@ test("H119 Customer combined bookings list shows the room times beside the dates
     globalThis.fetch = (async (input: RequestInfo | URL) => json(String(input).includes("/combined-bookings") ? [booking] : [])) as typeof fetch;
     render(withSession("Customer", createElement(CustomerCombinedBookings, { user: person("Customer") })));
     const card = await waitFor(() => { const found = document.querySelector(".combined-booking-list .reservation-card") as HTMLElement; assert.ok(found); return found; });
-    assert.match(value(card, "Check-in"), /, 2:00 PM$/);
-    assert.match(value(card, "Check-out"), /, 12:00 PM$/);
+    assert.equal(timeLine(card, "Check-in"), "2:00 PM");
+    assert.equal(timeLine(card, "Check-out"), "12:00 PM");
 });
 
 test("H119 Staff Reservations cards, table and details show the times; legacy rows show dates only", async () => {

@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { AdminUserError, getAdminUsers, updateAdminUserRole } from "../services/admin-user.service.js";
+import { AdminUserError, getAdminUserSummary, getAdminUsers, lookupAdminUserByEmail, updateAdminUserRole } from "../services/admin-user.service.js";
 
 const sendError = (res: Response, error: unknown, fallback: string) => {
     console.error(error);
@@ -15,6 +15,22 @@ export const getAdminUsersController = async (req: Request, res: Response) => {
         res.json(await getAdminUsers(req));
     } catch (error) {
         sendError(res, error, "Failed to retrieve users");
+    }
+};
+
+export const lookupAdminUserController = async (req: Request, res: Response) => {
+    try {
+        res.json(await lookupAdminUserByEmail(req, req.query.email));
+    } catch (error) {
+        sendError(res, error, "Failed to find user");
+    }
+};
+
+export const getAdminUserSummaryController = async (req: Request, res: Response) => {
+    try {
+        res.json(await getAdminUserSummary(req));
+    } catch (error) {
+        sendError(res, error, "Failed to count users");
     }
 };
 

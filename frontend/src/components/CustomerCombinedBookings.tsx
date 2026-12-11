@@ -4,7 +4,7 @@ import { apiGet, apiPost } from "../api";
 import { isVenueBookable } from "../customerData";
 import { createCombinedWizardSteps, getCombinedWizardStepError, initialCombinedWizardForm, type CombinedWizardForm, type WizardStep } from "../combinedWizardSteps";
 import { validateCombinedBookingDates, validateHotelCheckTimes } from "../reservationStats";
-import { formatReservationTime, withCheckTime } from "../bookingTime";
+import { formatReservationTime } from "../bookingTime";
 import { MockPaymentStep } from "./MockPaymentStep";
 import { combinedPaymentBreakdown, emptyMockPayment, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import { invalidateRoomCalendar } from "./AvailabilityCalendar";
@@ -16,7 +16,7 @@ import { canContinue, createAvailabilityChecker, emptyAvailability, resolveAvail
 import type { CombinedBooking, Reservation, RestaurantTable, Room, User } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
-import { BookingDateBlock, BookingDetails, formatBookingDate } from "./BookingDateBlock";
+import { BookingDateBlock, BookingDetails, formatBookingDate, StayDateTime } from "./BookingDateBlock";
 import { getCombinedBookingNavigationState } from "../customerReservationNavigation";
 
 const initialForm: CombinedWizardForm = initialCombinedWizardForm;
@@ -154,8 +154,8 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
                     <div className="reservation-details">
                         <div className="reservation-card-heading"><div><h2>Stay and dinner</h2><p>{item.reservation?.length ?? 0} {item.reservation?.length === 1 ? "reservation" : "reservations"}{item.created_at ? `, requested ${formatBookingDate(item.created_at)}` : ""}</p></div><div className="reservation-card-pills"><span className={`reservation-status ${item.status.toLowerCase()}`}>{item.status}</span><PaymentPill status={item.payment_status} reference={item.payment_reference} showReference /></div></div>
                         <BookingDetails items={[
-                            ["Check-in", withCheckTime(formatBookingDate(stay?.check_in_date), stay?.check_in_time)],
-                            ["Check-out", withCheckTime(formatBookingDate(stay?.check_out_date), stay?.check_out_time)],
+                            ["Check-in", <StayDateTime date={stay?.check_in_date} time={stay?.check_in_time} />],
+                            ["Check-out", <StayDateTime date={stay?.check_out_date} time={stay?.check_out_time} />],
                             ["Dining date", formatBookingDate(dining?.reservation_date)],
                             ["Time", dining ? `${formatReservationTime(dining.start_time)}–${formatReservationTime(dining.end_time)}` : "—"],
                         ]} />
