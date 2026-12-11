@@ -83,9 +83,10 @@ export class RoomStep extends WizardStepBase implements WizardStep {
             field("Room", createElement("select", { required: true, value: form.roomId, onChange: (event: ChangeEvent<HTMLSelectElement>) => update("roomId", event.target.value) },
                 createElement("option", { value: "" }, "Choose a room"),
                 ...rooms.map((room, index) => createElement("option", { key: room.room_id, value: room.room_id, disabled: roomAvailability[index].disabled }, `${room.hotel?.name ? `${room.hotel.name} · ` : ""}${room.room_type} · ₱${room.price_per_night.toLocaleString()}/night${roomAvailability[index].label ? ` · ${roomAvailability[index].label}` : ""}`)))),
-            createElement(AvailabilityCalendar, { roomId: Number(form.roomId) || null, checkIn: form.checkIn, checkOut: form.checkOut, onChange: (dates: { checkIn: string; checkOut: string }) => { update("checkIn", dates.checkIn); update("checkOut", dates.checkOut); } }),
             field("Check-in", createElement("input", { required: true, type: "date", min: today, value: form.checkIn, onChange: (event: ChangeEvent<HTMLInputElement>) => update("checkIn", event.target.value) })),
             field("Check-out", createElement("input", { required: true, type: "date", min: getCheckOutMin(form.checkIn, today), value: form.checkOut, onChange: (event: ChangeEvent<HTMLInputElement>) => update("checkOut", event.target.value) })),
+            // H118: the calendar (or its empty note) gets its own full-width row after the dates, so reading and tab order match the layout.
+            createElement(AvailabilityCalendar, { roomId: Number(form.roomId) || null, checkIn: form.checkIn, checkOut: form.checkOut, onChange: (dates: { checkIn: string; checkOut: string }) => { update("checkIn", dates.checkIn); update("checkOut", dates.checkOut); } }),
             createElement("label", { className: "senior-pwd-option" },
                 createElement("input", { type: "checkbox", checked: seniorPwd, onChange: (event: ChangeEvent<HTMLInputElement>) => setSeniorPwd?.(event.target.checked) }),
                 createElement("span", null, SENIOR_PWD_CHECKBOX_LABEL)));
