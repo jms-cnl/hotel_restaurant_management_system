@@ -3675,3 +3675,7 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
   .manager-app .report-filter-card .admin-crud-add { width: 100%; }
   .combined-wizard .booking-actions > button { flex: 1 1 auto; }
 }
+/* H96b: Staff Reports Download CSV (dark), beside Load report. */
+.manager-app .report-filter-card .admin-report-filter-actions { gap: 10px; flex-wrap: wrap; }
+.manager-app .report-download-button { min-height: 42px; padding: 10px 16px; border: 1px solid #d9ad48; border-radius: 7px; background: transparent; color: #f5d98f; font: inherit; font-weight: 600; cursor: pointer; }
+.manager-app .report-download-button:disabled { opacity: 0.5; cursor: not-allowed; }

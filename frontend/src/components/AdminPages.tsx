@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { apiGet, apiPatch } from "../api";
 import { dashboardReservationReportPath, formatOccupancyRate } from "../adminBookings";
 import { useAuth } from "../auth";
+import { presetRange } from "../dateRanges";
+import { AdminAnalyticsCharts, DashboardRangeControl, money, rangePhrase, type Analytics, type DashboardRange } from "./AdminAnalytics";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { NotificationsView, type NotificationItem } from "./NotificationsPage";
 import { PageHeading } from "./PageHeading";
@@ -17,10 +19,6 @@ type RoomOccupancyReport = {
 
 type ReservationReport = {
     summary: { totalReservations: number };
-};
-
-type RevenueReport = {
-    totalRevenue: number;
 };
 
 type AdminUser = {
@@ -40,39 +38,49 @@ function QuickLink({ to, icon, count, label, empty }: { to: string; icon: ReactN
     </Link>;
 }
 
-const money = (value: number) => new Intl.NumberFormat("en-PH", {
-    style: "currency",
-    currency: "PHP",
-    maximumFractionDigits: 0,
-}).format(value);
-
 export function AdminDashboard() {
     const { user } = useAuth();
     const isAdmin = user?.role?.role_name === "Admin";
     const [occupancyReport, setOccupancyReport] = useState<RoomOccupancyReport | null>(null);
     const [hotelReservationCount, setHotelReservationCount] = useState<number | null>(null);
     const [tableReservationCount, setTableReservationCount] = useState<number | null>(null);
-    const [revenue, setRevenue] = useState<number | null>(null);
     const [registeredUsers, setRegisteredUsers] = useState<number | null>(null);
     const [pendingBookings, setPendingBookings] = useState<number | null>(null);
     const [openMessages, setOpenMessages] = useState<number | null>(null);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(true);
+    const [range, setRange] = useState<DashboardRange>(() => ({ preset: "last30", ...presetRange("last30") }));
+    const [analytics, setAnalytics] = useState<Analytics | null>(null);
+    const [analyticsError, setAnalyticsError] = useState("");
+    const [analyticsLoading, setAnalyticsLoading] = useState(false);
+
+    useEffect(() => {
+        if (!isAdmin) return;
+        let active = true;
+        setAnalyticsLoading(true);
+        setAnalyticsError("");
+        apiGet<Analytics>(`/reports/analytics?date_from=${range.date_from}&date_to=${range.date_to}`)
+            .then(value => { if (active) setAnalytics(value); })
+            .catch(caught => { if (active) { setAnalytics(null); setAnalyticsError(caught instanceof Error ? caught.message : "Unable to load analytics."); } })
+            .finally(() => { if (active) setAnalyticsLoading(false); });
+        return () => { active = false; };
+    }, [isAdmin, range.date_from, range.date_to]);
 
     useEffect(() => {
         let active = true;
         const requests: Array<Promise<void>> = [
             apiGet<RoomOccupancyReport>("/reports/occupancy").then(value => { if (active) setOccupancyReport(value); }),
+        ];
+        if (!isAdmin) requests.push(
             apiGet<ReservationReport>(dashboardReservationReportPath("HOTEL")).then(value => {
                 if (active) setHotelReservationCount(value.summary.totalReservations);
             }),
             apiGet<ReservationReport>(dashboardReservationReportPath("RESTAURANT")).then(value => {
                 if (active) setTableReservationCount(value.summary.totalReservations);
             }),
-        ];
+        );
         if (isAdmin) {
             requests.push(
-                apiGet<RevenueReport>("/reports/revenue").then(value => { if (active) setRevenue(value.totalRevenue); }),
                 apiGet<AdminUser[]>("/admin/users").then(value => { if (active) setRegisteredUsers(value.length); }),
                 apiGet<unknown[]>("/reservations?status=Pending").then(value => { if (active) setPendingBookings(value.length); }),
                 apiGet<SupportMessageSummary[]>("/support-messages").then(value => { if (active) setOpenMessages(value.filter(message => message.status === "open").length); }),
@@ -92,29 +100,33 @@ export function AdminDashboard() {
         return () => { active = false; };
     }, [isAdmin]);
 
+    const phrase = rangePhrase(range);
+    const hotelCount = isAdmin ? analytics?.reservations.byType.HOTEL ?? null : hotelReservationCount;
+    const tableCount = isAdmin ? analytics?.reservations.byType.RESTAURANT ?? null : tableReservationCount;
+    const bookedNote = isAdmin ? `Booked ${phrase}` : "Reservations this month";
     const occupancy = occupancyReport ? formatOccupancyRate(occupancyReport.occupancyRate) : "—";
     const cards: Array<{ label: string; value: string; note: string; icon: ReactNode }> = [
         {
             icon: <OccupancyIcon />,
             label: "Room occupancy",
             value: occupancy,
-            note: occupancyReport ? `${occupancyReport.occupiedRooms} of ${occupancyReport.totalRooms} rooms occupied` : "Current room occupancy",
+            note: occupancyReport ? `${occupancyReport.occupiedRooms} of ${occupancyReport.totalRooms} rooms occupied now` : "Current room occupancy",
         },
         {
             icon: <HotelIcon />,
             label: "Room reservations",
-            value: hotelReservationCount === null ? "—" : String(hotelReservationCount),
-            note: "Reservations this month",
+            value: hotelCount === null ? "—" : String(hotelCount),
+            note: bookedNote,
         },
         {
             icon: <DiningIcon />,
             label: "Table reservations",
-            value: tableReservationCount === null ? "—" : String(tableReservationCount),
-            note: "Dining reservations this month",
+            value: tableCount === null ? "—" : String(tableCount),
+            note: isAdmin ? bookedNote : "Dining reservations this month",
         },
         ...(isAdmin ? [
-            { icon: <PaymentIcon />, label: "Revenue", value: revenue === null ? "—" : money(revenue), note: "Recorded hotel revenue" },
-            { icon: <GuestsIcon />, label: "Registered users", value: registeredUsers === null ? "—" : String(registeredUsers), note: "Registered accounts" },
+            { icon: <PaymentIcon />, label: "Revenue", value: analytics ? money(analytics.revenue.paid) : "—", note: `Paid ${phrase}` },
+            { icon: <GuestsIcon />, label: "Registered users", value: registeredUsers === null ? "—" : String(registeredUsers), note: analytics ? `${analytics.accounts.total} new ${phrase}` : "Registered accounts" },
         ] : []),
     ];
 
@@ -129,6 +141,12 @@ export function AdminDashboard() {
             <QuickLink to="/bookings" icon={<ClockIcon />} count={pendingBookings} label={pendingBookings === 1 ? "booking waiting for approval" : "bookings waiting for approval"} empty="No bookings waiting for approval" />
             <QuickLink to="/support-inbox" icon={<MessageIcon />} count={openMessages} label={openMessages === 1 ? "unread support message" : "unread support messages"} empty="No unread support messages" />
         </nav>}
+        {isAdmin && <section className="admin-analytics" aria-label="Analytics">
+            <DashboardRangeControl range={range} onChange={setRange} />
+            {analyticsError ? <div className="alert error" role="alert">{analyticsError}</div>
+                : analyticsLoading ? <LoadingIndicator label="Loading charts…" />
+                : analytics && <AdminAnalyticsCharts data={analytics} />}
+        </section>}
     </section>;
 }
 
