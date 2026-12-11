@@ -23,7 +23,7 @@ const hotel = { hotel_id: 8, name: "Maison Valment", address: "12 Roxas Blvd, Ma
 const room = { room_id: 51, hotel_id: 8, room_number: "201", room_type: "Deluxe", capacity: 2, grace_period_minutes: 15, price_per_night: 2499, status: "Available", hotel };
 
 const RoomStep = () => {
-    const [form, setForm] = useState({ roomId: "", checkIn: "", checkOut: "", tableId: "", date: "", startTime: "", endTime: "" });
+    const [form, setForm] = useState({ ...wizard.initialCombinedWizardForm });
     const [seniorPwd, setSeniorPwd] = useState(false);
     const step = wizard.createCombinedWizardSteps();
     return step.render({ form, rooms: [room], tables: [], seniorPwd, setSeniorPwd, update: (field: string, value: string) => setForm((current) => ({ ...current, [field]: value })) });
@@ -42,7 +42,7 @@ const gridOrder = () => {
 
 test("H118 room step: Room, Check-in, Check-out, then the calendar empty note, then Senior/PWD", () => {
     render(createElement(RoomStep));
-    assert.deepEqual(gridOrder(), ["Room", "Check-in", "Check-out", "calendar-empty", "senior"]);
+    assert.deepEqual(gridOrder(), ["Room", "Check-in", "calendar-empty", "senior"], "H119: the dates and times sit in one stay grid led by Check-in");
     assert.ok(screen.getByText("Select a room to see its availability calendar."));
 });
 
@@ -51,7 +51,7 @@ test("H118 room step: once a room is chosen the calendar sits after Check-out an
     render(createElement(RoomStep));
     fireEvent.change(screen.getByLabelText("Room"), { target: { value: "51" } });
     await screen.findByRole("button", { name: "Next month" });
-    assert.deepEqual(gridOrder(), ["Room", "Check-in", "Check-out", "calendar", "senior"]);
+    assert.deepEqual(gridOrder(), ["Room", "Check-in", "calendar", "senior"]);
     const checkOut = screen.getByLabelText("Check-out");
     const previousMonth = screen.getByRole("button", { name: "Previous month" });
     const senior = screen.getByRole("checkbox", { name: SENIOR_PWD_CHECKBOX_LABEL });

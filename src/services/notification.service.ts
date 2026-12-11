@@ -49,6 +49,8 @@ export type NotificationBookingPart = {
     reservation_type?: string | null;
     check_in_date?: string | null;
     check_out_date?: string | null;
+    check_in_time?: string | null;
+    check_out_time?: string | null;
     reservation_date?: string | null;
     start_time?: string | null;
     end_time?: string | null;
@@ -56,7 +58,7 @@ export type NotificationBookingPart = {
     restaurant_table?: { table_number?: string | number | null; restaurant?: { name?: string | null } | null } | null;
 };
 
-const BOOKING_PART_SELECT = "reservation_type, check_in_date, check_out_date, reservation_date, start_time, end_time, room(room_number), restaurant_table(table_number, restaurant(name))";
+const BOOKING_PART_SELECT = "reservation_type, check_in_date, check_out_date, check_in_time, check_out_time, reservation_date, start_time, end_time, room(room_number), restaurant_table(table_number, restaurant(name))";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const dateParts = (value?: string | null) => {
@@ -99,6 +101,21 @@ export const formatNotificationTimeRange = (start?: string | null, end?: string 
     return from.period === to.period ? `${from.text}–${to.text} ${to.period}` : `${from.text} ${from.period}–${to.text} ${to.period}`;
 };
 
+const clockText = (value?: string | null) => {
+    const time = clock(value);
+    return time ? `${time.text} ${time.period}` : null;
+};
+
+/** H119: "14 Dec 2026, 2:00 PM – 16 Dec 2026, 12:00 PM"; without stored times (legacy rows) the date range alone. */
+export const formatNotificationStay = (part: Pick<NotificationBookingPart, "check_in_date" | "check_out_date" | "check_in_time" | "check_out_time">) => {
+    const timeIn = clockText(part.check_in_time);
+    const timeOut = clockText(part.check_out_time);
+    const checkIn = formatNotificationDate(part.check_in_date);
+    const checkOut = formatNotificationDate(part.check_out_date);
+    if (!timeIn || !timeOut || !checkIn || !checkOut) return formatNotificationDateRange(part.check_in_date, part.check_out_date);
+    return `${checkIn}, ${timeIn} – ${checkOut}, ${timeOut}`;
+};
+
 const isHotel = (part: NotificationBookingPart) => String(part.reservation_type ?? "").toUpperCase() === "HOTEL";
 const roomName = (part: NotificationBookingPart) => part.room?.room_number != null ? `Room ${part.room.room_number}` : null;
 const tableName = (part: NotificationBookingPart) => {
@@ -107,11 +124,11 @@ const tableName = (part: NotificationBookingPart) => {
     return `Table ${part.restaurant_table.table_number}${restaurant ? ` at ${restaurant}` : ""}`;
 };
 
-/** "Room 102 · 18–19 Dec 2026" or "Table 3 at Sakura Table · 18 Dec 2026, 6:00–8:00 PM"; null when a piece is missing. */
+/** "Room 102 · 18 Dec 2026, 2:00 PM – 19 Dec 2026, 12:00 PM" (or "18–19 Dec 2026" without times) or "Table 3 at Sakura Table · 18 Dec 2026, 6:00–8:00 PM"; null when a piece is missing. */
 export const describeReservation = (part: NotificationBookingPart) => {
     if (isHotel(part)) {
         const name = roomName(part);
-        const dates = formatNotificationDateRange(part.check_in_date, part.check_out_date);
+        const dates = formatNotificationStay(part);
         return name && dates ? `${name} · ${dates}` : null;
     }
     const name = tableName(part);
@@ -126,7 +143,7 @@ export const describeCombinedBooking = (combinedBookingId: number, parts: Notifi
     const dining = parts.find((part) => !isHotel(part));
     const room = hotel && roomName(hotel);
     const table = dining && tableName(dining);
-    const dates = hotel && formatNotificationDateRange(hotel.check_in_date, hotel.check_out_date);
+    const dates = hotel && formatNotificationStay(hotel);
     return room && table && dates ? `Combined booking #${combinedBookingId} (${room} + ${table}, ${dates})` : null;
 };
 

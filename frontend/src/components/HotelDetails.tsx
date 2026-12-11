@@ -5,7 +5,8 @@ import { useAuth } from "../auth";
 import { loginRequiredTarget } from "../appAccess";
 import { useDirtyForm } from "../dirtyForm";
 import { buildHotelReservationPayload, isVenueBookable, mergeRoomMedia, refreshRoomMediaOnce } from "../customerData";
-import { getBookingDateTimeBounds, getCheckOutMin, validateHotelBookingDates } from "../reservationStats";
+import { getBookingDateTimeBounds, getCheckOutMin, getStartTimeMin, validateHotelBookingDates, validateHotelCheckTimes } from "../reservationStats";
+import { STANDARD_CHECK_IN_TIME, STANDARD_CHECK_OUT_TIME } from "../bookingTime";
 import { getRequestedRoomBookingId, getRoomRequestedForBooking } from "../customerReservationNavigation";
 import { createAvailabilityChecker, emptyAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { MockPaymentStep } from "./MockPaymentStep";
@@ -48,6 +49,8 @@ export function HotelDetails() {
     const [availability, setAvailability] = useState<AvailabilityState>(emptyAvailability);
     const [selectionMessage, setSelectionMessage] = useState("");
     const [dates, setDates] = useState({ checkIn: "", checkOut: "" });
+    const standardTimes = { checkInTime: STANDARD_CHECK_IN_TIME, checkOutTime: STANDARD_CHECK_OUT_TIME };
+    const [times, setTimes] = useState(standardTimes);
     const [specialRequest, setSpecialRequest] = useState("");
     const [seniorPwd, setSeniorPwd] = useState(false);
     const [paymentStep, setPaymentStep] = useState(false);
@@ -55,8 +58,8 @@ export function HotelDetails() {
     const [paymentError, setPaymentError] = useState("");
     const [requestNote, setRequestNote] = useState("");
     const confirmation = useConfirmation();
-    const roomRequestInitial = { dates: { checkIn: "", checkOut: "" }, specialRequest: "", seniorPwd: false, paymentStarted: false };
-    const bookingDirty = useDirtyForm({ dates, specialRequest, seniorPwd, paymentStarted: Object.values(paymentValue).some(Boolean) });
+    const roomRequestInitial = { dates: { checkIn: "", checkOut: "" }, times: standardTimes, specialRequest: "", seniorPwd: false, paymentStarted: false };
+    const bookingDirty = useDirtyForm({ dates, times, specialRequest, seniorPwd, paymentStarted: Object.values(paymentValue).some(Boolean) });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -168,6 +171,7 @@ export function HotelDetails() {
         setAvailability(emptyAvailability);
         setSelectionMessage("");
         setDates(roomRequestInitial.dates);
+        setTimes(standardTimes);
         setSpecialRequest("");
         setSeniorPwd(false);
         bookingDirty.reset(roomRequestInitial);
@@ -182,6 +186,7 @@ export function HotelDetails() {
         setSelectedRoom(null);
         setBookingOpen(false);
         setDates(roomRequestInitial.dates);
+        setTimes(standardTimes);
         setSpecialRequest("");
         setSeniorPwd(false);
         setPaymentStep(false);
@@ -194,7 +199,7 @@ export function HotelDetails() {
         setError("");
         if (availability.loading) return;
         if (!selectedRoom) return;
-        const validationError = validateHotelBookingDates(dates.checkIn, dates.checkOut);
+        const validationError = validateHotelBookingDates(dates.checkIn, dates.checkOut) || validateHotelCheckTimes(dates.checkIn, times.checkInTime, times.checkOutTime);
         if (validationError) {
             setError(validationError);
             return;
@@ -207,11 +212,12 @@ export function HotelDetails() {
         setSaving(true);
         setPaymentError("");
         try {
-            const created = await apiPost<Reservation | null>("/reservations", { ...buildHotelReservationPayload(selectedRoom.room_id, dates.checkIn, dates.checkOut, specialRequest), ...(seniorPwd ? { senior_pwd_discount: true } : {}), ...mockPaymentPayload(result) });
+            const created = await apiPost<Reservation | null>("/reservations", { ...buildHotelReservationPayload(selectedRoom.room_id, dates.checkIn, dates.checkOut, specialRequest, times), ...(seniorPwd ? { senior_pwd_discount: true } : {}), ...mockPaymentPayload(result) });
             invalidateRoomCalendar(selectedRoom.room_id);
             setSelectedRoom(null);
             setBookingOpen(false);
             setDates(roomRequestInitial.dates);
+            setTimes(standardTimes);
             setSpecialRequest("");
             setSeniorPwd(false);
             setPaymentValue(emptyMockPayment);
@@ -289,9 +295,14 @@ export function HotelDetails() {
                             {(props) => <BookingResourceOptions {...props} kind="room" items={rooms.filter((room) => room.status.toLowerCase() === "available")} unavailableIds={availability.unavailableRoomIds} value={selectedRoom ? String(selectedRoom.room_id) : ""} onChange={(roomId) => { setSelectedRoom(rooms.find((room) => String(room.room_id) === roomId) ?? null); setSelectionMessage(""); }} />}
                         </BookingField>
                         <AvailabilityCalendar roomId={selectedRoom?.room_id} checkIn={dates.checkIn} checkOut={dates.checkOut} onChange={(next) => { setDates(next); setSelectionMessage(""); }} />
+                        {/* H119: Check-in + Time in on one row, Check-out + Time out on the next. */}
                         <div className="booking-form-row">
                             <BookingField label="Check-in" error={fieldError("checkIn")}>{(props) => <input {...props} type="date" min={bookingBounds.today} required value={dates.checkIn} onChange={(event) => { setDates({ ...dates, checkIn: event.target.value }); setSelectionMessage(""); }} />}</BookingField>
+                            <BookingField label="Time in" error={fieldError("timeIn")}>{(props) => <input {...props} type="time" min={getStartTimeMin(dates.checkIn, bookingBounds.today, bookingBounds.currentTime)} required value={times.checkInTime} onChange={(event) => setTimes({ ...times, checkInTime: event.target.value })} />}</BookingField>
+                        </div>
+                        <div className="booking-form-row">
                             <BookingField label="Check-out" error={fieldError("checkOut")}>{(props) => <input {...props} type="date" min={getCheckOutMin(dates.checkIn, bookingBounds.today)} required value={dates.checkOut} onChange={(event) => { setDates({ ...dates, checkOut: event.target.value }); setSelectionMessage(""); }} />}</BookingField>
+                            <BookingField label="Time out" error={fieldError("timeOut")}>{(props) => <input {...props} type="time" required value={times.checkOutTime} onChange={(event) => setTimes({ ...times, checkOutTime: event.target.value })} />}</BookingField>
                         </div>
                         <BookingField label="Special requests (optional)">{(props) => <textarea {...props} rows={3} value={specialRequest} onChange={(event) => setSpecialRequest(event.target.value)} placeholder="Anything we should know before your stay" />}</BookingField>
                         <label className="senior-pwd-option"><input type="checkbox" checked={seniorPwd} onChange={(event) => setSeniorPwd(event.target.checked)} /><span>{SENIOR_PWD_CHECKBOX_LABEL}</span></label>

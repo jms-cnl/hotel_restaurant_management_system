@@ -3,6 +3,9 @@ export type HotelReservationPayload = {
     room_id: number;
     check_in_date: string;
     check_out_date: string;
+    /** H119 time in / time out ("HH:MM"). */
+    check_in_time?: string;
+    check_out_time?: string;
     special_request?: string | null;
 };
 
@@ -197,12 +200,14 @@ export const buildHotelReservationPayload = (
     roomId: number,
     checkIn: string,
     checkOut: string,
-    specialRequest?: string
+    specialRequest?: string,
+    times?: { checkInTime: string; checkOutTime: string }
 ): HotelReservationPayload => ({
     reservation_type: "HOTEL",
     room_id: roomId,
     check_in_date: checkIn,
     check_out_date: checkOut,
+    ...(times ? { check_in_time: times.checkInTime, check_out_time: times.checkOutTime } : {}),
     ...(specialRequest !== undefined ? { special_request: specialRequest.trim() || null } : {}),
 });
 
@@ -226,6 +231,9 @@ export const buildCombinedBookingPayload = (input: {
     roomId: number;
     checkIn: string;
     checkOut: string;
+    /** H119 room time in / time out. */
+    checkInTime?: string;
+    checkOutTime?: string;
     tableId: number;
     date: string;
     startTime: string;
@@ -238,6 +246,8 @@ export const buildCombinedBookingPayload = (input: {
         room_id: input.roomId,
         check_in_date: input.checkIn,
         check_out_date: input.checkOut,
+        ...(input.checkInTime ? { check_in_time: input.checkInTime } : {}),
+        ...(input.checkOutTime ? { check_out_time: input.checkOutTime } : {}),
         ...(input.seniorPwd ? { senior_pwd_discount: true } : {}),
     },
     restaurant_reservation: {

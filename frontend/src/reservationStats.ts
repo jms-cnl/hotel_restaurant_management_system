@@ -84,6 +84,14 @@ export const validateHotelBookingDates = (checkIn: string, checkOut: string, now
     return "";
 };
 
+/** H119: both room times are required; on a check-in today the time in must still be ahead (Manila time). */
+export const validateHotelCheckTimes = (checkIn: string, timeIn: string, timeOut: string, now = new Date()) => {
+    const { today, currentTime } = getBookingDateTimeBounds(now);
+    if (!timeIn || !timeOut) return "Choose a time in and a time out.";
+    if (checkIn === today && timeIn.slice(0, 5) <= currentTime) return "Time in must be in the future.";
+    return "";
+};
+
 export const validateDiningBooking = (date: string, startTime: string, endTime: string, now = new Date()) => {
     const { today, currentTime } = getBookingDateTimeBounds(now);
     if (!date) return "Choose a reservation date.";

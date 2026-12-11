@@ -46,6 +46,9 @@ export type Reservation = {
     table_id?: number | null;
     check_in_date?: string | null;
     check_out_date?: string | null;
+    /** H119 room time in / time out ("HH:MM:SS"); null on legacy rows and table bookings. */
+    check_in_time?: string | null;
+    check_out_time?: string | null;
     reservation_date?: string | null;
     start_time?: string | null;
     end_time?: string | null;

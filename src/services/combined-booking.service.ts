@@ -12,6 +12,7 @@ import {
     findNamedAvailabilityConflict,
     hasReservationEnded,
     validateReservation,
+    withStandardCheckTimes,
     type ReservationInput
 } from "./reservation.service.js";
 import { createReservationNotification } from "./notification.service.js";
@@ -115,7 +116,7 @@ const validateCombinedChildren = async (userId: string, children: unknown) => {
             if (hotelConflict || restaurantConflict) throw new ReservationError("Combined booking contains overlapping reservations", 409);
         }
     }
-    return normalized;
+    return normalized.map(withStandardCheckTimes);
 };
 
 export const createCombinedBooking = async (payload: {
@@ -142,6 +143,8 @@ export const createCombinedBooking = async (payload: {
         reservation_date: reservation.reservation_date ?? null,
         start_time: reservation.start_time ?? null,
         end_time: reservation.end_time ?? null,
+        check_in_time: reservation.check_in_time ?? null,
+        check_out_time: reservation.check_out_time ?? null,
         special_request: reservation.special_request ?? null,
         ...payment,
         ...amounts[index]

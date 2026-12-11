@@ -10,8 +10,8 @@ const steps = await vite.ssrLoadModule("/src/combinedWizardSteps.ts");
 const flow = await vite.ssrLoadModule("/src/customerCombinedPayment.ts");
 test.after(async () => { await vite.close(); });
 
-const emptyForm = { roomId: "", checkIn: "", checkOut: "", tableId: "", date: "", startTime: "", endTime: "" };
-const validForm = { roomId: "1", checkIn: "2999-12-10", checkOut: "2999-12-12", tableId: "2", date: "2999-12-11", startTime: "18:00", endTime: "19:00" };
+const emptyForm = { roomId: "", checkIn: "", checkOut: "", tableId: "", date: "", startTime: "", endTime: "", checkInTime: "14:00", checkOutTime: "12:00" };
+const validForm = { roomId: "1", checkIn: "2999-12-10", checkOut: "2999-12-12", tableId: "2", date: "2999-12-11", startTime: "18:00", endTime: "19:00", checkInTime: "14:00", checkOutTime: "12:00" };
 
 test("combined wizard steps advance Room → Table → Review and validate before continuing", () => {
     const room = steps.createCombinedWizardSteps();

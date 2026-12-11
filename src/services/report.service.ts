@@ -98,6 +98,9 @@ const projectReportReservation = (reservation: Record<string, any>) => ({
     combined_booking_id: reservation.combined_booking_id,
     check_in_date: reservation.check_in_date,
     check_out_date: reservation.check_out_date,
+    // H119 time in / time out beside the stay dates (null on legacy rows and table bookings).
+    check_in_time: reservation.check_in_time ?? null,
+    check_out_time: reservation.check_out_time ?? null,
     reservation_date: reservation.reservation_date,
     start_time: reservation.start_time,
     end_time: reservation.end_time,
@@ -136,7 +139,7 @@ export const getReservationRows = async (filters: ReportFilters = {}, req?: Requ
     if (relatedIds.tableIds?.length === 0 && filters.type === "RESTAURANT") return [];
     if (isStaff && assignedTableIds?.length === 0 && filters.type === "RESTAURANT") return [];
     let query = client.from("reservation")
-        .select("reservation_id, reservation_type, status, room_id, table_id, combined_booking_id, check_in_date, check_out_date, reservation_date, start_time, end_time, senior_pwd_discount, subtotal_amount, discount_amount, total_amount, amount_paid, balance_due, room:room(room_id, room_number, room_type, price_per_night), restaurant_table:restaurant_table(table_id, table_number, restaurant:restaurant(name))")
+        .select("reservation_id, reservation_type, status, room_id, table_id, combined_booking_id, check_in_date, check_out_date, check_in_time, check_out_time, reservation_date, start_time, end_time, senior_pwd_discount, subtotal_amount, discount_amount, total_amount, amount_paid, balance_due, room:room(room_id, room_number, room_type, price_per_night), restaurant_table:restaurant_table(table_id, table_number, restaurant:restaurant(name))")
         .order("created_at", { ascending: false });
     if (filters.status) query = query.eq("status", filters.status);
     if (filters.type) query = query.eq("reservation_type", filters.type);

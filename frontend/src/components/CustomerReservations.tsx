@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { apiDelete, apiGet } from "../api";
 import { canCancelCombinedBooking, canCancelReservation, collectionState, combinedVenueLabel, countWhenAvailable, customerReservationsForCategory } from "../customerData";
 import { countCustomerBookingStats, countUpcomingBookings, getTodayInManila } from "../reservationStats";
-import { formatReservationTime } from "../bookingTime";
+import { formatReservationTime, withCheckTime } from "../bookingTime";
 import { activateCombinedBookingTag, getCombinedBookingTargetId, getRequestedCombinedBookingId } from "../customerReservationNavigation";
 import { PaymentPill } from "./PaymentPill";
 import type { CombinedBooking, Reservation, RestaurantTable, Room } from "../types";
@@ -186,8 +186,8 @@ export function CustomerReservations() {
                     <div className="reservation-details">
                         <div className="reservation-card-heading"><div><h2>{hotelName} and {diningName}</h2>{room?.hotel?.address && <p>{room.hotel.address}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(booking.status)}`}>{booking.status}</span><PaymentPill status={booking.payment_status} reference={booking.payment_reference} showReference /><SeniorPwdBadge rows={booking.reservation ?? []} audience="customer" /></div></div>
                         <BookingDetails items={[
-                            ["Check-in", formatBookingDate(hotelReservation?.check_in_date)],
-                            ["Check-out", formatBookingDate(hotelReservation?.check_out_date)],
+                            ["Check-in", withCheckTime(formatBookingDate(hotelReservation?.check_in_date), hotelReservation?.check_in_time)],
+                            ["Check-out", withCheckTime(formatBookingDate(hotelReservation?.check_out_date), hotelReservation?.check_out_time)],
                             ["Dining date", formatBookingDate(diningReservation?.reservation_date)],
                             ["Time", <CombinedDiningTime startTime={diningReservation?.start_time} endTime={diningReservation?.end_time} />],
                             ...bookingAmountItems(booking.reservation ?? []),
@@ -214,8 +214,8 @@ export function CustomerReservations() {
                     <div className="reservation-details">
                         <div className="reservation-card-heading"><div><h2>{title}</h2>{item.combined_booking_id != null && <CombinedBookingTag bookingId={item.combined_booking_id} onActivate={() => activateCombinedBookingTag(item.combined_booking_id!, () => { setCategory("COMBINED"); setStatus("all"); }, setHighlightedCombinedId)} />}{location && <p>{location}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span><PaymentPill status={item.payment_status} reference={item.payment_reference} showReference /><SeniorPwdBadge rows={[item]} audience="customer" /></div></div>
                         <BookingDetails items={[...((isHotel ? [
-                            ["Check-in", formatBookingDate(item.check_in_date)],
-                            ["Check-out", formatBookingDate(item.check_out_date)],
+                            ["Check-in", withCheckTime(formatBookingDate(item.check_in_date), item.check_in_time)],
+                            ["Check-out", withCheckTime(formatBookingDate(item.check_out_date), item.check_out_time)],
                             ["Room", roomLabel],
                         ] : [
                             ["Table", tableNumber != null ? `Table ${tableNumber}` : "—"],

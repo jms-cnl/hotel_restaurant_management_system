@@ -244,9 +244,9 @@ test("generic combined booking accepts exactly one HOTEL and one RESTAURANT rese
         const rpcCalls = calls.filter((call) => call.url.pathname.endsWith("/rpc/create_combined_booking"));
         assert.equal(rpcCalls.length, 1);
         assert.deepEqual(rpcCalls[0].body.p_reservations.map(({ payment_status, payment_reference, ...row }) => row), [
-            { reservation_type: "RESTAURANT", room_id: null, table_id: 2, check_in_date: null, check_out_date: null, reservation_date: CHECK_IN, start_time: "18:00", end_time: "19:00", special_request: null,
+            { reservation_type: "RESTAURANT", room_id: null, table_id: 2, check_in_date: null, check_out_date: null, reservation_date: CHECK_IN, start_time: "18:00", end_time: "19:00", special_request: null, check_in_time: null, check_out_time: null,
                 senior_pwd_discount: false, subtotal_amount: 500, discount_amount: 0, total_amount: 500, amount_paid: 500, balance_due: 0 },
-            { reservation_type: "HOTEL", room_id: 1, table_id: null, check_in_date: CHECK_IN, check_out_date: CHECK_OUT, reservation_date: null, start_time: null, end_time: null, special_request: null,
+            { reservation_type: "HOTEL", room_id: 1, table_id: null, check_in_date: CHECK_IN, check_out_date: CHECK_OUT, reservation_date: null, start_time: null, end_time: null, special_request: null, check_in_time: "14:00", check_out_time: "12:00",
                 // H113: 2 nights x 2,499 (tests/helpers/room-price.mjs); 50% down payment paid now.
                 senior_pwd_discount: false, subtotal_amount: 4998, discount_amount: 0, total_amount: 4998, amount_paid: 2499, balance_due: 2499 },
         ]);

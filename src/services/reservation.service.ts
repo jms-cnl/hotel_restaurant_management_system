@@ -1,6 +1,7 @@
 import { supabase } from "../config/supabase.js";
 import { createReservationNotification } from "./notification.service.js";
 import { randomBytes } from "node:crypto";
+import { STANDARD_CHECK_IN_TIME, STANDARD_CHECK_OUT_TIME } from "../constants/check-times.js";
 import { hotelBookingAmounts, PROTECTED_AMOUNT_FIELDS, roomPricing, tableBookingAmounts, type StoredBookingAmounts } from "./booking-pricing.js";
 
 const BLOCKING_STATUSES = ["Pending", "Confirmed"];
@@ -29,6 +30,9 @@ export type ReservationInput = {
     reservation_date?: string | null;
     start_time?: string | null;
     end_time?: string | null;
+    /** H119 HOTEL only: "HH:MM" or "HH:MM:SS"; the standard 14:00 / 12:00 is stored when omitted. */
+    check_in_time?: string | null;
+    check_out_time?: string | null;
     status?: string;
     special_request?: string | null;
     combined_booking_id?: number | null;
@@ -63,7 +67,14 @@ const isDate = (value: string) => {
     const parsed = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
-const isTime = (value: string) => /^\d{2}:\d{2}(:\d{2})?$/.test(value) && Number(value.slice(0, 2)) < 24 && Number(value.slice(3, 5)) < 60;
+const isTime = (value: string) => /^\d{2}:\d{2}(:\d{2})?$/.test(value) && Number(value.slice(0, 2)) < 24 && Number(value.slice(3, 5)) < 60 &&
+    (value.length === 5 || Number(value.slice(6, 8)) < 60);
+const hasCheckTime = (value: unknown) => value !== null && value !== undefined;
+const assertCheckTimes = (reservation: Pick<ReservationInput, "check_in_time" | "check_out_time">) => {
+    for (const value of [reservation.check_in_time, reservation.check_out_time] as unknown[]) {
+        if (hasCheckTime(value) && (typeof value !== "string" || !isTime(value))) throw new ReservationError("Check-in or check-out time is invalid");
+    }
+};
 const timeValue = (value: string) => value.length === 5 ? `${value}:00` : value;
 const manilaDateTimeFormatter = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Manila",
@@ -109,6 +120,9 @@ const assertDateAndTimeRules = (reservation: ReservationInput, checkFutureStart 
 
     if (type !== "HOTEL" && type !== "RESTAURANT") throw new ReservationError("reservation_type must be HOTEL or RESTAURANT");
     if (hasRoom === hasTable) throw new ReservationError("A reservation must reference exactly one room or table");
+    if (type !== "HOTEL" && (hasCheckTime(reservation.check_in_time) || hasCheckTime(reservation.check_out_time))) {
+        throw new ReservationError("Check-in and check-out times apply only to hotel room bookings");
+    }
 
     if (type === "HOTEL") {
         if (!hasRoom || !reservation.check_in_date || !reservation.check_out_date) {
@@ -117,7 +131,9 @@ const assertDateAndTimeRules = (reservation: ReservationInput, checkFutureStart 
         if (!isDate(reservation.check_in_date) || !isDate(reservation.check_out_date) || reservation.check_in_date >= reservation.check_out_date) {
             throw new ReservationError("Hotel check-in and check-out dates are invalid or out of order");
         }
-        if (checkFutureStart) assertReservationStartIsFuture(reservation.check_in_date);
+        assertCheckTimes(reservation);
+        // A given time in on today's date must still be ahead; times never change availability, nights or pricing.
+        if (checkFutureStart) assertReservationStartIsFuture(reservation.check_in_date, reservation.check_in_time ?? undefined);
         return;
     }
 
@@ -229,6 +245,13 @@ const assertAvailability = async (reservation: ReservationInput, excludeId?: num
         const namedConflict = await findNamedAvailabilityConflict([reservation]);
         throw new ReservationError(namedConflict ?? "The requested room or table is not available", 409);
     }
+};
+
+/** HOTEL rows get the standard time in / time out when the booking left them out; other rows are returned unchanged. */
+export const withStandardCheckTimes = <T extends ReservationInput>(reservation: T): T => reservation.reservation_type.toUpperCase() !== "HOTEL" ? reservation : {
+    ...reservation,
+    check_in_time: reservation.check_in_time ?? STANDARD_CHECK_IN_TIME,
+    check_out_time: reservation.check_out_time ?? STANDARD_CHECK_OUT_TIME
 };
 
 export const validateReservation = async (reservation: ReservationInput, excludeId?: number, allowExistingStatus = false, checkFutureStart = true) => {
@@ -347,7 +370,7 @@ export const createReservation = async (reservation: ReservationInput, changedBy
     const seniorPwd = parseSeniorPwdDiscount(seniorPwdInput, normalized.reservation_type);
     requireCustomerMockPayment(reservation.mock_payment, actorRole);
     const amounts = await bookingAmountsFor(normalized, seniorPwd, payment.payment_status === "paid");
-    const { data, error } = await supabase.from("reservation").insert({ ...normalized, ...amounts }).select().single();
+    const { data, error } = await supabase.from("reservation").insert({ ...withStandardCheckTimes(normalized), ...amounts }).select().single();
     if (error?.code === "23P01") {
         const namedConflict = await findNamedAvailabilityConflict([normalized]);
         throw new ReservationError(namedConflict ?? "This room or table is already booked for that time.", 409);
@@ -387,7 +410,7 @@ export const updateReservation = async (id: number, reservation: Partial<Reserva
     if (reservation.status && reservation.status !== current.status) throw new ReservationError("Use the status endpoint to change reservation status");
 
     const merged = { ...current, ...reservation, status: current.status } as ReservationRecord;
-    const dateTimeFields = ["check_in_date", "check_out_date", "reservation_date", "start_time", "end_time"] as const;
+    const dateTimeFields = ["check_in_date", "check_out_date", "check_in_time", "check_out_time", "reservation_date", "start_time", "end_time"] as const;
     const dateTimeChanged = dateTimeFields.some((field) => Object.hasOwn(reservation, field) && reservation[field] !== current[field]);
     await validateReservation(merged, id, true, dateTimeChanged);
     const { data, error } = await supabase.from("reservation").update({ ...reservation, reservation_type: merged.reservation_type.toUpperCase(), updated_at: new Date().toISOString() }).eq("reservation_id", id).select().single();

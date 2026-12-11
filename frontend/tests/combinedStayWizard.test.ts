@@ -19,6 +19,8 @@ const completeForm = {
     reservation_date: "2026-12-02",
     start_time: "18:00",
     end_time: "19:00",
+    check_in_time: "14:00",
+    check_out_time: "12:00",
 };
 
 test("wizard gates progress on required room and table selections", () => {
@@ -43,7 +45,7 @@ test("wizard enforces dining dates within the inclusive stay range", () => {
 
 test("Customer combined wizard step validation rejects invalid stay, dining date, and time", () => {
     const now = new Date("2026-11-30T04:00:00.000Z");
-    const form = { roomId: "1", checkIn: "2026-12-01", checkOut: "2026-12-03", tableId: "2", date: "2026-12-02", startTime: "18:00", endTime: "19:00" };
+    const form = { roomId: "1", checkIn: "2026-12-01", checkOut: "2026-12-03", tableId: "2", date: "2026-12-02", startTime: "18:00", endTime: "19:00", checkInTime: "14:00", checkOutTime: "12:00" };
     assert.equal(customerWizard.getCombinedWizardStepError("room", { ...form, checkOut: form.checkIn }, now), "Check-out must be at least one day after check-in.");
     assert.equal(customerWizard.getCombinedWizardStepError("table", { ...form, date: "2026-11-30" }, now), "Dining date must be within the hotel stay.");
     assert.equal(customerWizard.getCombinedWizardStepError("table", { ...form, endTime: "18:00" }, now), "End time must be after start time.");
@@ -98,7 +100,7 @@ test("Continue only advances, while explicit Submit on Review submits exactly on
 test("Customer Review shows email, nights, per-night rate, and stay total", () => {
     const review = customerWizard.createCombinedWizardSteps().next()!.next()!;
     const markup = renderToStaticMarkup(review.render({
-        form: { roomId: "12", checkIn: "2026-12-01", checkOut: "2026-12-03", tableId: "5", date: "2026-12-02", startTime: "18:00", endTime: "19:00" },
+        form: { roomId: "12", checkIn: "2026-12-01", checkOut: "2026-12-03", tableId: "5", date: "2026-12-02", startTime: "18:00", endTime: "19:00", checkInTime: "14:00", checkOutTime: "12:00" },
         rooms: [{ room_id: 12, hotel_id: 1, room_number: "12", room_type: "Deluxe", capacity: 2, grace_period_minutes: 15, price_per_night: 1000, status: "Available" }],
         tables: [{ table_id: 5, restaurant_id: 1, table_number: "5", capacity: 4, grace_period_minutes: 15, status: "Available" }],
         user: { user_id: "u1", role_id: 1, first_name: "Ada", last_name: "Lovelace", email: "ada@example.test" },
