@@ -1,5 +1,7 @@
 import type { Request } from "express";
 import { getRequestSupabase, supabase } from "../config/supabase.js";
+import { notificationEmailTemplate } from "./email-templates.js";
+import { appLink, lookupUserEmail, queueEmail, startEmailStep } from "./email-notification.service.js";
 import { InAppNotificationCreator } from "./notification-channel.js";
 
 export type ReservationNotificationType =
@@ -170,6 +172,11 @@ export const createReservationNotification = async (event: ReservationNotificati
     const { userId, reservationId, type } = event;
     const content = await buildReservationNotificationContent(event);
     await new InAppNotificationCreator().deliver({ userId, reservationId, ...content, type });
+    // Email is a background copy of the in-app row: started here, never awaited, never able to fail the booking.
+    startEmailStep(async () => {
+        const to = await lookupUserEmail(userId);
+        if (to) queueEmail({ to, ...notificationEmailTemplate({ ...content, link: appLink("/reservations") }) });
+    });
 };
 
 export const getNotifications = async (req: Request) => {

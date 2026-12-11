@@ -2,6 +2,7 @@ import type { Request } from "express";
 import { getRequestSupabase } from "../config/supabase.js";
 import {
     AdminInboxNotificationObserver,
+    SupportMessageEmailObserver,
     SupportMessageHistoryObserver,
     SupportMessageSubject,
     type SupportMessageStatus,
@@ -51,6 +52,7 @@ const createSupportMessageSubject = (req: Request) => {
     const subject = new SupportMessageSubject();
     subject.attach(new SupportMessageHistoryObserver(req));
     subject.attach(new AdminInboxNotificationObserver(req));
+    subject.attach(new SupportMessageEmailObserver(req));
     return subject;
 };
 
@@ -125,6 +127,7 @@ export const updateSupportMessageStatus = async (req: Request, id: string, statu
         actorId: req.auth!.user.id,
         previousStatus: current.data.status as SupportMessageStatus,
         newStatus: status,
+        message: data,
     });
     return data;
 };
