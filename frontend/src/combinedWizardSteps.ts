@@ -3,6 +3,8 @@ import { getBookingDateTimeBounds, getCheckOutMin, getDiningDateBounds, getEndTi
 import type { RestaurantTable, Room } from "./types";
 import type { User } from "./types";
 import { getResourceAvailability, type AvailabilityState } from "./combinedAvailability";
+import { AvailabilityCalendar } from "./components/AvailabilityCalendar";
+import { roomPricing, SENIOR_PWD_CHECKBOX_LABEL, formatPeso } from "./mockPayment";
 
 export const shouldSubmitCombinedBooking = (action: "continue" | "submit", step: string, reviewStep: string) => action === "submit" && step === reviewStep;
 
@@ -23,6 +25,9 @@ export type CombinedWizardContext = {
     user?: User | null;
     update: (field: keyof CombinedWizardForm, value: string) => void;
     availability?: AvailabilityState;
+    /** H113: Senior Citizen / PWD discount on the room. */
+    seniorPwd?: boolean;
+    setSeniorPwd?: (value: boolean) => void;
 };
 
 export interface WizardStep {
@@ -71,15 +76,19 @@ export class RoomStep extends WizardStepBase implements WizardStep {
         return getCombinedWizardStepError("room", form) === "";
     }
 
-    render({ form, rooms, update, availability }: CombinedWizardContext) {
+    render({ form, rooms, update, availability, seniorPwd = false, setSeniorPwd }: CombinedWizardContext) {
         const { today } = getBookingDateTimeBounds();
         const roomAvailability = getResourceAvailability(rooms, availability?.unavailableRoomIds ?? [], "room");
         return createElement("div", { className: "combined-wizard-fields" },
             field("Room", createElement("select", { required: true, value: form.roomId, onChange: (event: ChangeEvent<HTMLSelectElement>) => update("roomId", event.target.value) },
                 createElement("option", { value: "" }, "Choose a room"),
                 ...rooms.map((room, index) => createElement("option", { key: room.room_id, value: room.room_id, disabled: roomAvailability[index].disabled }, `${room.hotel?.name ? `${room.hotel.name} · ` : ""}${room.room_type} · ₱${room.price_per_night.toLocaleString()}/night${roomAvailability[index].label ? ` · ${roomAvailability[index].label}` : ""}`)))),
+            createElement(AvailabilityCalendar, { roomId: Number(form.roomId) || null, checkIn: form.checkIn, checkOut: form.checkOut, onChange: (dates: { checkIn: string; checkOut: string }) => { update("checkIn", dates.checkIn); update("checkOut", dates.checkOut); } }),
             field("Check-in", createElement("input", { required: true, type: "date", min: today, value: form.checkIn, onChange: (event: ChangeEvent<HTMLInputElement>) => update("checkIn", event.target.value) })),
-            field("Check-out", createElement("input", { required: true, type: "date", min: getCheckOutMin(form.checkIn, today), value: form.checkOut, onChange: (event: ChangeEvent<HTMLInputElement>) => update("checkOut", event.target.value) })));
+            field("Check-out", createElement("input", { required: true, type: "date", min: getCheckOutMin(form.checkIn, today), value: form.checkOut, onChange: (event: ChangeEvent<HTMLInputElement>) => update("checkOut", event.target.value) })),
+            createElement("label", { className: "senior-pwd-option" },
+                createElement("input", { type: "checkbox", checked: seniorPwd, onChange: (event: ChangeEvent<HTMLInputElement>) => setSeniorPwd?.(event.target.checked) }),
+                createElement("span", null, SENIOR_PWD_CHECKBOX_LABEL)));
     }
 }
 
@@ -109,14 +118,14 @@ export class ReviewStep extends WizardStepBase implements WizardStep {
 
     canAdvance() { return false; }
 
-    render({ form, rooms, tables, user }: CombinedWizardContext) {
+    render({ form, rooms, tables, user, seniorPwd = false }: CombinedWizardContext) {
         const room = rooms.find((item) => item.room_id === Number(form.roomId));
         const table = tables.find((item) => item.table_id === Number(form.tableId));
         const nights = form.checkIn && form.checkOut ? Math.max(0, (Date.parse(`${form.checkOut}T00:00:00Z`) - Date.parse(`${form.checkIn}T00:00:00Z`)) / 86_400_000) : 0;
         const rate = room ? Number(room.price_per_night) : undefined;
         return createElement("div", { className: "combined-wizard-review" },
             createElement("section", null, createElement("h3", null, "Guest"), createElement("p", null, user ? `${user.first_name} ${user.last_name}`.trim() : ""), createElement("p", null, user?.email ?? "")),
-            createElement("section", null, createElement("h3", null, "Hotel stay"), createElement("p", null, room ? `${room.room_type} · Room ${room.room_number}` : "Room not selected"), createElement("small", null, `${form.checkIn} – ${form.checkOut}`), createElement("p", null, `${nights} ${nights === 1 ? "night" : "nights"}${rate === undefined ? "" : ` × ₱${rate.toLocaleString("en-PH")}/night`}`), rate === undefined ? null : createElement("strong", null, `₱${(nights * rate).toLocaleString("en-PH")} total`)),
+            createElement("section", null, createElement("h3", null, "Hotel stay"), createElement("p", null, room ? `${room.room_type} · Room ${room.room_number}` : "Room not selected"), createElement("small", null, `${form.checkIn} – ${form.checkOut}`), createElement("p", null, `${nights} ${nights === 1 ? "night" : "nights"}${rate === undefined ? "" : ` × ₱${rate.toLocaleString("en-PH")}/night`}`), rate === undefined ? null : createElement("strong", null, `₱${(nights * rate).toLocaleString("en-PH")} total`), rate !== undefined && seniorPwd ? createElement("p", { className: "senior-pwd-review" }, `Senior/PWD discount applied: ${formatPeso(roomPricing(form.checkIn, form.checkOut, rate, true).total)} after 20% off`) : null),
             createElement("section", null, createElement("h3", null, "Restaurant table"), createElement("p", null, table ? `${table.restaurant?.name ? `${table.restaurant.name} · ` : ""}Table ${table.table_number}` : "Table not selected"), createElement("small", null, `${form.date} · ${form.startTime}–${form.endTime}`)));
     }
 }

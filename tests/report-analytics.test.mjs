@@ -195,3 +195,22 @@ test("paid and refunded table bookings count the TABLE_DEPOSIT; /reports/revenue
     assert.equal(revenue.body.restaurantRevenue, 0);
     assert.equal(revenue.body.totalRevenue, revenue.body.hotelRevenue);
 });
+
+test("H113 analytics and /reports/revenue use total_amount when set, else the legacy price x nights or deposit", async () => {
+    const stored = [
+        // 3 nights x 2,499 with the Senior/PWD discount: total 5,997.60 (legacy rule would give 7,497).
+        { reservation_id: 7, ...pii, reservation_type: "HOTEL", status: "Confirmed", payment_status: "paid", room_id: 1, combined_booking_id: null, created_at: "2026-12-06T01:00:00.000Z", check_in_date: "2026-12-20", check_out_date: "2026-12-23", room: { price_per_night: 2499 }, total_amount: "5997.60" },
+        { reservation_id: 8, ...pii, reservation_type: "RESTAURANT", status: "Confirmed", payment_status: "paid", table_id: 4, combined_booking_id: null, created_at: "2026-12-06T02:00:00.000Z", reservation_date: "2026-12-20", total_amount: 500 },
+        // Legacy row (NULL amounts) keeps the old rule: 100 x 2 nights.
+        { reservation_id: 9, ...pii, reservation_type: "HOTEL", status: "Confirmed", payment_status: "paid", room_id: 2, combined_booking_id: null, created_at: "2026-12-07T01:00:00.000Z", check_in_date: "2026-12-24", check_out_date: "2026-12-26", room: { price_per_night: 100 }, total_amount: null },
+    ];
+    const db = dbFetch({ reservation: stored });
+    const result = await withFetch(db, getAnalytics);
+    assert.equal(result.revenue.paid, 5997.6 + 500 + 200);
+    assert.deepEqual(result.revenue.perDay.find((entry) => entry.date === "2026-12-06"), { date: "2026-12-06", paid: 6497.6 });
+    const revenue = await withFetch(db, () => invoke(controller.getRevenueReportController, request("Admin")));
+    assert.equal(revenue.statusCode, 200);
+    assert.equal(revenue.body.hotelRevenue, 5997.6 + 200);
+    assert.equal(revenue.body.restaurantRevenue, 500);
+    assert.equal(revenue.body.totalRevenue, 5997.6 + 200 + 500);
+});

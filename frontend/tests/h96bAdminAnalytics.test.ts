@@ -151,22 +151,10 @@ test("H96b x-axis labels are thinned to at most 8 and always include the last da
     assert.deepEqual(charts.axisLabelIndexes(5), [0, 1, 2, 3, 4]);
 });
 
-test("H96b toCsv escapes quotes, commas and newlines", () => {
-    assert.equal(reports.toCsv([["Date", "Booking"], ["2026-12-01", "Table 3 · Salt, Lobby"], ['Say "hi"', "line\nbreak"]]),
-        'Date,Booking\r\n2026-12-01,"Table 3 · Salt, Lobby"\r\n"Say ""hi""","line\nbreak"');
-});
-
 const reservationData = { summary: { totalReservations: 2 }, reservations: [
     { reservation_type: "HOTEL", check_in_date: "2026-12-01", check_out_date: "2026-12-03", status: "Confirmed", combined_booking_id: 4, room: { room_number: "102" } },
     { reservation_type: "RESTAURANT", reservation_date: "2026-12-02", start_time: "18:00:00", end_time: "20:00:00", status: "Pending", restaurant_table: { table_number: "3", restaurant: { name: "Salt, Lobby" } } },
 ] };
-
-test("H96b reportCsv matches the report table and names the file by range", () => {
-    assert.equal(reports.reportCsv("reservations", reservationData),
-        'Date,Type,Booking,Status,Combined\r\n2026-12-01 – 2026-12-03,Hotel,Room 102,Confirmed,Yes\r\n2026-12-02 18:00–20:00,Table,"Table 3 · Salt, Lobby",Pending,No');
-    assert.equal(reports.reportCsvFilename("reservations", { date_from: "2026-12-01", date_to: "2026-12-11" }), "reservations-report-2026-12-01-to-2026-12-11.csv");
-    assert.equal(reports.reportCsvFilename("revenue", { date_from: "", date_to: "" }), "revenue-report-all-dates.csv");
-});
 
 const mockReports = (data: unknown) => {
     requests.length = 0;
@@ -197,33 +185,3 @@ test("H96b Reports date presets fill From and To; Custom keeps the typed dates",
     assert.equal(from.value, "2026-10-05");
 });
 
-test("H96b Download CSV saves the loaded rows with a BOM and is disabled with no rows", async () => {
-    const saved: Blob[] = [];
-    const urlApi = URL as unknown as Record<string, unknown>;
-    const original = { create: urlApi.createObjectURL, revoke: urlApi.revokeObjectURL };
-    const anchorProto = Object.getPrototypeOf(document.createElement("a"));
-    const originalClick = anchorProto.click;
-    let downloadName = "";
-    urlApi.createObjectURL = (blob: Blob) => { saved.push(blob); return "blob:report"; };
-    urlApi.revokeObjectURL = () => {};
-    anchorProto.click = function (this: HTMLAnchorElement) { downloadName = this.download; };
-    try {
-        mockReports(reservationData);
-        const button = await screen.findByRole("button", { name: "Download CSV" });
-        await waitFor(() => assert.equal((button as HTMLButtonElement).disabled, false));
-        fireEvent.click(button);
-        assert.equal(saved.length, 1);
-        assert.equal(downloadName, "reservations-report-all-dates.csv");
-        const bytes = new Uint8Array(await saved[0].arrayBuffer());
-        assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf], "UTF-8 BOM");
-        assert.match(await saved[0].text(), /Date,Type,Booking,Status,Combined/);
-        cleanup();
-        mockReports({ summary: {}, reservations: [] });
-        await screen.findByText("No matching records.");
-        assert.equal((screen.getByRole("button", { name: "Download CSV" }) as HTMLButtonElement).disabled, true);
-    } finally {
-        urlApi.createObjectURL = original.create;
-        urlApi.revokeObjectURL = original.revoke;
-        anchorProto.click = originalClick;
-    }
-});

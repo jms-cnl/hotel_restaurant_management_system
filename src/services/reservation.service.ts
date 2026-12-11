@@ -1,6 +1,7 @@
 import { supabase } from "../config/supabase.js";
 import { createReservationNotification } from "./notification.service.js";
 import { randomBytes } from "node:crypto";
+import { hotelBookingAmounts, PROTECTED_AMOUNT_FIELDS, roomPricing, tableBookingAmounts, type StoredBookingAmounts } from "./booking-pricing.js";
 
 const BLOCKING_STATUSES = ["Pending", "Confirmed"];
 
@@ -32,6 +33,7 @@ export type ReservationInput = {
     special_request?: string | null;
     combined_booking_id?: number | null;
     mock_payment?: unknown;
+    senior_pwd_discount?: unknown;
 };
 
 type ReservationRecord = ReservationInput & { reservation_id: number; created_at?: string; updated_at?: string };
@@ -263,6 +265,41 @@ export const rejectDirectPaymentFields = (value: unknown) => {
     if (containsCardData(otherFields)) throw new ReservationPaymentError("Card details are not accepted", 400);
 };
 
+/** Booking amounts are computed and stored by the server: a request that names one is refused, like the payment fields.
+ * On update the Senior Citizen / PWD choice is protected too (it was priced in when the booking was made). */
+export const rejectBookingAmountFields = (value: unknown, includeDiscountChoice = false) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return;
+    const fields: readonly string[] = includeDiscountChoice ? [...PROTECTED_AMOUNT_FIELDS, "senior_pwd_discount"] : PROTECTED_AMOUNT_FIELDS;
+    if (fields.some((field) => Object.hasOwn(value, field))) {
+        throw new ReservationPaymentError(includeDiscountChoice ? "Booking amounts and the Senior Citizen / PWD discount cannot be changed" : "Booking amounts cannot be set directly", 400);
+    }
+};
+
+/** Optional Senior Citizen / PWD choice: a boolean, and only on a HOTEL reservation. */
+export const parseSeniorPwdDiscount = (value: unknown, reservationType: string) => {
+    if (value === undefined) return false;
+    if (typeof value !== "boolean") throw new ReservationError("senior_pwd_discount must be true or false");
+    if (value && reservationType.toUpperCase() !== "HOTEL") throw new ReservationError("The Senior Citizen / PWD discount applies only to hotel room bookings");
+    return value;
+};
+
+const roomRate = async (roomId: number) => {
+    const { data, error } = await supabase.from("room").select("price_per_night").eq("room_id", roomId).limit(1);
+    if (error) throw error;
+    const room = data?.[0];
+    if (!room) throw new ReservationError("Room not found", 404);
+    const rate = Number(room.price_per_night);
+    if (!Number.isFinite(rate) || rate < 0) throw new Error(`Room ${roomId} has no valid price_per_night`);
+    return rate;
+};
+
+/** The amounts stored on a new reservation row: HOTEL from the room's current rate, RESTAURANT the fixed table deposit. */
+export const bookingAmountsFor = async (reservation: Pick<ReservationInput, "reservation_type" | "room_id" | "check_in_date" | "check_out_date">, seniorPwd: boolean, paid: boolean): Promise<StoredBookingAmounts> => {
+    if (reservation.reservation_type.toUpperCase() !== "HOTEL") return tableBookingAmounts(paid);
+    const rate = await roomRate(Number(reservation.room_id));
+    return hotelBookingAmounts(roomPricing(reservation.check_in_date ?? "", reservation.check_out_date ?? "", rate, seniorPwd), seniorPwd, paid);
+};
+
 export const mockPaymentFields = (mockPayment: unknown): { payment_status: "unpaid" | "paid"; payment_reference: string | null } => {
     if (mockPayment === undefined) return { payment_status: "unpaid", payment_reference: null };
     if (!mockPayment || typeof mockPayment !== "object" || Array.isArray(mockPayment) ||
@@ -299,15 +336,18 @@ export const getReservationById = async (id: number) => {
 
 export const createReservation = async (reservation: ReservationInput, changedBy = reservation.user_id, actorRole = "Customer") => {
     rejectDirectPaymentFields(reservation);
+    rejectBookingAmountFields(reservation);
     const payment = mockPaymentFields(reservation.mock_payment);
     if (reservation.combined_booking_id !== undefined && reservation.combined_booking_id !== null) {
         throw new ReservationError("Reservations cannot be attached directly to a combined booking");
     }
-    const { mock_payment: _mockPayment, ...reservationFields } = reservation;
+    const { mock_payment: _mockPayment, senior_pwd_discount: seniorPwdInput, ...reservationFields } = reservation;
     const normalized = { ...reservationFields, ...payment, reservation_type: reservation.reservation_type.toUpperCase(), status: "Pending" };
     await validateReservation(normalized);
+    const seniorPwd = parseSeniorPwdDiscount(seniorPwdInput, normalized.reservation_type);
     requireCustomerMockPayment(reservation.mock_payment, actorRole);
-    const { data, error } = await supabase.from("reservation").insert(normalized).select().single();
+    const amounts = await bookingAmountsFor(normalized, seniorPwd, payment.payment_status === "paid");
+    const { data, error } = await supabase.from("reservation").insert({ ...normalized, ...amounts }).select().single();
     if (error?.code === "23P01") {
         const namedConflict = await findNamedAvailabilityConflict([normalized]);
         throw new ReservationError(namedConflict ?? "This room or table is already booked for that time.", 409);
@@ -333,6 +373,7 @@ export const updateReservation = async (id: number, reservation: Partial<Reserva
         throw new ReservationPaymentError("Invalid mock payment", 400);
     }
     rejectDirectPaymentFields(reservation);
+    rejectBookingAmountFields(reservation, true);
     const { data: current, error: currentError } = await supabase.from("reservation").select("*").eq("reservation_id", id).single();
     if (currentError || !current) throw currentError ?? new ReservationError("Reservation not found", 404);
     if (Object.hasOwn(reservation, "combined_booking_id") && reservation.combined_booking_id !== current.combined_booking_id) {

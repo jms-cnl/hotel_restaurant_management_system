@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { withRoomPrice } from "./helpers/room-price.mjs";
 
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_KEY = "sb_publishable_test-business-data";
@@ -67,6 +68,7 @@ const withDatabase = async (action, { currentStatus = "Pending", currentPaymentS
         if (["room", "restaurant_table"].includes(table) && method === "GET") return jsonResponse([{ hotel_id: 8, restaurant_id: 9 }]);
         throw new Error(`Unexpected database request: ${method} ${url}`);
     };
+    globalThis.fetch = withRoomPrice(globalThis.fetch);
     try { return { result: await action(), calls, get insertedReservation() { return insertedReservation; } }; }
     finally { globalThis.fetch = originalFetch; }
 };

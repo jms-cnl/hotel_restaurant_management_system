@@ -1,5 +1,8 @@
 import { supabase } from "../config/supabase.js";
 import {
+    bookingAmountsFor,
+    parseSeniorPwdDiscount,
+    rejectBookingAmountFields,
     mapStatusHistoryRpcError,
     mockPaymentFields,
     requireCustomerMockPayment,
@@ -62,6 +65,7 @@ const validateCombinedChildren = async (userId: string, children: unknown) => {
         throw new ReservationError("A combined booking must contain exactly one HOTEL and one RESTAURANT reservation");
     }
     if (!userId) throw new ReservationError("user_id is required");
+    for (const reservation of children) rejectBookingAmountFields(reservation);
 
     const normalized = (children as CombinedReservationInput[]).map((reservation) => ({
         ...reservation,
@@ -70,7 +74,10 @@ const validateCombinedChildren = async (userId: string, children: unknown) => {
         status: "Pending"
     })) as ReservationInput[];
 
-    for (const reservation of normalized) await validateReservation(reservation);
+    for (const reservation of normalized) {
+        await validateReservation(reservation);
+        parseSeniorPwdDiscount(reservation.senior_pwd_discount, reservation.reservation_type);
+    }
 
     const hotelReservation = normalized.find((reservation) => reservation.reservation_type === "HOTEL");
     const restaurantReservation = normalized.find((reservation) => reservation.reservation_type === "RESTAURANT");
@@ -123,7 +130,10 @@ export const createCombinedBooking = async (payload: {
     if (payload.status && payload.status !== "Pending") throw new ReservationError("New combined bookings must start with Pending status");
     const validatedReservations = await validateCombinedChildren(payload.user_id, payload.reservations ?? []);
     requireCustomerMockPayment(payload.mock_payment, actorRole);
-    const reservations = validatedReservations.map((reservation) => ({
+    const paid = payment.payment_status === "paid";
+    const amounts = await Promise.all(validatedReservations.map((reservation) =>
+        bookingAmountsFor(reservation, parseSeniorPwdDiscount(reservation.senior_pwd_discount, reservation.reservation_type), paid)));
+    const reservations = validatedReservations.map((reservation, index) => ({
         reservation_type: reservation.reservation_type,
         room_id: reservation.room_id ?? null,
         table_id: reservation.table_id ?? null,
@@ -133,7 +143,8 @@ export const createCombinedBooking = async (payload: {
         start_time: reservation.start_time ?? null,
         end_time: reservation.end_time ?? null,
         special_request: reservation.special_request ?? null,
-        ...payment
+        ...payment,
+        ...amounts[index]
     }));
     const { data: combinedBooking, error } = await supabase.rpc("create_combined_booking", {
         p_reservations: reservations,

@@ -1238,6 +1238,60 @@
 .mock-payment-amount strong { color: #e4bd70; font-family: var(--font-family-display); font-size: 1.8rem; font-weight: 600; line-height: 1.1; }
 .mock-payment-note { margin: 0; color: #9aafc4; font-size: 0.8rem; }
 
+/* H113: payment breakdown, down payment notice and Senior/PWD option (dark). */
+.mock-payment-breakdown { display: grid; gap: 6px; margin: 0; padding: 12px 16px; border: 1px solid #39495a; border-radius: 10px; }
+.mock-payment-breakdown > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.mock-payment-breakdown dt { color: #c9d3df; font-size: 0.88rem; }
+.mock-payment-breakdown dd { margin: 0; color: #f8f7f4; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.mock-payment-breakdown .is-total { padding-top: 6px; border-top: 1px solid #39495a; }
+.mock-payment-breakdown .is-discount dd { color: #9fe3b8; }
+.mock-payment-breakdown .is-due dt { color: #f8f7f4; font-weight: 600; }
+.mock-payment-breakdown .is-due dd { color: #e4bd70; font-size: 1.15rem; }
+.down-payment-notice { margin: 0; padding: 12px 14px; border: 1px solid #e4bd70; border-left-width: 4px; border-radius: 8px; background: #2e2510; }
+.down-payment-notice p { margin: 0; color: #fff3d1; font-size: 0.88rem; line-height: 1.45; }
+.down-payment-notice p + p { margin-top: 8px; }
+label.senior-pwd-option { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; color: #e6edf5; font-size: 0.9rem; line-height: 1.4; cursor: pointer; }
+.senior-pwd-option input[type="checkbox"] { flex: 0 0 auto; width: 18px; height: 18px; min-width: 18px; margin: 1px 0 0; padding: 0; box-shadow: none; accent-color: #e4bd70; }
+.senior-pwd-review { color: #9fe3b8; }
+.senior-pwd-badge { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px solid #5b8fd1; border-radius: 999px; background: #13263f; color: #cfe2ff; font-size: 0.75rem; font-weight: 600; line-height: 1.3; }
+
+/* H113: room availability calendar (dark). Green = available, red = booked (struck through), grey = unavailable, gold = selected. */
+.availability-calendar { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid #39495a; border-radius: 10px; }
+.availability-calendar-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.availability-calendar-header h4 { margin: 0; color: #f8f7f4; font-size: 1rem; font-weight: 600; }
+.availability-calendar-nav { min-width: 40px; min-height: 40px; border: 1px solid #39495a; border-radius: 8px; background: transparent; color: #f8f7f4; font: inherit; font-size: 1.2rem; cursor: pointer; }
+.availability-calendar-nav:disabled { opacity: 0.45; cursor: not-allowed; }
+.availability-calendar-nav:focus-visible,
+.availability-day:focus-visible { outline: 2px solid #e4bd70; outline-offset: 2px; }
+.availability-calendar-hint,
+.availability-calendar-loading { margin: 0; color: #c9d3df; font-size: 0.85rem; }
+.availability-calendar-grid { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
+.availability-calendar-grid th { padding: 0 0 2px; color: #c9d3df; font-size: 0.75rem; font-weight: 600; text-align: center; }
+.availability-calendar-grid td { padding: 0; }
+.availability-calendar-grid.is-loading .availability-day { opacity: 0.6; }
+.availability-day { width: 100%; min-height: 38px; padding: 0; border: 1px solid transparent; border-radius: 8px; font: inherit; font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.availability-day:disabled { cursor: not-allowed; }
+.availability-day.is-available,
+.availability-swatch.is-available { background: #123d2a; border-color: #2f7a52; color: #c6f6d5; }
+.availability-day.is-booked,
+.availability-swatch.is-booked { background: #4c1d1d; border-color: #8f3434; color: #fecaca; }
+.availability-day.is-booked { text-decoration: line-through; }
+.availability-day.is-unavailable,
+.availability-swatch.is-unavailable { background: #1f2937; border-color: #374151; color: #a3acb9; }
+.availability-day.is-check-in,
+.availability-day.is-check-out,
+.availability-swatch.is-selected { background: #e4bd70; border-color: #fff3d1; color: #101827; text-decoration: none; box-shadow: 0 0 0 2px #e4bd70; }
+.availability-day.is-in-range { background: #5c4a1c; border-color: #e4bd70; color: #fff3d1; box-shadow: inset 0 0 0 1px #e4bd70; }
+.availability-calendar-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; color: #c9d3df; font-size: 0.82rem; }
+.availability-calendar-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.availability-swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid; border-radius: 4px; }
+.availability-calendar-message { margin: 0; }
+@media (max-width: 480px) {
+  .availability-calendar { padding: 10px 8px; }
+  .availability-calendar-grid { border-spacing: 3px; }
+  .availability-day { min-height: 36px; font-size: 0.85rem; }
+}
+
 .booking-success p {
   margin: 15px 0 22px;
   color: #b8c4d2;
@@ -3675,7 +3729,7 @@ img[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #e4bd70; outline-
   .manager-app .report-filter-card .admin-crud-add { width: 100%; }
   .combined-wizard .booking-actions > button { flex: 1 1 auto; }
 }
-/* H96b: Staff Reports Download CSV (dark), beside Load report. */
+/* H96b/H113: Staff Reports Download PDF (dark), beside Load report. */
 .manager-app .report-filter-card .admin-report-filter-actions { gap: 10px; flex-wrap: wrap; }
 .manager-app .report-download-button { min-height: 42px; padding: 10px 16px; border: 1px solid #d9ad48; border-radius: 7px; background: transparent; color: #f5d98f; font: inherit; font-weight: 600; cursor: pointer; }
 .manager-app .report-download-button:disabled { opacity: 0.5; cursor: not-allowed; }

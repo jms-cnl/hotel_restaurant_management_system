@@ -86,6 +86,9 @@ const overlapsDateFilter = (reservation: Record<string, any>, filters: ReportFil
 const projectFields = (row: any, fields: string[]) => row && Object.fromEntries(fields.filter((field) => row[field] !== undefined).map((field) => [field, row[field]]));
 const projectRelation = (value: any, project: (row: any) => any) => Array.isArray(value) ? value.map(project) : value ? project(value) : value;
 
+/** H113 stored amounts (NULL on legacy rows). */
+const BOOKING_AMOUNT_COLUMNS = ["senior_pwd_discount", "subtotal_amount", "discount_amount", "total_amount", "amount_paid", "balance_due"];
+
 const projectReportReservation = (reservation: Record<string, any>) => ({
     reservation_id: reservation.reservation_id,
     reservation_type: reservation.reservation_type,
@@ -98,6 +101,7 @@ const projectReportReservation = (reservation: Record<string, any>) => ({
     reservation_date: reservation.reservation_date,
     start_time: reservation.start_time,
     end_time: reservation.end_time,
+    ...projectFields(reservation, BOOKING_AMOUNT_COLUMNS),
     room: projectRelation(reservation.room, (room) => projectFields(room, ["room_id", "room_number", "room_type", "price_per_night"])),
     restaurant_table: projectRelation(reservation.restaurant_table, (table) => ({
         ...projectFields(table, ["table_id", "table_number"]),
@@ -132,7 +136,7 @@ export const getReservationRows = async (filters: ReportFilters = {}, req?: Requ
     if (relatedIds.tableIds?.length === 0 && filters.type === "RESTAURANT") return [];
     if (isStaff && assignedTableIds?.length === 0 && filters.type === "RESTAURANT") return [];
     let query = client.from("reservation")
-        .select("reservation_id, reservation_type, status, room_id, table_id, combined_booking_id, check_in_date, check_out_date, reservation_date, start_time, end_time, room:room(room_id, room_number, room_type, price_per_night), restaurant_table:restaurant_table(table_id, table_number, restaurant:restaurant(name))")
+        .select("reservation_id, reservation_type, status, room_id, table_id, combined_booking_id, check_in_date, check_out_date, reservation_date, start_time, end_time, senior_pwd_discount, subtotal_amount, discount_amount, total_amount, amount_paid, balance_due, room:room(room_id, room_number, room_type, price_per_night), restaurant_table:restaurant_table(table_id, table_number, restaurant:restaurant(name))")
         .order("created_at", { ascending: false });
     if (filters.status) query = query.eq("status", filters.status);
     if (filters.type) query = query.eq("reservation_type", filters.type);
@@ -174,8 +178,13 @@ export const getTableReport = async (filters: ReportFilters = {}, req?: Request)
 
 const billableStatuses = new Set(["Confirmed", "Completed"]);
 
-/** Mock revenue for one reservation: hotel price_per_night x nights; restaurant bookings carry no price. */
+const storedTotal = (reservation: Record<string, any>) =>
+    reservation.total_amount !== null && reservation.total_amount !== undefined && Number.isFinite(Number(reservation.total_amount)) ? Number(reservation.total_amount) : null;
+
+/** Mock revenue for one reservation: the stored total_amount (H113) when set; legacy rows: hotel price_per_night x nights, restaurant bookings carry no price. */
 export const reservationRevenue = (reservation: Record<string, any>) => {
+    const total = storedTotal(reservation);
+    if (total !== null) return total;
     if (reservation.reservation_type !== "HOTEL") return 0;
     const room = Array.isArray(reservation.room) ? reservation.room[0] : reservation.room;
     const price = Number(room?.price_per_night ?? 0);
@@ -189,7 +198,9 @@ export const getRevenueReport = async (filters: ReportFilters = {}) => {
     const reservations = (await getReservationRows(filters)).filter((reservation) => billableStatuses.has(reservation.status));
     const hotelReservations = reservations.filter((reservation) => reservation.reservation_type === "HOTEL");
     const hotelRevenue = hotelReservations.reduce((total, reservation) => total + reservationRevenue(reservation), 0);
-    return { totalRevenue: hotelRevenue, hotelRevenue, restaurantRevenue: 0, reservations };
+    const restaurantRevenue = reservations.filter((reservation) => reservation.reservation_type === "RESTAURANT")
+        .reduce((total, reservation) => total + reservationRevenue(reservation), 0);
+    return { totalRevenue: hotelRevenue + restaurantRevenue, hotelRevenue, restaurantRevenue, reservations };
 };
 
 export const manilaDateKey = (date: Date) => {

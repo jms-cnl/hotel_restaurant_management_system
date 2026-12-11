@@ -9,7 +9,7 @@ import { getBookingDateTimeBounds, getEndTimeMin, getStartTimeMin, validateDinin
 import { createAvailabilityChecker, emptyAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { MockPaymentStep } from "./MockPaymentStep";
 import { BookingResourceOptions } from "./BookingResourceOptions";
-import { emptyMockPayment, mockPaymentPayload, tableBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
+import { emptyMockPayment, mockPaymentPayload, restaurantPaymentBreakdown, tableBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import type { Media, Restaurant, RestaurantTable } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
@@ -221,7 +221,7 @@ export function RestaurantDetails() {
         {bookingOpen && <div className="booking-overlay" role="presentation" onClick={closeBooking}>
             <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="restaurant-booking-title" onClick={(event) => event.stopPropagation()}>
                 <BookingModalHeader titleId="restaurant-booking-title" title="Reserve a table" venue={restaurant.name} address={restaurant.address} onClose={closeBooking} closeLabel="Close reservation form" />
-                {paymentStep ? <MockPaymentStep amount={tableBookingAmount()} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} onBack={() => setPaymentStep(false)} headingLevel={3} /> : <>
+                {paymentStep ? <MockPaymentStep breakdown={restaurantPaymentBreakdown()} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} onBack={() => setPaymentStep(false)} headingLevel={3} /> : <>
                     {selectedTable && selectedTableGallery.length ? <BookingPreview key={`table-${selectedTable.table_id}`} photo={selectedTableGallery[0].url} alt={selectedTableName} photoCount={selectedTableGallery.length} viewLabel={`View photos of ${selectedTableName}`}
                         onView={(event) => tableLightbox.triggerProps(0).onClick(event)} onPhotoError={() => void refreshExpiredTableMedia(selectedTable.table_id)}
                         fallback={null} title={selectedTableName} lines={[`Seats ${selectedTable.capacity}`]}

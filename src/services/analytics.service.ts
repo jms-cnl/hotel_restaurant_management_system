@@ -1,16 +1,19 @@
 import type { Request } from "express";
 import { getRequestSupabase } from "../config/supabase.js";
 import { getOccupancyReport, getReservationRows, manilaDateKey, parseReportFilters, REPORT_STATUSES, ReportError, reservationRevenue } from "./report.service.js";
+import { TABLE_DEPOSIT } from "./booking-pricing.js";
 
 const DAY_MS = 86400000;
 const DEFAULT_RANGE_DAYS = 30;
 const MAX_RANGE_DAYS = 366;
 const ROLES = ["Admin", "Staff", "Customer"] as const;
-/** Mock table deposit; keep in step with tableBookingAmount() in frontend/src/mockPayment.ts. */
-export const TABLE_DEPOSIT = 500;
+export { TABLE_DEPOSIT };
 
-/** Analytics-only amount: hotel price x nights (reservationRevenue), restaurant = table deposit. */
-const bookingAmount = (row: Record<string, any>) => row.reservation_type === "RESTAURANT" ? TABLE_DEPOSIT : reservationRevenue(row);
+/** Analytics-only amount: the stored total_amount (H113) when set; legacy rows: hotel price x nights (reservationRevenue), restaurant = table deposit. */
+const bookingAmount = (row: Record<string, any>) => {
+    if (row.total_amount !== null && row.total_amount !== undefined && Number.isFinite(Number(row.total_amount))) return Number(row.total_amount);
+    return row.reservation_type === "RESTAURANT" ? TABLE_DEPOSIT : reservationRevenue(row);
+};
 
 export type AnalyticsRange = { dateFrom: string; dateTo: string; days: number };
 
@@ -46,7 +49,7 @@ export const getAnalyticsReport = async (req: Request, range: AnalyticsRange, no
 
     const [reservationResult, supportResult, userResult, stays, occupancy] = await Promise.all([
         client.from("reservation")
-            .select("reservation_type, status, combined_booking_id, payment_status, created_at, check_in_date, check_out_date, reservation_date, room:room(price_per_night)")
+            .select("reservation_type, status, combined_booking_id, payment_status, total_amount, created_at, check_in_date, check_out_date, reservation_date, room:room(price_per_night)")
             .or(`and(created_at.gte.${start},created_at.lt.${end}),created_at.is.null`),
         client.from("support_message")
             .select("status, created_at, updated_at")

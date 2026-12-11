@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { apiDelete, apiGet } from "../api";
 import { canCancelCombinedBooking, canCancelReservation, collectionState, combinedVenueLabel, countWhenAvailable, customerReservationsForCategory } from "../customerData";
@@ -14,6 +14,7 @@ import { requestConfirm } from "./ConfirmDialog";
 import { bookingsForPeriod, isActiveStatus, pageOf, type BookingPeriod } from "../reservationLists";
 import { PeriodSwitch, periodForStatus } from "./PeriodSwitch";
 import { Pager } from "./Pager";
+import { bookingAmountItems, SeniorPwdBadge } from "./BookingAmounts";
 
 const statusClass = (status: string) => status.toLowerCase().replaceAll(" ", "-");
 export function CombinedDiningTime({ startTime, endTime }: { startTime?: string | null; endTime?: string | null }) {
@@ -183,12 +184,13 @@ export function CustomerReservations() {
                 return <article id={getCombinedBookingTargetId(booking.combined_booking_id)} className={`reservation-card booking-row${highlightedCombinedId === booking.combined_booking_id ? " is-highlighted" : ""}`} key={booking.combined_booking_id}>
                     <BookingDateBlock date={hotelReservation?.check_in_date ?? diningReservation?.reservation_date} />
                     <div className="reservation-details">
-                        <div className="reservation-card-heading"><div><h2>{hotelName} and {diningName}</h2>{room?.hotel?.address && <p>{room.hotel.address}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(booking.status)}`}>{booking.status}</span><PaymentPill status={booking.payment_status} reference={booking.payment_reference} showReference /></div></div>
+                        <div className="reservation-card-heading"><div><h2>{hotelName} and {diningName}</h2>{room?.hotel?.address && <p>{room.hotel.address}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(booking.status)}`}>{booking.status}</span><PaymentPill status={booking.payment_status} reference={booking.payment_reference} showReference /><SeniorPwdBadge rows={booking.reservation ?? []} audience="customer" /></div></div>
                         <BookingDetails items={[
                             ["Check-in", formatBookingDate(hotelReservation?.check_in_date)],
                             ["Check-out", formatBookingDate(hotelReservation?.check_out_date)],
                             ["Dining date", formatBookingDate(diningReservation?.reservation_date)],
                             ["Time", <CombinedDiningTime startTime={diningReservation?.start_time} endTime={diningReservation?.end_time} />],
+                            ...bookingAmountItems(booking.reservation ?? []),
                         ]} />
                         <div className="reservation-card-footer"><small>Combined booking #{booking.combined_booking_id}</small>{canCancelCombinedBooking(booking.status) && <button type="button" className="cancel-reservation-button" disabled={Boolean(cancelling)} onClick={() => void cancelCombinedBooking(booking)}>{pendingCancel ? "Cancelling…" : "Cancel"}</button>}</div>
                     </div>
@@ -210,15 +212,15 @@ export function CustomerReservations() {
                 return <article className="reservation-card booking-row" key={item.reservation_id}>
                     <BookingDateBlock date={isHotel ? item.check_in_date : item.reservation_date} />
                     <div className="reservation-details">
-                        <div className="reservation-card-heading"><div><h2>{title}</h2>{item.combined_booking_id != null && <CombinedBookingTag bookingId={item.combined_booking_id} onActivate={() => activateCombinedBookingTag(item.combined_booking_id!, () => { setCategory("COMBINED"); setStatus("all"); }, setHighlightedCombinedId)} />}{location && <p>{location}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span><PaymentPill status={item.payment_status} reference={item.payment_reference} showReference /></div></div>
-                        <BookingDetails items={isHotel ? [
+                        <div className="reservation-card-heading"><div><h2>{title}</h2>{item.combined_booking_id != null && <CombinedBookingTag bookingId={item.combined_booking_id} onActivate={() => activateCombinedBookingTag(item.combined_booking_id!, () => { setCategory("COMBINED"); setStatus("all"); }, setHighlightedCombinedId)} />}{location && <p>{location}</p>}</div><div className="reservation-card-pills"><span className={`reservation-status ${statusClass(item.status)}`}>{item.status}</span><PaymentPill status={item.payment_status} reference={item.payment_reference} showReference /><SeniorPwdBadge rows={[item]} audience="customer" /></div></div>
+                        <BookingDetails items={[...((isHotel ? [
                             ["Check-in", formatBookingDate(item.check_in_date)],
                             ["Check-out", formatBookingDate(item.check_out_date)],
                             ["Room", roomLabel],
                         ] : [
                             ["Table", tableNumber != null ? `Table ${tableNumber}` : "—"],
                             ["Time", <CustomerDiningTime startTime={item.start_time} endTime={item.end_time} />],
-                        ]} />
+                        ]) as Array<[string, ReactNode]>), ...bookingAmountItems([item])]} />
                         <div className="reservation-card-footer"><small>Reservation #{item.reservation_id}</small>{canCancelReservation(item) && <button type="button" className="cancel-reservation-button" disabled={Boolean(cancelling)} onClick={() => void cancelReservation(item)}>{pendingCancel ? "Cancelling…" : "Cancel"}</button>}</div>
                     </div>
                 </article>;

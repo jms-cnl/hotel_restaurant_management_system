@@ -4259,7 +4259,7 @@
 .admin-app .chart-key.status-confirmed { background: #3ea27a; }
 .admin-app .chart-with-ring { display: grid; grid-template-columns: minmax(90px, 120px) minmax(0, 1fr); align-items: center; gap: 16px; }
 @media (max-width: 480px) { .admin-app .chart-with-ring { grid-template-columns: minmax(0, 1fr); } .admin-app .ring-chart { max-width: 120px; } }
-/* H96b: Reports Download CSV, a quiet outline next to Load report. */
+/* H96b/H113: Reports Download PDF, a quiet outline next to Load report. */
 .admin-app .admin-report-filter-actions { gap: 10px; flex-wrap: wrap; }
 .admin-app .report-download-button { min-height: 42px; padding: 10px 16px; border: 1px solid #d9ad48; border-radius: 7px; background: transparent; color: #f5d98f; font: inherit; font-weight: 600; cursor: pointer; }
 .admin-app .report-download-button:disabled { opacity: 0.5; cursor: not-allowed; }
