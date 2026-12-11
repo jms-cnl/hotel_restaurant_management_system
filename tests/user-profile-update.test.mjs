@@ -79,3 +79,26 @@ test("profile update accepts allowed fields and preserves returned profile shape
     assert.deepEqual(updatePayload, { first_name: "Ada", last_name: "Lovelace", phone: "555 0100" });
     assert.deepEqual(response.body, updatedProfile);
 });
+
+test("H116 profile update returns the user with its role, like GET /users/me", async () => {
+    let updateUrl;
+    const updatedProfile = { user_id: "user-1", first_name: "Ada", last_name: "Lovelace", role_id: 1, role: { role_id: 1, role_name: "Admin" } };
+    const response = await invokeController(
+        { first_name: "Ada" },
+        async (input) => {
+            const url = String(input);
+            if (url.endsWith("/auth/v1/user")) {
+                return new Response(JSON.stringify({ id: "user-1" }), { status: 200, headers: { "Content-Type": "application/json" } });
+            }
+            if (url.includes("/rest/v1/user?")) {
+                updateUrl = new URL(url);
+                return new Response(JSON.stringify(updatedProfile), { status: 200, headers: { "Content-Type": "application/json", "Content-Range": "0-0/1" } });
+            }
+            throw new Error(`Unexpected request: ${url}`);
+        },
+    );
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(updateUrl.searchParams.get("select"), "*,role(*)");
+    assert.equal(response.body.role.role_name, "Admin");
+});
