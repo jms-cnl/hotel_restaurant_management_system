@@ -4,7 +4,7 @@ import { apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
 import { loginRequiredTarget } from "../appAccess";
 import { useDirtyForm } from "../dirtyForm";
-import { buildRestaurantReservationPayload, isVenueBookable, refreshMediaOnce } from "../customerData";
+import { buildRestaurantReservationPayload, isVenueBookable, mergeRoomMedia, refreshMediaOnce, refreshRoomMediaOnce } from "../customerData";
 import { getBookingDateTimeBounds, getEndTimeMin, getStartTimeMin, validateDiningBooking } from "../reservationStats";
 import { createAvailabilityChecker, emptyAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { MockPaymentStep } from "./MockPaymentStep";
@@ -12,7 +12,7 @@ import { BookingResourceOptions } from "./BookingResourceOptions";
 import { emptyMockPayment, mockPaymentPayload, tableBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import type { Media, Restaurant, RestaurantTable } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
-import { SuccessMessage } from "./SuccessMessage";
+import { useConfirmation } from "./ConfirmationDialog";
 import { useLightbox } from "./ImageLightbox";
 import { BookingField, BookingModalHeader, BookingPreview } from "./BookingModalParts";
 import { diningErrorField, type DiningField } from "../bookingFieldErrors";
@@ -22,6 +22,8 @@ import { tableCountLabel } from "./HotelRestaurantCard";
 
 type Amenity = { amenity_id: number; name: string };
 const primaryMedia = (items: Media[]) => items.find((item) => item.is_primary) ?? items[0];
+/** Primary photo first, then the rest in their given order. */
+const primaryFirst = (items: Media[]) => { const primary = primaryMedia(items); return primary ? [primary, ...items.filter((item) => item !== primary)] : items; };
 const sortTablesByNumber = (tables: RestaurantTable[]) => [...tables].sort((a, b) => String(a.table_number).localeCompare(String(b.table_number), undefined, { numeric: true }));
 
 export function RestaurantDetails() {
@@ -34,6 +36,7 @@ export function RestaurantDetails() {
     const [tables, setTables] = useState<RestaurantTable[]>([]);
     const [media, setMedia] = useState<Media[]>([]);
     const [failedMediaIds, setFailedMediaIds] = useState<Set<number>>(new Set());
+    const [tableMedia, setTableMedia] = useState<Record<number, Media[]>>({});
     const [amenities, setAmenities] = useState<Amenity[]>([]);
     const [amenitiesError, setAmenitiesError] = useState(false);
     const [form, setForm] = useState({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
@@ -44,11 +47,12 @@ export function RestaurantDetails() {
     const [paymentValue, setPaymentValue] = useState<MockPaymentValue>(emptyMockPayment);
     const bookingDirty = useDirtyForm({ ...form, paymentStarted: Object.values(paymentValue).some(Boolean) });
     const [paymentError, setPaymentError] = useState("");
-    const [paymentSuccess, setPaymentSuccess] = useState(false);
+    const confirmation = useConfirmation();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const attemptedMediaRefreshes = useRef(new Set<number>());
+    const attemptedTableMediaRefreshes = useRef(new Set<number>());
     const availabilityChecker = useRef(createAvailabilityChecker(apiGet<AvailabilityResult>));
 
     useEffect(() => {
@@ -74,6 +78,8 @@ export function RestaurantDetails() {
         setTables([]);
         setMedia([]);
         setFailedMediaIds(new Set());
+        setTableMedia({});
+        attemptedTableMediaRefreshes.current.clear();
         setAmenities([]);
         setAmenitiesError(false);
         setBookingOpen(false);
@@ -88,10 +94,14 @@ export function RestaurantDetails() {
             apiGet<RestaurantTable[]>("/tables"),
             apiGet<Media[]>(`/media/restaurant/${id}`).catch(() => [] as Media[]),
             apiGet<Amenity[]>(`/restaurants/${id}/amenities`).then((rows) => ({ rows, failed: false })).catch(() => ({ rows: [] as Amenity[], failed: true })),
-        ]).then(([restaurantData, tableRows, mediaRows, amenityResult]) => {
+        ]).then(async ([restaurantData, tableRows, mediaRows, amenityResult]) => {
+            const restaurantTables = tableRows.filter((table) => table.restaurant_id === id);
+            const tableMediaEntries = await Promise.all(restaurantTables.map(async (table) =>
+                [table.table_id, await apiGet<Media[]>(`/media/table/${table.table_id}`).catch(() => [] as Media[])] as const));
             if (!active) return;
             setRestaurant(restaurantData);
-            setTables(tableRows.filter((table) => table.restaurant_id === id));
+            setTables(restaurantTables);
+            setTableMedia(Object.fromEntries(tableMediaEntries));
             setMedia(mediaRows);
             setAmenities(amenityResult.rows);
             setAmenitiesError(amenityResult.failed);
@@ -110,10 +120,18 @@ export function RestaurantDetails() {
         if (refreshed) { setMedia(refreshed); setFailedMediaIds(new Set()); }
         else setFailedMediaIds(current => new Set(current).add(mediaId));
     };
+    const refreshExpiredTableMedia = async (tableId: number) => {
+        const refreshed = await refreshRoomMediaOnce(tableId, attemptedTableMediaRefreshes.current,
+            (failedTableId) => apiGet<Media[]>(`/media/table/${failedTableId}`));
+        setTableMedia((current) => mergeRoomMedia(current, tableId, refreshed));
+    };
     const venueBookable = isVenueBookable(restaurant?.status);
     const availableTables = venueBookable ? tables.filter((table) => table.status.toLowerCase() === "available") : [];
     const bookingBounds = getBookingDateTimeBounds();
     const selectedTable = availableTables.find((table) => String(table.table_id) === form.tableId);
+    const selectedTableGallery = selectedTable ? primaryFirst(tableMedia[selectedTable.table_id] ?? []) : [];
+    const selectedTableName = selectedTable ? `Table ${selectedTable.table_number}` : "Table";
+    const tableLightbox = useLightbox(selectedTableGallery.map((item) => ({ src: item.url, alt: selectedTableName })));
     const errorField = diningErrorField(error);
     const fieldError = (field: DiningField) => errorField === field ? error : undefined;
     const generalError = errorField ? "" : error;
@@ -164,7 +182,7 @@ export function RestaurantDetails() {
             setForm({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "" });
             setPaymentValue(emptyMockPayment);
             bookingDirty.reset({ tableId: "", date: "", startTime: "", endTime: "", specialRequest: "", paymentStarted: false });
-            setPaymentSuccess(true);
+            confirmation.show({ title: "Booking requested", body: "Payment successful (mock). Booking pending approval.", link: { label: "View my reservations", to: "/reservations" } });
         } catch (caught) {
             setPaymentError(caught instanceof Error && (caught.message === "Payment failed" || (caught as { status?: number }).status === 402)
                 ? "Payment failed. Try another card."
@@ -177,13 +195,13 @@ export function RestaurantDetails() {
     if (!restaurant) return <div className="customer-state">Restaurant not found. <Link to="/restaurants">Return to restaurants</Link></div>;
 
     return <div className="venue-page">
-        {restaurantLightbox.lightbox}
+        {restaurantLightbox.lightbox}{tableLightbox.lightbox}
         <BackLink to="/restaurants">All restaurants</BackLink>
         <PhotoHero title={restaurant.name} photo={mainImage?.url} onPhotoError={() => mainImage && void refreshExpiredMedia(mainImage.media_id)}
             description={restaurant.description} address={restaurant.address} phone={restaurant.contact_number} email={restaurant.email}
             onViewPhotos={gallery.length > 1 ? (event) => restaurantLightbox.triggerProps(0).onClick(event) : undefined}
             actions={<button type="button" className="home-hero-primary" disabled={!venueBookable || !availableTables.length} onClick={() => openBooking()}>Reserve a table</button>} />
-        {paymentSuccess && <SuccessMessage className="customer-alert">Payment successful (mock). Booking pending approval.</SuccessMessage>}
+        {confirmation.dialog}
         {amenitiesError ? <div className="customer-form-note" role="status">Restaurant amenities are unavailable.</div> : amenities.length > 0 && <ul className="venue-amenities" aria-label="Restaurant amenities">{amenities.map((amenity) => <li key={amenity.amenity_id}>{amenity.name}</li>)}</ul>}
         <section className="venue-tables-section" aria-labelledby="restaurant-tables-title">
             <SectionHeading id="restaurant-tables-title" title="Tables" count={tableCountLabel(tables.length)} />
@@ -193,7 +211,8 @@ export function RestaurantDetails() {
                 const unavailableReason = !venueBookable ? `restaurant ${restaurant.status.toLowerCase()}` : available ? "" : table.status.toLowerCase();
                 return <button type="button" key={table.table_id} className="venue-table-button" disabled={Boolean(unavailableReason)}
                     aria-label={`Table ${table.table_number}, seats ${table.capacity}${unavailableReason ? `, ${unavailableReason}` : ""}`} onClick={() => openBooking(table)}>
-                    <span>Table {table.table_number}</span><small>Seats {table.capacity}</small>
+                    <TableThumbnail table={table} photo={primaryMedia(tableMedia[table.table_id] ?? [])?.url} onPhotoError={() => void refreshExpiredTableMedia(table.table_id)} />
+                    <span className="venue-table-text"><span>Table {table.table_number}</span><small>Seats {table.capacity}</small></span>
                 </button>;
             })}</div> : <div className="customer-empty-state">No tables are listed for this restaurant.</div>}
         </section>
@@ -201,12 +220,15 @@ export function RestaurantDetails() {
             <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="restaurant-booking-title" onClick={(event) => event.stopPropagation()}>
                 <BookingModalHeader titleId="restaurant-booking-title" title="Reserve a table" venue={restaurant.name} address={restaurant.address} onClose={closeBooking} closeLabel="Close reservation form" />
                 {paymentStep ? <MockPaymentStep amount={tableBookingAmount()} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} onBack={() => setPaymentStep(false)} headingLevel={3} /> : <>
-                    <BookingPreview photo={mainImage?.url} alt={restaurant.name} photoCount={gallery.length} viewLabel={`View photos of ${restaurant.name}`}
+                    {selectedTable && selectedTableGallery.length ? <BookingPreview key={`table-${selectedTable.table_id}`} photo={selectedTableGallery[0].url} alt={selectedTableName} photoCount={selectedTableGallery.length} viewLabel={`View photos of ${selectedTableName}`}
+                        onView={(event) => tableLightbox.triggerProps(0).onClick(event)} onPhotoError={() => void refreshExpiredTableMedia(selectedTable.table_id)}
+                        fallback={null} title={selectedTableName} lines={[`Seats ${selectedTable.capacity}`]}
+                        amount={`Deposit ₱${tableBookingAmount().toLocaleString("en-PH")}`} /> : <BookingPreview key="restaurant" photo={mainImage?.url} alt={restaurant.name} photoCount={gallery.length} viewLabel={`View photos of ${restaurant.name}`}
                         onView={(event) => restaurantLightbox.triggerProps(0).onClick(event)} onPhotoError={() => mainImage && void refreshExpiredMedia(mainImage.media_id)}
                         fallback={<div className="customer-detail-placeholder restaurant-visual booking-room-preview-fallback" aria-hidden="true">R</div>}
                         title={selectedTable ? `Table ${selectedTable.table_number}` : "Table reservation"}
                         lines={[selectedTable ? `Seats ${selectedTable.capacity}` : "Choose a table for your visit."]}
-                        amount={`Deposit ₱${tableBookingAmount().toLocaleString("en-PH")}`} />
+                        amount={`Deposit ₱${tableBookingAmount().toLocaleString("en-PH")}`} />}
                     {generalError && <p className="booking-error" role="alert">{generalError}</p>}
                     {availability.error && <p className="customer-form-note" role="status">Availability could not be checked. You can still submit; availability is checked again when booking.</p>}
                     <form className="booking-form" onSubmit={reserve}>
@@ -225,4 +247,11 @@ export function RestaurantDetails() {
             </section>
         </div>}
     </div>;
+}
+
+/** Small photo above the table name; a navy tile with the table number when the table has no photo. */
+function TableThumbnail({ table, photo, onPhotoError }: { table: RestaurantTable; photo?: string; onPhotoError: () => void }) {
+    return <span className="venue-table-photo">
+        {photo ? <img src={photo} alt="" onError={onPhotoError} /> : <span className="venue-table-photo-fallback" aria-hidden="true">{table.table_number}</span>}
+    </span>;
 }

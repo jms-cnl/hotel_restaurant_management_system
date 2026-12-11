@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { apiDelete, apiGet } from "../api";
 import { canCancelCombinedBooking, canCancelReservation, collectionState, combinedVenueLabel, countWhenAvailable, customerReservationsForCategory } from "../customerData";
 import { countCustomerBookingStats, countUpcomingBookings, getTodayInManila } from "../reservationStats";
 import { formatReservationTime } from "../bookingTime";
-import { activateCombinedBookingTag, getCombinedBookingTargetId } from "../customerReservationNavigation";
+import { activateCombinedBookingTag, getCombinedBookingTargetId, getRequestedCombinedBookingId } from "../customerReservationNavigation";
 import { PaymentPill } from "./PaymentPill";
 import type { CombinedBooking, Reservation, RestaurantTable, Room } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
-import { SuccessMessage } from "./SuccessMessage";
+import { useConfirmation } from "./ConfirmationDialog";
 import { BookingDateBlock, BookingDetails, formatBookingDate } from "./BookingDateBlock";
 
 const statusClass = (status: string) => status.toLowerCase().replaceAll(" ", "-");
@@ -26,20 +26,22 @@ export function CombinedBookingTag({ bookingId, onActivate }: { bookingId: numbe
 }
 
 export function CustomerReservations() {
+    const location = useLocation();
+    const requestedCombinedId = getRequestedCombinedBookingId(location.state);
     const [items, setItems] = useState<Reservation[]>([]);
     const [combinedItems, setCombinedItems] = useState<CombinedBooking[]>([]);
     const [rooms, setRooms] = useState<Room[]>([]);
     const [tables, setTables] = useState<RestaurantTable[]>([]);
-    const [category, setCategory] = useState("HOTEL");
+    const [category, setCategory] = useState(requestedCombinedId === null ? "HOTEL" : "COMBINED");
     const [status, setStatus] = useState("all");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [reservationsLoadError, setReservationsLoadError] = useState("");
     const [combinedError, setCombinedError] = useState("");
     const [venueErrors, setVenueErrors] = useState({ rooms: "", tables: "" });
-    const [message, setMessage] = useState("");
+    const confirmation = useConfirmation();
     const [cancelling, setCancelling] = useState("");
-    const [highlightedCombinedId, setHighlightedCombinedId] = useState<number | null>(null);
+    const [highlightedCombinedId, setHighlightedCombinedId] = useState<number | null>(requestedCombinedId);
 
     const load = async () => {
         setLoading(true);
@@ -98,13 +100,12 @@ export function CustomerReservations() {
         if (!canCancelReservation(reservation) || !window.confirm("Cancel this reservation?")) return;
         setCancelling(`reservation:${reservation.reservation_id}`);
         setError("");
-        setMessage("");
         try {
             await apiDelete(`/reservations/${reservation.reservation_id}`);
             const refreshed = await load();
-            setMessage(refreshed.reservationsLoaded
+            confirmation.show({ title: "Reservation cancelled", body: refreshed.reservationsLoaded
                 ? "Reservation cancelled."
-                : "Reservation cancelled, but the list could not be refreshed.");
+                : "Reservation cancelled, but the list could not be refreshed." });
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : "Unable to cancel reservation");
         } finally { setCancelling(""); }
@@ -114,13 +115,12 @@ export function CustomerReservations() {
         if (!canCancelCombinedBooking(booking.status) || !window.confirm("Cancel this combined booking?")) return;
         setCancelling(`combined:${booking.combined_booking_id}`);
         setError("");
-        setMessage("");
         try {
             await apiDelete(`/combined-bookings/${booking.combined_booking_id}`);
             const refreshed = await load();
-            setMessage(refreshed.combinedLoaded
+            confirmation.show({ title: "Booking cancelled", body: refreshed.combinedLoaded
                 ? "Combined booking cancelled."
-                : "Combined booking cancelled, but the list could not be refreshed.");
+                : "Combined booking cancelled, but the list could not be refreshed." });
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : "Unable to cancel combined booking");
         } finally { setCancelling(""); }
@@ -138,7 +138,7 @@ export function CustomerReservations() {
         {combinedError && <div className="alert error customer-alert" role="alert">Combined bookings unavailable: {combinedError}</div>}
         {venueErrors.rooms && <div className="alert error customer-alert" role="alert">{venueErrors.rooms}</div>}
         {venueErrors.tables && <div className="alert error customer-alert" role="alert">{venueErrors.tables}</div>}
-        {message && <SuccessMessage className="customer-alert">{message}</SuccessMessage>}
+        {confirmation.dialog}
         <div className="reservation-toolbar">
             <div className="reservation-tabs" role="group" aria-label="Filter reservation type">
                 {[ ["HOTEL", "Hotel"], ["RESTAURANT", "Dining"], ["COMBINED", "Combined"] ].map(([value, label]) => <button key={value} type="button" className={category === value ? "active" : ""} aria-pressed={category === value} onClick={() => setCategory(value)}>{label}</button>)}

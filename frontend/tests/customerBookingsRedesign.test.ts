@@ -113,7 +113,8 @@ test("H103b: cancel still deletes the reservation and reports it", async () => {
     await renderReservations(calls);
     window.confirm = () => true;
     fireEvent.click(within(rowFor("Maison Valment")).getByRole("button", { name: "Cancel" }));
-    assert.ok(await screen.findByText("Reservation cancelled."));
+    const cancelled = await screen.findByRole("dialog", { name: "Reservation cancelled" });
+    assert.ok(within(cancelled).getByText("Reservation cancelled."));
     assert.ok(calls.some((call) => call.method === "DELETE" && call.url.endsWith("/reservations/101")));
 });
 

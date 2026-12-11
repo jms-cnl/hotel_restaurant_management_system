@@ -275,7 +275,6 @@ html[data-theme="light"] .customer-support-form input:focus-visible,
 html[data-theme="light"] .customer-support-form textarea:focus-visible { border-color: var(--light-accent); outline-color: var(--light-accent); }
 html[data-theme="light"] .customer-support-field-error,
 html[data-theme="light"] .customer-support-error { color: var(--light-danger-text); }
-html[data-theme="light"] .customer-support-success { color: var(--light-success-text); }
 html[data-theme="light"] .customer-support-submit { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-accent); }
 html[data-theme="light"] .customer-support-submit:focus-visible { outline-color: var(--light-accent); }
 
@@ -306,9 +305,7 @@ html[data-theme="light"] .profile-edit-form textarea:focus { outline-color: var(
 html[data-theme="light"] .profile-primary-button { color: var(--light-text); background-color: var(--light-accent-bg); border-color: var(--light-accent); }
 html[data-theme="light"] .profile-activity-list article { border-color: var(--light-border); }
 html[data-theme="light"] .profile-notice { color: var(--light-info-text); background-color: var(--light-info-bg); border-color: var(--light-info-text); }
-html[data-theme="light"] .profile-notice[role="status"] { color: var(--light-success-text); background-color: var(--light-success-bg); border-color: var(--light-success-text); }
 html[data-theme="light"] .profile-notice[role="alert"] { color: var(--light-danger-text); background-color: var(--light-danger-bg); border-color: var(--light-danger-text); }
-html[data-theme="light"] .customer-profile-page .profile-notice[role="status"] { color: var(--light-success-text); }
 
 /* H95: Login / Sign up split card */
 html[data-theme="light"] .customer-auth-page .auth-split { background-color: var(--light-surface); border-color: var(--light-border); box-shadow: 0 24px 64px var(--light-overlay); }
@@ -396,7 +393,9 @@ html[data-theme="light"] .venue-amenities li { color: var(--light-text); backgro
 html[data-theme="light"] .venue-table-button { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
 html[data-theme="light"] .venue-table-button small { color: var(--light-text-muted); }
 html[data-theme="light"] .venue-table-button:hover:not(:disabled) { background-color: var(--light-surface); border-color: var(--light-accent); }
-html[data-theme="light"] .venue-table-button:hover:not(:disabled) span { color: var(--light-accent); }
+html[data-theme="light"] .venue-table-button:hover:not(:disabled) .venue-table-text > span { color: var(--light-accent); }
+html[data-theme="light"] .venue-table-photo { background-color: var(--light-text); }
+html[data-theme="light"] .venue-table-photo-fallback { color: var(--light-accent-bg); }
 html[data-theme="light"] .dine-page-header h1 { color: var(--light-text); }
 html[data-theme="light"] .dine-page-header p,
 html[data-theme="light"] .dine-empty,
@@ -458,3 +457,16 @@ html[data-theme="light"] .mock-payment-amount { border-color: var(--light-border
 html[data-theme="light"] .mock-payment-amount span,
 html[data-theme="light"] .mock-payment-note { color: var(--light-text-muted); }
 html[data-theme="light"] .mock-payment-amount strong { color: var(--light-accent); }
+
+/* H105: success confirmation dialog. */
+html[data-theme="light"] .confirmation-overlay { background-color: var(--light-overlay); }
+html[data-theme="light"] .confirmation-dialog { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); box-shadow: 0 24px 80px var(--light-overlay); }
+html[data-theme="light"] .confirmation-dialog .confirmation-icon { color: var(--light-accent); }
+html[data-theme="light"] .confirmation-dialog .confirmation-title { color: var(--light-text); }
+html[data-theme="light"] .confirmation-dialog .confirmation-body { color: var(--light-text-muted); }
+html[data-theme="light"] .confirmation-dialog .confirmation-done { color: var(--light-surface); background-color: var(--light-accent); border-color: var(--light-accent); }
+html[data-theme="light"] .confirmation-dialog .confirmation-done:hover { color: var(--light-surface); background-color: var(--light-text); border-color: var(--light-text); }
+html[data-theme="light"] .confirmation-dialog .confirmation-link { color: var(--light-text); background-color: var(--light-surface); border-color: var(--light-border); }
+html[data-theme="light"] .confirmation-dialog .confirmation-link:hover { color: var(--light-accent); border-color: var(--light-accent); }
+html[data-theme="light"] .confirmation-dialog .confirmation-done:focus-visible,
+html[data-theme="light"] .confirmation-dialog .confirmation-link:focus-visible { outline-color: var(--light-accent); }

@@ -13,7 +13,7 @@ const customerLayout = await vite.ssrLoadModule("/src/components/CustomerLayout.
 const staffLayout = await vite.ssrLoadModule("/src/components/StaffLayout.tsx");
 const propertySettings = await vite.ssrLoadModule("/src/components/AdminPropertySettingsPage.tsx");
 const mediaManager = await vite.ssrLoadModule("/src/components/MediaManager.tsx");
-const successMessage = await vite.ssrLoadModule("/src/components/SuccessMessage.tsx");
+const confirmationDialog = await vite.ssrLoadModule("/src/components/ConfirmationDialog.tsx");
 const dirtyForm = await vite.ssrLoadModule("/src/dirtyForm.ts");
 
 const originalFetch = globalThis.fetch;
@@ -152,16 +152,14 @@ test("H87: dropdown links still trigger the unsaved-changes prompt", () => {
     } finally { window.confirm = originalConfirm; }
 });
 
-test("H90: success messages render with role=status, an icon and the message, distinct from error alerts", () => {
-    render(createElement("div", null,
-        createElement(successMessage.SuccessMessage, null, "Image replaced"),
+test("H90/H105: success messages open a confirmation dialog with a decorative icon and the message, distinct from inline error alerts", () => {
+    render(createElement(MemoryRouter, null, createElement("div", null,
+        createElement(confirmationDialog.ConfirmationDialog, { title: "Photo replaced", body: "Image replaced", onClose: () => undefined }),
         createElement("div", { className: "alert error", role: "alert" }, "Delete failed"),
-    ));
-    const success = screen.getByRole("status");
-    assert.equal(success.textContent, "Image replaced");
-    assert.ok(success.classList.contains("success"));
-    assert.equal(success.querySelector("svg.alert-icon")?.getAttribute("aria-hidden"), "true");
+    )));
+    const success = screen.getByRole("dialog", { name: "Photo replaced" });
+    assert.ok(within(success).getByText("Image replaced"));
+    assert.equal(success.querySelector("svg")?.getAttribute("aria-hidden"), "true");
     const error = screen.getByRole("alert");
-    assert.ok(error.classList.contains("error"));
-    assert.notEqual(success.className, error.className);
+    assert.ok(!success.contains(error), "errors stay inline, outside the dialog");
 });

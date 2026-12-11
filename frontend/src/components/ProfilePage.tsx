@@ -9,6 +9,7 @@ import { isValidPhone, PHONE_ERROR_MESSAGE } from "../phonePolicy";
 import { type CombinedBooking, type Reservation } from "../types";
 import { useDirtyForm } from "../dirtyForm";
 import { PasswordRequirements } from "./PasswordRequirements";
+import { useConfirmation } from "./ConfirmationDialog";
 
 export function Profile() {
     const { user, updateProfile } = useAuth(); const manager = isManager(user);
@@ -17,7 +18,7 @@ export function Profile() {
     const [customerReservationsLoading, setCustomerReservationsLoading] = useState(true);
     const [form, setForm] = useState({ first_name: user?.first_name ?? "", last_name: user?.last_name ?? "", phone: user?.phone ?? "" });
     const [passwordForm, setPasswordForm] = useState({ current: "", next: "", confirm: "" });
-    const [message, setMessage] = useState(""); const [error, setError] = useState("");
+    const [error, setError] = useState(""); const confirmation = useConfirmation();
     const [activeTab, setActiveTab] = useState<"info" | "password">("info"); const [editingProfile, setEditingProfile] = useState(false);
     const profileInitial = { first_name: user?.first_name ?? "", last_name: user?.last_name ?? "", phone: user?.phone ?? "" };
     const profileDirty = useDirtyForm(editingProfile ? form : false);
@@ -33,7 +34,6 @@ export function Profile() {
             profileDirty.reset(profileInitial);
             setEditingProfile(true);
         }
-        setMessage("");
     };
     const clearPasswordForm = () => {
         setPasswordForm({ current: "", next: "", confirm: "" });
@@ -52,7 +52,6 @@ export function Profile() {
             clearPasswordForm();
         }
         setActiveTab(tab);
-        setMessage("");
     };
     const customerPasswordRequest = async () => {
         const apiBase = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/+$/, "");
@@ -98,16 +97,17 @@ export function Profile() {
         ? countCustomerBookingStats(customerReservations, customerCombinedBookings)
         : null;
     const profileStats = deriveCustomerProfileStats(customerReservations, profileBookingCounts, profileUpcomingCount);
-    const submit = async (event: FormEvent) => { event.preventDefault(); setError(""); if (!isValidPhone(form.phone)) { setError(PHONE_ERROR_MESSAGE); return; } try { await updateProfile(form); setMessage("Profile updated"); setEditingProfile(false); profileDirty.reset(false); } catch (e) { setError(e instanceof Error ? e.message : "Update failed"); } };
-    const changePassword = async (event: FormEvent) => { event.preventDefault(); setError(""); setMessage(""); if (passwordErrors(passwordForm.next).length) { setError(`Password does not meet the requirements: ${passwordErrors(passwordForm.next).join(", ")}`); return; } if (passwordForm.next !== passwordForm.confirm) { setError("Password confirmation does not match"); return; } try { const result = await apiPost<{ message: string }>("/auth/change-password", { current_password: passwordForm.current, new_password: passwordForm.next }); setMessage(result.message); clearPasswordForm(); } catch (e) { setError(e instanceof Error ? e.message : "Password change failed"); } };
-    const changeCustomerPassword = async (event: FormEvent) => { event.preventDefault(); setError(""); setMessage(""); if (passwordErrors(passwordForm.next).length) { setError(`Password does not meet the requirements: ${passwordErrors(passwordForm.next).join(", ")}`); return; } if (passwordForm.next !== passwordForm.confirm) { setError("Password confirmation does not match"); return; } try { const result = await customerPasswordRequest(); setMessage(result.message); clearPasswordForm(); } catch (e) { setError(e instanceof Error ? e.message : "Password change failed"); } };
+    const submit = async (event: FormEvent) => { event.preventDefault(); setError(""); if (!isValidPhone(form.phone)) { setError(PHONE_ERROR_MESSAGE); return; } try { await updateProfile(form); confirmation.show({ title: "Profile saved", body: "Profile updated" }); setEditingProfile(false); profileDirty.reset(false); } catch (e) { setError(e instanceof Error ? e.message : "Update failed"); } };
+    const changePassword = async (event: FormEvent) => { event.preventDefault(); setError(""); if (passwordErrors(passwordForm.next).length) { setError(`Password does not meet the requirements: ${passwordErrors(passwordForm.next).join(", ")}`); return; } if (passwordForm.next !== passwordForm.confirm) { setError("Password confirmation does not match"); return; } try { const result = await apiPost<{ message: string }>("/auth/change-password", { current_password: passwordForm.current, new_password: passwordForm.next }); confirmation.show({ title: "Password updated", body: result.message }); clearPasswordForm(); } catch (e) { setError(e instanceof Error ? e.message : "Password change failed"); } };
+    const changeCustomerPassword = async (event: FormEvent) => { event.preventDefault(); setError(""); if (passwordErrors(passwordForm.next).length) { setError(`Password does not meet the requirements: ${passwordErrors(passwordForm.next).join(", ")}`); return; } if (passwordForm.next !== passwordForm.confirm) { setError("Password confirmation does not match"); return; } try { const result = await customerPasswordRequest(); confirmation.show({ title: "Password updated", body: result.message }); clearPasswordForm(); } catch (e) { setError(e instanceof Error ? e.message : "Password change failed"); } };
     const fullName = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
     const initials = [user?.first_name, user?.last_name].map((part) => part?.trim().charAt(0).toUpperCase() ?? "").join("") || "—";
     const bookingSummary = customerReservationsLoading ? "Counting your bookings…"
         : profileStats === null ? "Booking counts are unavailable right now."
             : `${profileStats.upcomingBookings} upcoming, ${profileStats.completedBookings} completed, ${profileStats.totalBookings} in total`;
-    const notices = <>{error && <p className="profile-notice" role="alert">{error}</p>}{message && <p className="profile-notice" role="status">{message}</p>}</>;
+    const notices = <>{error && <p className="profile-notice" role="alert">{error}</p>}</>;
     return <main className="customer-profile-page">
+        {confirmation.dialog}
         <div className="customer-profile-container">
             <section className="profile-overview-card">
                 <div className="profile-avatar" aria-hidden="true">{initials}</div>

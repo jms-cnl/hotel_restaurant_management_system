@@ -116,7 +116,9 @@ test("G7: editing a table on the Admin inventory page links and unlinks amenitie
     fireEvent.click(within(dialog).getByLabelText("Patio"));
     fireEvent.click(within(dialog).getByLabelText("Heater"));
     await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Save Changes" })); });
-    await waitFor(() => assert.equal(screen.queryByRole("dialog"), null));
+    const saved = await screen.findByRole("dialog", { name: "Table saved" });
+    assert.ok(within(saved).getByText("Table updated."));
+    assert.equal(screen.getAllByRole("dialog").length, 1, "the edit modal closed");
     const writes = calls.filter(call => call.method !== "GET").map(({ method, url, body }) => [method, url, body]);
     assert.deepEqual(writes, [
         ["PUT", "/tables/5", { restaurant_id: 3, table_number: "T5", capacity: 4, grace_period_minutes: 30, status: "Available" }],

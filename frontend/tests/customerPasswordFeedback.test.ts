@@ -19,7 +19,7 @@ test("Customer password changes keep wrong-current-password feedback on the pass
     assert.match(passwordTab, /onSubmit=\{manager \? changePassword : changeCustomerPassword\}/);
     assert.match(passwordTab, /\{!manager && notices\}/, "customer feedback stays on the password tab");
     assert.match(notices, /role="alert"/);
-    assert.match(notices, /role="status"/);
+    assert.match(app, /confirmation\.show\(\{ title: "Password updated", body: result\.message \}\)/, "success opens the confirmation dialog (H105)");
     assert.match(app, /"\/auth\/change-password"/);
     assert.match(app, /current_password: passwordForm\.current, new_password: passwordForm\.next/);
     assert.match(app, /credentials: "include"[\s\S]*"X-CSRF-Token": csrfToken/);

@@ -8,14 +8,12 @@ export function PropertySettingsForm({
     onSave,
     saving = false,
     error,
-    notice,
     children,
 }: {
     hotel: Hotel;
     onSave: (values: PropertySettingsValues) => void;
     saving?: boolean;
     error?: string;
-    notice?: string;
     children?: ReactNode;
 }) {
     const [values, setValues] = useState<PropertySettingsValues>({
@@ -40,7 +38,6 @@ export function PropertySettingsForm({
         <div className="admin-crud-panel">
             <div className="admin-crud-section-heading"><div><h2>Hotel details</h2><p>Edit the existing hotel profile.</p></div></div>
             {error && <div className="admin-crud-form-error" role="alert">{error}</div>}
-            {notice && <div className="admin-crud-notice" role="status">{notice}</div>}
             <form onSubmit={submit}>
                 <div className="admin-crud-fields">
                     <label><span>Hotel name *</span><input name="name" required value={values.name} onChange={event => update("name", event.target.value)} /></label>

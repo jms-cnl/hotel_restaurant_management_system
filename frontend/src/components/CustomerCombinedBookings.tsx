@@ -13,8 +13,9 @@ import { useDirtyForm } from "../dirtyForm";
 import { canContinue, createAvailabilityChecker, emptyAvailability, resolveAvailability, type AvailabilityState, type AvailabilityResult } from "../combinedAvailability";
 import type { CombinedBooking, RestaurantTable, Room, User } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
-import { SuccessMessage } from "./SuccessMessage";
+import { useConfirmation } from "./ConfirmationDialog";
 import { BookingDateBlock, BookingDetails, formatBookingDate } from "./BookingDateBlock";
+import { getCombinedBookingNavigationState } from "../customerReservationNavigation";
 
 const initialForm: CombinedWizardForm = { roomId: "", checkIn: "", checkOut: "", tableId: "", date: "", startTime: "", endTime: "" };
 
@@ -34,7 +35,7 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [optionsError, setOptionsError] = useState("");
-    const [message, setMessage] = useState("");
+    const confirmation = useConfirmation();
     const checker = useRef(createAvailabilityChecker(apiGet<AvailabilityResult>));
     const [availability, setAvailability] = useState<AvailabilityState>(emptyAvailability);
     const [selectionMessage, setSelectionMessage] = useState("");
@@ -99,15 +100,21 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
     };
 
     const pay = async (result: MockPaymentResult) => {
-        setMessage("");
         const validationError = validateCombinedBookingDates(form.checkIn, form.checkOut, form.date, form.startTime, form.endTime);
         if (validationError) { setError(validationError); return; }
         try {
-            await apiPost("/combined-bookings/hotel-restaurant", buildCustomerCombinedPaymentPayload({
+            const created = await apiPost<Partial<CombinedBooking> | null>("/combined-bookings/hotel-restaurant", buildCustomerCombinedPaymentPayload({
                 roomId: Number(form.roomId), checkIn: form.checkIn, checkOut: form.checkOut,
                 tableId: Number(form.tableId), date: form.date, startTime: form.startTime, endTime: form.endTime,
             }, result));
-            setMessage("Payment successful (mock). Booking pending approval.");
+            const createdId = Number(created?.combined_booking_id);
+            confirmation.show({
+                title: "Booking requested",
+                body: "Payment successful (mock). Booking pending approval.",
+                link: Number.isInteger(createdId) && createdId > 0
+                    ? { label: "View combined booking", to: "/reservations", state: getCombinedBookingNavigationState(createdId) }
+                    : { label: "View my reservations", to: "/reservations" },
+            });
             setForm(initialForm);
             bookingDirty.reset({ ...initialForm, paymentStarted: false });
             setActiveStep(createCombinedWizardSteps());
@@ -130,7 +137,7 @@ export function CustomerCombinedBookings({ user }: { user: User | null }) {
         {error && <div className="alert error customer-alert" role="alert">{error}</div>}
         {availability.loading && <p role="status">Checking availability…</p>}{availability.error && <p className="customer-form-note" role="status">{availability.error}</p>}{selectionMessage && <p className="customer-form-note" role="status">{selectionMessage}</p>}
         {optionsError && <div className="alert error customer-alert" role="alert">{optionsError}. Your existing combined bookings are still shown.</div>}
-        {message && <SuccessMessage className="customer-alert">{message}</SuccessMessage>}
+        {confirmation.dialog}
         <div className="combined-booking-list reservation-list">
             {loading ? <div className="customer-empty-state"><LoadingIndicator label="Loading combined bookings…" /></div> : items.length ? items.map((item) => {
                 const stay = item.reservation?.find((reservation) => reservation.reservation_type === "HOTEL");

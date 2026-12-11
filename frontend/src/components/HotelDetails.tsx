@@ -6,7 +6,7 @@ import { loginRequiredTarget } from "../appAccess";
 import { useDirtyForm } from "../dirtyForm";
 import { buildHotelReservationPayload, isVenueBookable, mergeRoomMedia, refreshRoomMediaOnce } from "../customerData";
 import { getBookingDateTimeBounds, getCheckOutMin, validateHotelBookingDates } from "../reservationStats";
-import { getRoomRequestedForBooking } from "../customerReservationNavigation";
+import { getRequestedRoomBookingId, getRoomRequestedForBooking } from "../customerReservationNavigation";
 import { createAvailabilityChecker, emptyAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { MockPaymentStep } from "./MockPaymentStep";
 import { BookingResourceOptions } from "./BookingResourceOptions";
@@ -17,7 +17,7 @@ import { SectionHeading } from "./SectionHeading";
 import { emptyMockPayment, mockPaymentPayload, roomBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
 import type { Hotel, Media, Restaurant, Room } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
-import { SuccessMessage } from "./SuccessMessage";
+import { useConfirmation } from "./ConfirmationDialog";
 import { useLightbox } from "./ImageLightbox";
 import { BookingField, BookingModalHeader, BookingPreview } from "./BookingModalParts";
 import { stayErrorField, type StayField } from "../bookingFieldErrors";
@@ -50,7 +50,8 @@ export function HotelDetails() {
     const [paymentStep, setPaymentStep] = useState(false);
     const [paymentValue, setPaymentValue] = useState<MockPaymentValue>(emptyMockPayment);
     const [paymentError, setPaymentError] = useState("");
-    const [paymentSuccess, setPaymentSuccess] = useState(false);
+    const [requestNote, setRequestNote] = useState("");
+    const confirmation = useConfirmation();
     const roomRequestInitial = { dates: { checkIn: "", checkOut: "" }, specialRequest: "", paymentStarted: false };
     const bookingDirty = useDirtyForm({ dates, specialRequest, paymentStarted: Object.values(paymentValue).some(Boolean) });
     const [loading, setLoading] = useState(true);
@@ -91,6 +92,7 @@ export function HotelDetails() {
         setAmenities([]);
         setAmenitiesError(false);
         setSelectedRoom(null);
+        setRequestNote("");
         refreshedMedia.current = false;
         if (!Number.isInteger(id) || id <= 0) {
             setError("Hotel not found");
@@ -115,8 +117,6 @@ export function HotelDetails() {
             if (!active) return;
             setHotel(hotelData);
             setRooms(hotelRooms);
-            const requestedRoom = getRoomRequestedForBooking(location.state, hotelRooms, isVenueBookable(hotelData.status));
-            if (requestedRoom) setSelectedRoom(requestedRoom);
             setRestaurants(restaurantResult.rows);
             setRestaurantsError(restaurantResult.failed);
             setMedia(mediaRows);
@@ -128,7 +128,7 @@ export function HotelDetails() {
             if (active) setError(caught instanceof Error ? caught.message : "Unable to load hotel details");
         }).finally(() => { if (active) setLoading(false); });
         return () => { active = false; };
-    }, [id, location.state]);
+    }, [id]);
 
     const mainImage = primaryMedia(media);
     const gallery = useMemo(() => mainImage ? [mainImage, ...media.filter((item) => item.media_id !== mainImage.media_id)] : media, [media, mainImage]);
@@ -160,6 +160,7 @@ export function HotelDetails() {
             return;
         }
         setSelectedRoom(room);
+        setRequestNote("");
         setBookingOpen(true);
         setAvailability(emptyAvailability);
         setSelectionMessage("");
@@ -208,13 +209,28 @@ export function HotelDetails() {
             setSpecialRequest("");
             setPaymentValue(emptyMockPayment);
             bookingDirty.reset(roomRequestInitial);
-            setPaymentSuccess(true);
+            confirmation.show({ title: "Booking requested", body: "Payment successful (mock). Booking pending approval.", link: { label: "View my reservations", to: "/reservations" } });
         } catch (caught) {
             setPaymentError(caught instanceof Error && (caught.message === "Payment failed" || (caught as { status?: number }).status === 402)
                 ? "Payment failed. Try another card."
                 : caught instanceof Error ? caught.message : "Unable to create reservation");
         } finally { setSaving(false); }
     };
+
+    useEffect(() => {
+        // A room chosen on /home arrives as navigation state: open its booking form once, then drop the state
+        // so a refresh or Back does not reopen it.
+        if (loading || !hotel) return;
+        const requestedId = getRequestedRoomBookingId(location.state);
+        if (requestedId === null) return;
+        const requestedRoom = getRoomRequestedForBooking(location.state, rooms, isVenueBookable(hotel.status));
+        if (requestedRoom && user) openBooking(requestedRoom);
+        else if (!requestedRoom) {
+            const room = rooms.find((item) => item.room_id === requestedId);
+            setRequestNote(`${room ? `Room ${room.room_number}` : "That room"} isn't available right now. Choose another room.`);
+        }
+        navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
+    }, [loading, hotel, location.state]);
 
     if (loading) return <div className="customer-state"><LoadingIndicator label="Loading hotel details…" /></div>;
     if (error && !hotel) return <div className="customer-state"><div className="alert error" role="alert">{error}</div><Link to="/hotels" className="hotel-back-link">Back to hotels</Link></div>;
@@ -235,10 +251,11 @@ export function HotelDetails() {
                 <a className="home-hero-primary" href="#hotel-rooms" onClick={scrollToSection}>Book a room</a>
                 <a className="home-hero-secondary" href="#hotel-dining" onClick={scrollToSection}>Reserve a table</a>
             </>} />
-        {paymentSuccess && <SuccessMessage className="customer-alert">Payment successful (mock). Booking pending approval.</SuccessMessage>}
+        {confirmation.dialog}
         {amenitiesError ? <div className="customer-form-note" role="status">Hotel amenities are unavailable.</div> : amenities.length > 0 && <ul className="venue-amenities" aria-label="Hotel amenities">{amenities.map((amenity) => <li key={amenity.amenity_id}>{amenity.name}</li>)}</ul>}
         <section className="hotel-rooms-section" id="hotel-rooms" aria-labelledby="hotel-rooms-title">
             <SectionHeading id="hotel-rooms-title" title="Stay" count={roomCountLabel(rooms)} />
+            {requestNote && <p className="customer-form-note venue-request-note" role="status">{requestNote}</p>}
             {rooms.length ? <HotelRoomList rooms={rooms} amenities={roomAmenities} bookingOpen={venueBookable} onBook={openBooking}
                 photos={(room) => { const items = roomMedia[room.room_id] ?? []; const primary = primaryMedia(items); return primary ? [primary, ...items.filter((item) => item !== primary)].map((item) => item.url) : []; }}
                 onPhotoError={(room) => void refreshExpiredRoomMedia(room.room_id)} /> : <div className="customer-empty-state">No rooms are listed for this hotel.</div>}

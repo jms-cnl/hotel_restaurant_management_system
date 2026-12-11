@@ -4,6 +4,7 @@ import { getInventoryAmenityLinks, getInventoryResourceKind, initialInventoryFor
 import { normalizeResourceStatus, resourceStatusClass, type InventoryResourceKind as ResourceKind } from "../types";
 import { MediaManager } from "./MediaManager";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { useConfirmation } from "./ConfirmationDialog";
 
 type RecordData = InventoryRecord;
 type AmenityRecord = InventoryAmenity;
@@ -31,6 +32,7 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
     const [savingRecord, setSavingRecord] = useState(false);
     const [deletingRecordId, setDeletingRecordId] = useState<string | number | null>(null);
     const [notice, setNotice] = useState("");
+    const confirmation = useConfirmation();
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -157,7 +159,7 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
                 }
             }
             closeModal();
-            setNotice(`${definition.singular} ${modal.mode === "create" ? "added" : "updated"}.`);
+            confirmation.show({ title: `${definition.singular} saved`, body: `${definition.singular} ${modal.mode === "create" ? "added" : "updated"}.` });
             await load();
         } catch (caught) {
             if (supportsAmenities && modal.mode === "create") {
@@ -176,7 +178,7 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
         setDeletingRecordId(record[definition.idField] as string | number);
         try {
             await apiDelete(`${definition.endpoint}/${record[definition.idField]}`);
-            setNotice(`${definition.singular} deleted.`);
+            confirmation.show({ title: `${definition.singular} deleted`, body: `${definition.singular} deleted.` });
             await load();
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : `Unable to delete ${definition.singular.toLowerCase()}.`);
@@ -186,6 +188,7 @@ export function AdminInventoryPage({ kind }: { kind: ResourceKind }) {
     };
 
     return <div className="admin-crud-page">
+        {confirmation.dialog}
         {error && <div className="admin-crud-form-error" role="alert">{error}</div>}
         <div className="admin-crud-summary">
             <div className="admin-crud-summary-card"><span>Total {definition.label}</span><strong>{records.length}</strong></div>
