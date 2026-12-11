@@ -212,7 +212,6 @@ html[data-theme="light"] .customer-nav-actions .theme-icon-button:hover { color:
 html[data-theme="light"] .auth-brand .brand-wordmark { color: var(--light-text); }
 html[data-theme="light"] .loading-indicator { color: var(--light-text-muted); }
 html[data-theme="light"] .loading-indicator-spinner { border-color: var(--light-border); border-top-color: var(--light-accent); }
-html[data-theme="light"] .alert.success .alert-icon { color: var(--light-accent); }
 html[data-theme="light"] img[aria-haspopup="dialog"]:focus-visible { outline-color: var(--light-accent); }
 html[data-theme="light"] .lightbox-overlay { background-color: var(--light-overlay); }
 html[data-theme="light"] .lightbox-close,

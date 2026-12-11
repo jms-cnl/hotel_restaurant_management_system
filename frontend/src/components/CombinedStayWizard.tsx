@@ -8,7 +8,6 @@ import type { RestaurantTable, Room, User } from "../types";
 import { createAvailabilityChecker, emptyAvailability, resolveAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { useDirtyForm } from "../dirtyForm";
 import { LoadingIndicator } from "./LoadingIndicator";
-import { SuccessMessage } from "./SuccessMessage";
 
 type WizardForm = {
     room_id: string;
@@ -84,7 +83,7 @@ export function CombinedStayReview({ hotelName, roomType, roomNumber, checkIn, c
 
 export function CombinedStayWizard({ user, onCreated }: { user: User | null; onCreated: () => void }) {
     const isStaff = user?.role?.role_name === "Staff";
-    const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [step, setStep] = useState(1); const [inventoryLoading, setInventoryLoading] = useState(true); const [selectedHotelId, setSelectedHotelId] = useState(""); const [selectedRestaurantId, setSelectedRestaurantId] = useState(""); const [form, setForm] = useState({ room_id: "", check_in_date: "", check_out_date: "", table_id: "", reservation_date: "", start_time: "", end_time: "" });
+    const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [error, setError] = useState(""); const [step, setStep] = useState(1); const [inventoryLoading, setInventoryLoading] = useState(true); const [selectedHotelId, setSelectedHotelId] = useState(""); const [selectedRestaurantId, setSelectedRestaurantId] = useState(""); const [form, setForm] = useState({ room_id: "", check_in_date: "", check_out_date: "", table_id: "", reservation_date: "", start_time: "", end_time: "" });
     const [guestQuery, setGuestQuery] = useState(""); const [guests, setGuests] = useState<Array<{ id: string; full_name: string; email: string }>>([]); const [selectedGuest, setSelectedGuest] = useState<{ id: string; full_name: string; email: string } | null>(null);
     const dirtyValues = { form, selectedHotelId, selectedRestaurantId, guestQuery, guestId: selectedGuest?.id ?? "" };
     const bookingDirty = useDirtyForm(dirtyValues);
@@ -114,10 +113,10 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
     const bookingBounds = getBookingDateTimeBounds();
     const diningDateBounds = getDiningDateBounds(form.check_in_date, form.check_out_date, bookingBounds.today);
     const submit = async (event: FormEvent) => {
-        event.preventDefault(); if (!shouldSubmitCombinedBooking("submit", String(step), String(reviewStep)) || (isStaff && !selectedGuest)) return; setError(""); setMessage("");
+        event.preventDefault(); if (!shouldSubmitCombinedBooking("submit", String(step), String(reviewStep)) || (isStaff && !selectedGuest)) return; setError("");
         const validationError = validateCombinedBookingDates(form.check_in_date, form.check_out_date, form.reservation_date, form.start_time, form.end_time);
         if (validationError) { setError(validationError); return; }
-        try { await apiPost("/combined-bookings/hotel-restaurant", buildCombinedWizardBookingPayload(form, isStaff ? selectedGuest?.id : undefined)); setMessage("Combined booking created"); bookingDirty.reset(dirtyValues); onCreated(); setStep(1); } catch (e) { setError(e instanceof Error ? e.message : "Combined booking failed"); }
+        try { await apiPost("/combined-bookings/hotel-restaurant", buildCombinedWizardBookingPayload(form, isStaff ? selectedGuest?.id : undefined)); bookingDirty.reset(dirtyValues); onCreated(); setStep(1); } catch (e) { setError(e instanceof Error ? e.message : "Combined booking failed"); }
     };
     const hotelIds = Array.from(new Set(rooms.map(room => room.hotel_id)));
     const restaurantIds = Array.from(new Set(tables.map(table => table.restaurant_id)));
@@ -136,7 +135,7 @@ export function CombinedStayWizard({ user, onCreated }: { user: User | null; onC
     return <section className={`combined-wizard${isStaff ? " staff-combined-wizard" : ""}`}>
         <div className="combined-wizard-container">
             <header className="combined-wizard-header"><h1>Plan your complete stay</h1><p>Select a room, then choose a table and dining time.</p></header>
-            {message && <SuccessMessage as="p">{message}</SuccessMessage>}{error && <p className="combined-error" role="alert">{error}</p>}
+            {error && <p className="combined-error" role="alert">{error}</p>}
             {availability.loading && <p role="status">Checking availability…</p>}{availability.error && <p className="customer-form-note" role="status">{availability.error}</p>}{selectionMessage && <p className="customer-form-note" role="status">{selectionMessage}</p>}
             {inventoryLoading && <LoadingIndicator label="Loading rooms and tables…" />}
             <div className={`combined-steps${isStaff ? " four-step" : ""}`}>{[...(isStaff ? [{ number: 1, label: "Guest" }] : []), { number: roomStep, label: "Hotel & Room" }, { number: restaurantStep, label: "Restaurant" }, { number: reviewStep, label: "Review" }].map(item => <div key={item.number} className={`combined-step ${step === item.number ? "active" : ""} ${step > item.number ? "completed" : ""}`}><span>{step > item.number ? "✓" : item.number}</span><small>{item.label}</small></div>)}</div>

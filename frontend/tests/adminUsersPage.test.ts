@@ -9,14 +9,14 @@ const vite = await createServer({ configFile: false, root: path.resolve(import.m
 const { AdminPanelFeedback } = await vite.ssrLoadModule("/src/components/AdminUsersPage.tsx");
 test.after(async () => { await vite.close(); });
 
-test("assignment action feedback renders in Staff Assignments while load errors remain in Users", () => {
+test("assignment errors render in Staff Assignments while load errors remain in Users (success notices are dialogs since H105)", () => {
     const markup = renderToStaticMarkup(createElement("main", null,
         createElement("section", null,
             createElement("h2", null, "Users"),
-            createElement(AdminPanelFeedback, { label: "Users messages", error: "Unable to load users.", notice: "Role updated." })),
+            createElement(AdminPanelFeedback, { label: "Users messages", error: "Unable to load users." })),
         createElement("section", null,
             createElement("h2", null, "Staff Assignments"),
-            createElement(AdminPanelFeedback, { label: "Staff Assignments messages", error: "Unable to add staff assignment.", notice: "Staff assignment added." }))));
+            createElement(AdminPanelFeedback, { label: "Staff Assignments messages", error: "Unable to add staff assignment." }))));
     const groupMarkup = (label: string) => {
         const start = markup.indexOf(`<div role="group" aria-label="${label}">`);
         const next = markup.indexOf('<div role="group"', start + 1);
@@ -25,9 +25,7 @@ test("assignment action feedback renders in Staff Assignments while load errors 
     const usersMarkup = groupMarkup("Users messages");
     const assignmentsMarkup = groupMarkup("Staff Assignments messages");
     assert.match(usersMarkup, /Unable to load users\./);
-    assert.match(usersMarkup, /Role updated\./);
-    assert.doesNotMatch(usersMarkup, /Staff assignment added\.|Unable to add staff assignment\./);
-    assert.match(assignmentsMarkup, /Staff assignment added\./);
+    assert.doesNotMatch(usersMarkup, /Unable to add staff assignment\./);
     assert.match(assignmentsMarkup, /Unable to add staff assignment\./);
-    assert.doesNotMatch(assignmentsMarkup, /Unable to load users\.|Role updated\./);
+    assert.doesNotMatch(assignmentsMarkup, /Unable to load users\./);
 });

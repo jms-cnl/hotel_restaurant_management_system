@@ -3,6 +3,7 @@ import { apiDelete, apiGet, apiPatch, apiPost } from "../api";
 import { canChangeUserRole, confirmRoleChange, staffUsers, type AdminManagementUser } from "../adminManagement";
 import { useAuth } from "../auth";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { useConfirmation } from "./ConfirmationDialog";
 
 type RestaurantRecord = { restaurant_id: number; name: string };
 type StaffAssignment = {
@@ -14,11 +15,10 @@ type StaffAssignment = {
 
 const fullName = (firstName?: string | null, lastName?: string | null) => [firstName, lastName].filter(Boolean).join(" ").trim();
 
-export function AdminPanelFeedback({ label, error, notice }: { label: string; error: string; notice: string }) {
-    if (!error && !notice) return null;
+export function AdminPanelFeedback({ label, error }: { label: string; error: string }) {
+    if (!error) return null;
     return <div role="group" aria-label={label}>
-        {error && <div className="admin-crud-form-error" role="alert">{error}</div>}
-        {notice && <div className="admin-crud-notice" role="status">{notice}</div>}
+        <div className="admin-crud-form-error" role="alert">{error}</div>
     </div>;
 }
 
@@ -29,9 +29,8 @@ export function AdminUsersPage() {
     const [assignments, setAssignments] = useState<StaffAssignment[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const [notice, setNotice] = useState("");
+    const confirmation = useConfirmation();
     const [assignmentError, setAssignmentError] = useState("");
-    const [assignmentNotice, setAssignmentNotice] = useState("");
     const [roleSavingId, setRoleSavingId] = useState<string | null>(null);
     const [assignmentSaving, setAssignmentSaving] = useState(false);
     const [assignmentDeletingKey, setAssignmentDeletingKey] = useState<string | null>(null);
@@ -68,10 +67,9 @@ export function AdminUsersPage() {
         if (!confirmRoleChange(target.role, role, (message) => window.confirm(message))) return;
         setRoleSavingId(target.user_id);
         setError("");
-        setNotice("");
         try {
             await apiPatch(`/admin/users/${encodeURIComponent(target.user_id)}/role`, { role });
-            setNotice(`${fullName(target.first_name, target.last_name) || target.email} role updated.`);
+            confirmation.show({ title: "Role updated", body: `${fullName(target.first_name, target.last_name) || target.email} role updated.` });
             await load(false);
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : "Unable to update user role");
@@ -84,10 +82,9 @@ export function AdminUsersPage() {
         event.preventDefault();
         setAssignmentSaving(true);
         setAssignmentError("");
-        setAssignmentNotice("");
         try {
             await apiPost("/staff-assignments", { user_id: staffId, restaurant_id: Number(restaurantId) });
-            setAssignmentNotice("Staff assignment added.");
+            confirmation.show({ title: "Assignment added", body: "Staff assignment added." });
             await load(false);
         } catch (caught) {
             setAssignmentError(caught instanceof Error ? caught.message : "Unable to add staff assignment");
@@ -100,10 +97,9 @@ export function AdminUsersPage() {
         const key = `${assignment.user_id}:${assignment.restaurant_id}`;
         setAssignmentDeletingKey(key);
         setAssignmentError("");
-        setAssignmentNotice("");
         try {
             await apiDelete(`/staff-assignments/${encodeURIComponent(assignment.user_id)}/${assignment.restaurant_id}`);
-            setAssignmentNotice("Staff assignment removed.");
+            confirmation.show({ title: "Assignment removed", body: "Staff assignment removed." });
             await load(false);
         } catch (caught) {
             setAssignmentError(caught instanceof Error ? caught.message : "Unable to remove staff assignment");
@@ -113,6 +109,7 @@ export function AdminUsersPage() {
     };
 
     return <div className="admin-crud-page">
+        {confirmation.dialog}
         <div className="admin-page-heading"><div><p className="eyebrow">ADMIN MANAGEMENT</p><h1>Role Assignments</h1><p className="staff-manage-description">Review accounts, update Staff or Customer roles and assign Staff to restaurants.</p></div></div>
         <div className="admin-crud-summary">
             <div className="admin-crud-summary-card"><span>Total Users</span><strong>{users.length}</strong></div>
@@ -121,7 +118,7 @@ export function AdminUsersPage() {
         </div>
         <div className="admin-crud-panel">
             <div className="admin-crud-section-heading"><div><h2>Users</h2><p>Review accounts and update Staff or Customer roles.</p></div></div>
-            <AdminPanelFeedback label="Users messages" error={error} notice={notice} />
+            <AdminPanelFeedback label="Users messages" error={error} />
             <div className="admin-crud-table-wrap data-table-wrap">
                 {loading ? <div className="admin-crud-empty"><LoadingIndicator label="Loading users…" /></div> : users.length === 0 ? <div className="admin-crud-empty"><h3>No users found</h3></div> : <table className="admin-crud-table data-table">
                     <thead><tr><th>User</th><th>Email</th><th>Role</th></tr></thead>
@@ -136,7 +133,7 @@ export function AdminUsersPage() {
 
         <div className="admin-crud-panel">
             <div className="admin-crud-section-heading"><div><h2>Staff Assignments</h2><p>Assign Staff to the restaurants they manage.</p></div></div>
-            <AdminPanelFeedback label="Staff Assignments messages" error={assignmentError} notice={assignmentNotice} />
+            <AdminPanelFeedback label="Staff Assignments messages" error={assignmentError} />
             <form className="admin-crud-toolbar" onSubmit={(event) => void addAssignment(event)}>
                 <label>Staff<select required value={staffId} onChange={(event) => setStaffId(event.target.value)} disabled={loading || assignmentSaving || roleSavingId !== null || assignmentDeletingKey !== null}><option value="">Select Staff</option>{staff.map((item) => <option key={item.user_id} value={item.user_id}>{fullName(item.first_name, item.last_name) || item.email} · {item.email}</option>)}</select></label>
                 <label>Restaurant<select required value={restaurantId} onChange={(event) => setRestaurantId(event.target.value)} disabled={loading || assignmentSaving || roleSavingId !== null || assignmentDeletingKey !== null}><option value="">Select restaurant</option>{restaurants.map((item) => <option key={item.restaurant_id} value={item.restaurant_id}>{item.name}</option>)}</select></label>

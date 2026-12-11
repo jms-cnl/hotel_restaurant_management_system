@@ -1,12 +1,13 @@
 import { useMemo, useReducer, type FormEvent } from "react";
 import { createCustomerSupportFormModel, type CustomerSupportField } from "../customerSupportForm";
 import { useDirtyForm } from "../dirtyForm";
-import { SuccessMessage } from "./SuccessMessage";
+import { useConfirmation } from "./ConfirmationDialog";
 
 export function CustomerSupportForm({ roleName = "Customer" }: { roleName?: string }) {
     const form = useMemo(() => createCustomerSupportFormModel(roleName), [roleName]);
     const [, refresh] = useReducer((version: number) => version + 1, 0);
     const dirty = useDirtyForm(form?.values ?? {});
+    const confirmation = useConfirmation();
     if (!form) return null;
     const change = (field: CustomerSupportField, value: string) => { form.setField(field, value); refresh(); };
     const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -14,10 +15,14 @@ export function CustomerSupportForm({ roleName = "Customer" }: { roleName?: stri
         const pending = form.submit();
         refresh();
         await pending;
-        if (form.successMessage) dirty.reset(form.values);
+        if (form.successMessage) {
+            dirty.reset(form.values);
+            confirmation.show({ title: "Message sent", body: form.successMessage });
+        }
         refresh();
     };
     return <section className="customer-support-page">
+        {confirmation.dialog}
         <header className="customer-support-heading">
             <h1>Contact support</h1>
             <p>Your message goes to the Maison Valment admin team’s support inbox, together with your name and email.</p>
@@ -31,7 +36,6 @@ export function CustomerSupportForm({ roleName = "Customer" }: { roleName?: stri
             <label htmlFor="support-message">Message</label>
             <textarea id="support-message" name="message" required maxLength={5000} rows={7} value={form.values.message} aria-invalid={Boolean(form.errors.message)} aria-describedby={form.errors.message ? "support-message-error" : undefined} onChange={event => change("message", event.target.value)} />
             {form.errors.message && <p id="support-message-error" className="customer-support-field-error" role="alert">{form.errors.message}</p>}
-            {form.successMessage && <SuccessMessage as="p" className="customer-support-success">{form.successMessage}</SuccessMessage>}
             {form.errorMessage && <p className="customer-support-error" role="alert">{form.errorMessage}</p>}
             <button className="customer-support-submit" type="submit" disabled={form.submitDisabled}>{form.isSubmitting ? "Sending…" : "Send message"}</button>
         </form>

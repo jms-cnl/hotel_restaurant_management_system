@@ -88,7 +88,8 @@ test("H103c: support page has a plain heading, what-happens-next copy and still 
     fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Late check-in" } });
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "We arrive at 11pm." } });
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-    assert.ok(await screen.findByText("Support message sent successfully."));
+    const sent = await screen.findByRole("dialog", { name: "Message sent" });
+    assert.ok(within(sent).getByText("Support message sent successfully."));
     assert.equal(posts.length, 1);
     assert.match(posts[0].url, /\/support-messages$/);
     assert.deepEqual(JSON.parse(posts[0].body), { subject: "Late check-in", message: "We arrive at 11pm." });

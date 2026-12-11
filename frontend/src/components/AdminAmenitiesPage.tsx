@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { apiDelete, apiGet, apiPost, apiPut } from "../api";
 import { LoadingIndicator } from "./LoadingIndicator";
+import { useConfirmation } from "./ConfirmationDialog";
 
 type HotelRecord = { hotel_id: number; name: string };
 type AmenityRecord = { amenity_id: number; hotel_id: number; name: string; description?: string | null };
@@ -31,7 +32,7 @@ export function AdminAmenitiesPage() {
     const [saving, setSaving] = useState(false);
     const [deletingId, setDeletingId] = useState<number | null>(null);
     const [error, setError] = useState("");
-    const [notice, setNotice] = useState("");
+    const confirmation = useConfirmation();
     const [editing, setEditing] = useState<AmenityRecord | null>(null);
     const [formOpen, setFormOpen] = useState(false);
     const [form, setForm] = useState<AmenityForm>(emptyForm);
@@ -64,7 +65,6 @@ export function AdminAmenitiesPage() {
         setEditing(null);
         setFormOpen(true);
         setForm(emptyForm);
-        setNotice("");
         setError("");
     };
 
@@ -72,7 +72,6 @@ export function AdminAmenitiesPage() {
         setEditing(amenity);
         setFormOpen(true);
         setForm({ name: amenity.name, description: amenity.description ?? "" });
-        setNotice("");
         setError("");
     };
 
@@ -80,16 +79,15 @@ export function AdminAmenitiesPage() {
         event.preventDefault();
         setSaving(true);
         setError("");
-        setNotice("");
         try {
             if (!editing && !hotels[0]) throw new Error("No hotel is available. Add the hotel before creating amenities.");
             const body = { name: form.name.trim(), description: form.description.trim() || null };
             if (editing) {
                 await apiPut(`/amenities/${editing.amenity_id}`, body);
-                setNotice("Amenity updated.");
+                confirmation.show({ title: "Amenity saved", body: "Amenity updated." });
             } else {
                 await apiPost("/amenities", { ...body, hotel_id: hotels[0].hotel_id });
-                setNotice("Amenity added.");
+                confirmation.show({ title: "Amenity saved", body: "Amenity added." });
             }
             setEditing(null);
             setFormOpen(false);
@@ -106,10 +104,9 @@ export function AdminAmenitiesPage() {
         if (!window.confirm(`Delete ${amenity.name}?`)) return;
         setDeletingId(amenity.amenity_id);
         setError("");
-        setNotice("");
         try {
             await apiDelete(`/amenities/${amenity.amenity_id}`);
-            setNotice("Amenity deleted.");
+            confirmation.show({ title: "Amenity deleted", body: "Amenity deleted." });
             await load(false);
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : "Unable to delete amenity");
@@ -126,7 +123,7 @@ export function AdminAmenitiesPage() {
                 {!editing && <button className="admin-crud-add" type="button" disabled={loading || saving || deletingId !== null} onClick={openCreate}>+ Add Amenity</button>}
             </div>
             {error && <div className="admin-crud-form-error" role="alert">{error}</div>}
-            {notice && <div className="admin-crud-notice" role="status">{notice}</div>}
+            {confirmation.dialog}
             {formOpen && <form onSubmit={(event) => void save(event)}>
                 <div className="admin-crud-fields">
                     <label><span>Name<span className="admin-crud-required"> *</span></span><input required maxLength={100} value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} /></label>

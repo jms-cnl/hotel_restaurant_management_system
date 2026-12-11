@@ -12,7 +12,7 @@ import { refreshStaffReservationLists } from "../staffBookingRefresh";
 import { CombinedStaffReservationActions, StaffReservationActions } from "./StaffReservationActions";
 import { PaymentPill } from "./PaymentPill";
 import { LoadingIndicator } from "./LoadingIndicator";
-import { SuccessMessage } from "./SuccessMessage";
+import { useConfirmation } from "./ConfirmationDialog";
 import { ReservationsHeader, ReservationsTabs, type ReservationCategory } from "./ReservationsChrome";
 import { BookingDateBlock, BookingDetails } from "./BookingDateBlock";
 
@@ -28,7 +28,7 @@ export function StaffReservationsViewToggle({ view, onViewChange }: { view: "car
 }
 
 export function Reservations({ initialView = "cards" }: { initialView?: "cards" | "table" } = {}) {
-    const { user } = useAuth(); const manager = isManager(user); const [items, setItems] = useState<Reservation[]>([]); const [combinedItems, setCombinedItems] = useState<CombinedBooking[]>([]); const [itemsLoading, setItemsLoading] = useState(true); const [combinedLoading, setCombinedLoading] = useState(true); const [combinedError, setCombinedError] = useState(""); const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [selected, setSelected] = useState<Reservation | null>(null); const [selectedCombined, setSelectedCombined] = useState<CombinedBooking | null>(null); const [history, setHistory] = useState<ReservationHistory[]>([]); const [type, setType] = useState("HOTEL"); const [statusFilter, setStatusFilter] = useState(""); const [category, setCategory] = useState<"Hotel" | "Dining" | "Combined">("Hotel"); const [search, setSearch] = useState(""); const [error, setError] = useState(""); const [message, setMessage] = useState(""); const [showCombinedWizard, setShowCombinedWizard] = useState(false); const [manageView, setManageView] = useState(initialView === "table");
+    const { user } = useAuth(); const manager = isManager(user); const [items, setItems] = useState<Reservation[]>([]); const [combinedItems, setCombinedItems] = useState<CombinedBooking[]>([]); const [itemsLoading, setItemsLoading] = useState(true); const [combinedLoading, setCombinedLoading] = useState(true); const [combinedError, setCombinedError] = useState(""); const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [selected, setSelected] = useState<Reservation | null>(null); const [selectedCombined, setSelectedCombined] = useState<CombinedBooking | null>(null); const [history, setHistory] = useState<ReservationHistory[]>([]); const [type, setType] = useState("HOTEL"); const [statusFilter, setStatusFilter] = useState(""); const [category, setCategory] = useState<"Hotel" | "Dining" | "Combined">("Hotel"); const [search, setSearch] = useState(""); const [error, setError] = useState(""); const confirmation = useConfirmation(); const [showCombinedWizard, setShowCombinedWizard] = useState(false); const [manageView, setManageView] = useState(initialView === "table");
     const [form, setForm] = useState<Record<string, string>>({});
     const load = () => { setItemsLoading(true); return apiGet<Reservation[]>(`/reservations${statusFilter ? `?status=${statusFilter}` : ""}`).then(setItems).catch(e => { setError(e.message); }).finally(() => setItemsLoading(false)); };
     const loadCombined = () => {
@@ -41,17 +41,17 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
     useEffect(() => { load(); loadCombined(); apiGet<Room[]>("/rooms").then(setRooms).catch(() => undefined); apiGet<RestaurantTable[]>("/tables").then(setTables).catch(() => undefined); }, [statusFilter]);
     const bookingBounds = getBookingDateTimeBounds();
     const submit = async (event: FormEvent) => {
-        event.preventDefault(); setError(""); setMessage("");
+        event.preventDefault(); setError("");
         const validationError = type === "HOTEL"
             ? validateHotelBookingDates(form.check_in_date ?? "", form.check_out_date ?? "")
             : validateDiningBooking(form.reservation_date ?? "", form.start_time ?? "", form.end_time ?? "");
         if (validationError) { setError(validationError); return; }
-        try { await apiPost("/reservations", { ...form, reservation_type: type, room_id: type === "HOTEL" ? Number(form.room_id) : null, table_id: type === "RESTAURANT" ? Number(form.table_id) : null }); setForm({}); setMessage("Reservation created"); load(); } catch (e) { setError(e instanceof Error ? e.message : "Reservation failed"); }
+        try { await apiPost("/reservations", { ...form, reservation_type: type, room_id: type === "HOTEL" ? Number(form.room_id) : null, table_id: type === "RESTAURANT" ? Number(form.table_id) : null }); setForm({}); confirmation.show({ title: "Booking created", body: "Reservation created" }); load(); } catch (e) { setError(e instanceof Error ? e.message : "Reservation failed"); }
     };
     const show = async (item: Reservation) => { setSelected(item); setSelectedCombined(null); try { setHistory(await apiGet<ReservationHistory[]>(`/reservations/${item.reservation_id}/history`)); } catch (e) { setError(e instanceof Error ? e.message : "History failed"); } };
     const showCombined = async (item: CombinedBooking) => { setSelected(null); setSelectedCombined(item); const child = item.reservation?.[0]; if (child) { try { setHistory(await apiGet<ReservationHistory[]>(`/reservations/${child.reservation_id}/history`)); } catch (e) { setError(e instanceof Error ? e.message : "History failed"); } } else setHistory([]); };
-    const status = async (item: Reservation, next: string) => { try { await apiPatch(`/reservations/${item.reservation_id}/status`, { status: next }); setMessage("Status updated"); load(); } catch (e) { setError(e instanceof Error ? e.message : "Status update failed"); } };
-    const combinedStatus = async (item: CombinedBooking, next: string) => { try { await apiPatch(`/combined-bookings/${item.combined_booking_id}/status`, { status: next }); setMessage("Status updated"); loadCombined(); } catch (e) { setError(e instanceof Error ? e.message : "Status update failed"); } };
+    const status = async (item: Reservation, next: string) => { try { await apiPatch(`/reservations/${item.reservation_id}/status`, { status: next }); confirmation.show({ title: "Reservation updated", body: "Status updated" }); load(); } catch (e) { setError(e instanceof Error ? e.message : "Status update failed"); } };
+    const combinedStatus = async (item: CombinedBooking, next: string) => { try { await apiPatch(`/combined-bookings/${item.combined_booking_id}/status`, { status: next }); confirmation.show({ title: "Reservation updated", body: "Status updated" }); loadCombined(); } catch (e) { setError(e instanceof Error ? e.message : "Status update failed"); } };
     const manageType = category === "Dining" ? "Restaurant" : category;
     const changeCategory = (next: ReservationCategory) => { setCategory(next); setSelected(null); setSelectedCombined(null); if (next === "Combined") void loadCombined(); };
     const hotelCount = items.filter(item => item.reservation_type === "HOTEL").length;
@@ -111,8 +111,8 @@ export function Reservations({ initialView = "cards" }: { initialView?: "cards" 
     return <>
         <section className="reservations-page">
             <ReservationsHeader description="View booking details and manage hotel, dining, and combined reservations." actions={<><button type="button" className="combined-stay-button" onClick={() => setShowCombinedWizard(true)}>+ Plan a Combined Stay</button>{role(user) === "Staff" && <StaffReservationsViewToggle view={manageView ? "table" : "cards"} onViewChange={view => { setManageView(view === "table"); setSelected(null); setSelectedCombined(null); }} />}</>} />
-            {message && <SuccessMessage>{message}</SuccessMessage>}{error && <div className="alert error">{error}</div>}
-            {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { void refreshStaffReservationLists(load, loadCombined); setMessage("Combined booking created"); setShowCombinedWizard(false); }} />}
+            {confirmation.dialog}{error && <div className="alert error">{error}</div>}
+            {showCombinedWizard && <CombinedStayWizard user={user} onCreated={() => { void refreshStaffReservationLists(load, loadCombined); confirmation.show({ title: "Booking created", body: "Combined booking created" }); setShowCombinedWizard(false); }} />}
             <div className="reservation-stats">
                 <div className="stat-card"><span>Hotel Bookings</span><strong>{hotelCount}</strong></div>
                 <div className="stat-card"><span>Dining Reservations</span><strong>{diningCount}</strong></div>
