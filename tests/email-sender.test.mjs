@@ -64,7 +64,7 @@ test("Brevo adapter omits optional reply-to and supplies its default sender name
 
     const result = await sender.send(mail);
 
-    assert.deepEqual(payload.sender, { email: "verified@example.com", name: "HRMS" });
+    assert.deepEqual(payload.sender, { email: "verified@example.com", name: "Maison Valment" });
     assert.equal("replyTo" in payload, false);
     assert.deepEqual(result, {});
 });
@@ -110,7 +110,7 @@ test("provider factory defaults to console and selects console or noop explicitl
 test("provider factory requires Brevo credentials and a verified sender address", () => {
     assert.throws(() => createEmailSender({ EMAIL_PROVIDER: "brevo", EMAIL_FROM: "verified@example.com" }), /BREVO_API_KEY/);
     assert.throws(() => createEmailSender({ EMAIL_PROVIDER: "brevo", BREVO_API_KEY: "key" }), /EMAIL_FROM/);
-    assert.throws(() => createEmailSender({ EMAIL_PROVIDER: "smtp" }), /EMAIL_PROVIDER/);
+    assert.throws(() => createEmailSender({ EMAIL_PROVIDER: "sendgrid" }), /^Error: EMAIL_PROVIDER must be smtp, brevo, console, or noop$/);
 });
 
 test("provider factory configures a Brevo sender from environment values", () => {
