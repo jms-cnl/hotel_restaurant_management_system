@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { apiGet } from "../api";
 import { getTodayInManila } from "../reservationStats";
 import { AvailabilityCard, RoomAvailabilityCard, TableAvailabilityCard } from "../staffDashboard";
 import type { Reservation, Room, RestaurantTable, User } from "../types";
 import { BookingDateBlock } from "./BookingDateBlock";
+import { BreakdownBars, ChartPanel, DataTable, PerDayBars, shortDate } from "./Charts";
 import { CustomerDiningTime } from "./CustomerReservations";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { ClockIcon, DiningIcon, HotelIcon, OccupancyIcon, PaymentIcon, RefundIcon } from "./NavIcons";
@@ -27,70 +28,21 @@ const bookingDate = (item: Reservation) => item.reservation_type === "HOTEL" ? i
 const isActive = (item: Reservation) => item.status === "Pending" || item.status === "Confirmed";
 const manilaDateOf = (timestamp?: string) => timestamp ? getTodayInManila(new Date(timestamp)) : "";
 const shiftDate = (date: string, days: number) => { const value = new Date(`${date}T00:00:00Z`); value.setUTCDate(value.getUTCDate() + days); return value.toISOString().slice(0, 10); };
-const shortDate = (date: string) => new Intl.DateTimeFormat("en-PH", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
-
-/** Accessible chart frame: the SVG is one labelled image; the same numbers sit in a visually hidden table. */
-function ChartPanel({ title, summary, children, table }: { title: string; summary: string; children: ReactNode; table: ReactNode }) {
-    const id = `chart-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-    return <section className="staff-dashboard-panel chart-panel" aria-labelledby={id}>
-        <h2 id={id}>{title}</h2>
-        <p className="chart-summary">{summary}</p>
-        {children}
-        <div className="visually-hidden">{table}</div>
-    </section>;
-}
 
 function BookingsPerDayChart({ days }: { days: Array<{ date: string; hotel: number; dining: number }> }) {
-    const width = 560; const height = 200; const left = 28; const bottom = 24; const top = 10;
-    const max = Math.max(1, ...days.map((day) => Math.max(day.hotel, day.dining)));
-    const ticks = max <= 4 ? Array.from({ length: max + 1 }, (_, index) => index) : [0, Math.round(max / 2), max];
-    const slot = (width - left) / days.length; const bar = Math.max(3, Math.min(12, (slot - 6) / 2));
-    const y = (value: number) => top + (height - top - bottom) * (1 - value / max);
     const totalHotel = days.reduce((sum, day) => sum + day.hotel, 0); const totalDining = days.reduce((sum, day) => sum + day.dining, 0);
-    const label = `Bookings per day, last 14 days: ${totalHotel} hotel and ${totalDining} dining`;
-    return <ChartPanel title="Bookings per day" summary={`Last 14 days · ${totalHotel} hotel, ${totalDining} dining`} table={<table aria-label="Bookings per day, last 14 days">
-        <thead><tr><th>Date</th><th>Hotel</th><th>Dining</th></tr></thead>
-        <tbody>{days.map((day) => <tr key={day.date}><th scope="row" data-date={day.date}>{shortDate(day.date)}</th><td>{day.hotel}</td><td>{day.dining}</td></tr>)}</tbody>
-    </table>}>
-        <div className="chart-legend" aria-hidden="true"><span><i className="chart-key is-hotel" />Hotel</span><span><i className="chart-key is-dining" />Dining</span></div>
-        <svg className="dashboard-chart bookings-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} preserveAspectRatio="xMidYMid meet">
-            {ticks.map((tick) => <g key={tick} className="chart-grid"><line x1={left} x2={width} y1={y(tick)} y2={y(tick)} /><text x={left - 6} y={y(tick) + 4} textAnchor="end">{tick}</text></g>)}
-            {days.map((day, index) => {
-                const x = left + index * slot + slot / 2;
-                return <g key={day.date} className="chart-day">
-                    <title>{`${shortDate(day.date)}: ${day.hotel} hotel, ${day.dining} dining`}</title>
-                    <rect className="chart-hit" x={x - slot / 2} y={top} width={slot} height={height - top - bottom} />
-                    {day.hotel > 0 && <rect className="chart-bar is-hotel" x={x - bar - 1} y={y(day.hotel)} width={bar} height={y(0) - y(day.hotel)} rx={Math.min(4, bar / 2)} />}
-                    {day.dining > 0 && <rect className="chart-bar is-dining" x={x + 1} y={y(day.dining)} width={bar} height={y(0) - y(day.dining)} rx={Math.min(4, bar / 2)} />}
-                    {(index % 2 === days.length % 2 || index === days.length - 1) && <text className="chart-axis-label" x={x} y={height - 6} textAnchor="middle">{index === days.length - 1 ? "Today" : shortDate(day.date)}</text>}
-                </g>;
-            })}
-        </svg>
+    return <ChartPanel title="New bookings per day" summary={`Last 14 days · ${totalHotel} hotel, ${totalDining} dining`}
+        table={<DataTable label="New bookings per day, last 14 days" columns={["Date", "Hotel", "Dining"]} rows={days.map((day) => ({ key: day.date, date: day.date, head: shortDate(day.date), cells: [day.hotel, day.dining] }))} />}>
+        <PerDayBars className="bookings-chart" label={`New bookings per day, last 14 days: ${totalHotel} hotel and ${totalDining} dining`} lastLabel="Today"
+            series={[{ label: "Hotel", className: "is-hotel" }, { label: "Dining", className: "is-dining" }]} days={days.map((day) => ({ date: day.date, values: [day.hotel, day.dining] }))} />
     </ChartPanel>;
 }
 
 function StatusChart({ counts }: { counts: Array<{ label: string; count: number }> }) {
     const total = counts.reduce((sum, item) => sum + item.count, 0);
-    const max = Math.max(1, ...counts.map((item) => item.count));
-    const width = 360; const row = 30; const labelWidth = 92; const valueWidth = 64;
-    const label = `Reservations by status: ${counts.map((item) => `${item.count} ${item.label.toLowerCase()}`).join(", ")}`;
-    return <ChartPanel title="Status breakdown" summary={`${total} reservations in total`} table={<table aria-label="Reservations by status">
-        <thead><tr><th>Status</th><th>Reservations</th></tr></thead>
-        <tbody>{counts.map((item) => <tr key={item.label}><th scope="row">{item.label}</th><td>{item.count}</td></tr>)}</tbody>
-    </table>}>
-        <svg className="dashboard-chart status-chart" viewBox={`0 0 ${width} ${counts.length * row}`} role="img" aria-label={label}>
-            {counts.map((item, index) => {
-                const barWidth = ((width - labelWidth - valueWidth) * item.count) / max;
-                const percent = total ? Math.round((item.count / total) * 100) : 0;
-                return <g key={item.label}>
-                    <title>{`${item.label}: ${item.count} (${percent}%)`}</title>
-                    <text className="chart-label" x={0} y={index * row + 19}>{item.label}</text>
-                    <rect className="chart-track" x={labelWidth} y={index * row + 9} width={width - labelWidth - valueWidth} height={12} rx={4} />
-                    {item.count > 0 && <rect className={`chart-bar status-${item.label.toLowerCase()}`} x={labelWidth} y={index * row + 9} width={Math.max(4, barWidth)} height={12} rx={4} />}
-                    <text className="chart-value" x={width} y={index * row + 19} textAnchor="end">{item.count} · {percent}%</text>
-                </g>;
-            })}
-        </svg>
+    return <ChartPanel title="Status breakdown" summary={`${total} reservations in total`}
+        table={<DataTable label="Reservations by status" columns={["Status", "Reservations"]} rows={counts.map((item) => ({ key: item.label, head: item.label, cells: [item.count] }))} />}>
+        <BreakdownBars label={`Reservations by status: ${counts.map((item) => `${item.count} ${item.label.toLowerCase()}`).join(", ")}`} items={counts.map((item) => ({ ...item, className: `status-${item.label.toLowerCase()}` }))} />
     </ChartPanel>;
 }
 

@@ -39,6 +39,7 @@ const salt = { restaurant_id: 2, hotel_id: 8, name: "Salt", address: "Lobby", co
 test("H108 dashboard: sentence-case heading, icon tiles and quick links to pending bookings and support messages", async () => {
     mockFetch((url) => {
         if (url.includes("/reports/occupancy")) return { totalRooms: 10, occupiedRooms: 4, occupancyRate: 0.4 };
+        if (url.includes("/reports/analytics")) return { range: {}, reservations: { total: 0, byStatus: {}, byType: {}, combined: 0, perDay: [] }, revenue: { paid: 0, refunded: 0, perDay: [] }, occupancy: { totalRooms: 10, occupiedRooms: 4, availableRooms: 6, occupancyRate: 0.4, perDay: [] }, support: { total: 0, byStatus: {}, perDay: [], avgResolutionHours: null }, accounts: { total: 0, byRole: {}, perDay: [] } };
         if (url.includes("/reports/revenue")) return { totalRevenue: 125000 };
         if (url.includes("/reports/")) return { summary: { totalReservations: 3 } };
         if (url.includes("/admin/users")) return [{ user_id: "1" }, { user_id: "2" }];

@@ -12,6 +12,7 @@ import { BookingDateBlock, BookingDetails, formatBookingDate } from "./BookingDa
 import { CombinedStaffReservationActions } from "./StaffReservationActions";
 import { StatusPill } from "./StatusPill";
 import { PageHeading } from "./PageHeading";
+import { presetRange, rangePresetLabels, type RangePreset } from "../dateRanges";
 
 export const reportRequestPath = (report: string, filters: Record<string, string>) => {
     const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
@@ -61,15 +62,11 @@ export function Reports() {
 }
 
 function StaffReports() {
-    const [report, setReport] = useState<AdminReportType>("reservations"); const [filters, setFilters] = useState(emptyReportFilters);
-    const [data, setData] = useState<Record<string, unknown> | null>(null); const [error, setError] = useState(""); const [loading, setLoading] = useState(true);
-    const load = async () => { setLoading(true); setError(""); try { setData(await apiGet<Record<string, unknown>>(reportRequestPath(report, filters))); } catch (e) { setError(e instanceof Error ? e.message : "Unable to load report"); } finally { setLoading(false); } };
-    useEffect(() => { void load(); }, []);
-    const options = useReportFilterOptions();
+    const { report, data, loading, error, filterCard } = useReportPage();
     const hasNoRows = reportHasNoRows(report, data);
     return <section className="listing-section staff-reports">
         {reportHeading}
-        <ReportFilterCard report={report} filters={filters} options={options} onReportChange={setReport} onFilterChange={(key, value) => setFilters(current => ({ ...current, [key]: value }))} onSubmit={() => void load()} />
+        {filterCard}
         {error && <div className="alert error" role="alert">{error}</div>}
         {loading ? <LoadingIndicator label="Loading report…" /> : hasNoRows ? <p className="empty">No matching records.</p> : data ? <div className="report-block"><h2>{reportTitle[report]}</h2><pre>{JSON.stringify(data, null, 2)}</pre></div> : <p className="empty">No report data.</p>}
     </section>;
@@ -100,14 +97,51 @@ const reportResource = (reservation: Record<string, any>) => {
     return room?.room_number ? `Room ${room.room_number}` : table?.table_number ? `Table ${table.table_number}${table.restaurant?.name ? ` · ${table.restaurant.name}` : ""}` : "—";
 };
 
+const clock = (time: unknown) => String(time).slice(0, 5);
+
+/** The report table's headers and rows as text: the table renders them and Download CSV saves them. */
+export const reportTableRows = (report: AdminReportType, data: Record<string, any> | null) => {
+    if (report === "occupancy") return { headers: ["Room", "Room type", "Occupancy", "Reservations"], rows: ((data?.roomUtilization ?? []) as Record<string, any>[]).map(entry => {
+        const room = Array.isArray(entry.room) ? entry.room[0] : entry.room;
+        return { cells: [room?.room_number ? `Room ${room.room_number}` : "—", room?.room_type ?? "—", entry.occupied ? "Occupied" : "Available", String(Array.isArray(entry.reservations) ? entry.reservations.length : 0)], time: "" };
+    }) };
+    return { headers: ["Date", "Type", "Booking", "Status", "Combined"], rows: ((data?.reservations ?? []) as Record<string, any>[]).map(reservation => ({
+        cells: [reportDate(reservation), reservation.reservation_type === "HOTEL" ? "Hotel" : "Table", reportResource(reservation), reservation.status ?? "—", reservation.combined_booking_id ? "Yes" : "No"],
+        time: reservation.start_time ? `${clock(reservation.start_time)}${reservation.end_time ? `–${clock(reservation.end_time)}` : ""}` : "",
+    })) };
+};
+
+/** RFC 4180 CSV: cells with quotes, commas or line breaks are quoted, quotes doubled; rows end with CRLF. */
+export const toCsv = (rows: Array<Array<string | number>>) => rows.map(row => row.map(value => {
+    const text = String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}).join(",")).join("\r\n");
+
+export const reportCsv = (report: AdminReportType, data: Record<string, any> | null) => {
+    const { headers, rows } = reportTableRows(report, data);
+    return toCsv([headers, ...rows.map(({ cells: [date, ...rest], time }) => [time ? `${date} ${time}` : date, ...rest])]);
+};
+
+export const reportCsvFilename = (report: AdminReportType, { date_from, date_to }: { date_from: string; date_to: string }) =>
+    `${report}-report-${date_from && date_to ? `${date_from}-to-${date_to}` : date_from ? `from-${date_from}` : date_to ? `to-${date_to}` : "all-dates"}.csv`;
+
+/** Saves the CSV as UTF-8 with a BOM (so Excel shows ₱) through a temporary link. */
+const downloadReportCsv = (report: AdminReportType, data: Record<string, any> | null, filters: ReportFilters) => {
+    const url = URL.createObjectURL(new Blob(["\uFEFF", reportCsv(report, data)], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = reportCsvFilename(report, filters);
+    document.body.append(link); link.click(); link.remove();
+    URL.revokeObjectURL(url);
+};
+
 export function AdminReportsView({ report, data = null, loading = false, error = "", filters }: AdminReportViewProps) {
     const page = (content: ReactNode) => <section className="listing-section admin-page admin-reports">{reportHeading}{filters}{content}</section>;
     if (loading) return page(<LoadingIndicator label="Loading report…" />);
     if (error) return page(<div className="alert error" role="alert">{error}</div>);
     if (!data) return page(<p className="admin-empty">Choose report filters and load a report.</p>);
 
-    const rows: Record<string, any>[] = report === "occupancy" ? (data.roomUtilization ?? []) : (data.reservations ?? []);
-    const empty = report === "occupancy" ? rows.length === 0 : (report === "revenue" ? (data.reservations ?? []).length === 0 : rows.length === 0);
+    const table = reportTableRows(report, data);
+    const empty = table.rows.length === 0;
     const statusBreakdown = data.summary?.statusBreakdown ?? {};
     const cards: Array<{ label: string; value: string }> = report === "reservations" ? [
         { label: "Total reservations", value: String(reportNumber(data.summary?.totalReservations)) },
@@ -132,10 +166,7 @@ export function AdminReportsView({ report, data = null, loading = false, error =
         {reportHeading}
         {filters}
         <div className="admin-stat-grid">{cards.map(card => <article className="admin-stat-card" key={card.label}><p>{card.label}</p><strong>{card.value}</strong></article>)}</div>
-        <section className="admin-panel"><h2>{reportTitle[report]}</h2>{empty ? <div className="admin-empty" role="status"><strong>No matching records.</strong></div> : <div className="admin-crud-table-wrap data-table-wrap"><table className="admin-crud-table data-table"><thead>{report === "occupancy" ? <tr><th>Room</th><th>Room type</th><th>Occupancy</th><th>Reservations</th></tr> : <tr><th>Date</th><th>Type</th><th>Booking</th><th>Status</th><th>Combined</th></tr>}</thead><tbody>{report === "occupancy" ? rows.map((entry, index) => {
-            const room = Array.isArray(entry.room) ? entry.room[0] : entry.room;
-            return <tr key={`${room?.room_number ?? "room"}-${index}`}><td>{room?.room_number ? `Room ${room.room_number}` : "—"}</td><td>{room?.room_type ?? "—"}</td><td>{entry.occupied ? "Occupied" : "Available"}</td><td>{Array.isArray(entry.reservations) ? entry.reservations.length : 0}</td></tr>;
-        }) : rows.map((reservation, index) => <tr key={`${reservation.reservation_type ?? "reservation"}-${reportDate(reservation)}-${index}`}><td>{reportDate(reservation)}{reservation.start_time && <> <small>{String(reservation.start_time).slice(0, 5)}{reservation.end_time ? `–${String(reservation.end_time).slice(0, 5)}` : ""}</small></>}</td><td>{reservation.reservation_type === "HOTEL" ? "Hotel" : "Table"}</td><td>{reportResource(reservation)}</td><td>{reservation.status ?? "—"}</td><td>{reservation.combined_booking_id ? "Yes" : "No"}</td></tr>)}</tbody></table></div>}</section>
+        <section className="admin-panel"><h2>{reportTitle[report]}</h2>{empty ? <div className="admin-empty" role="status"><strong>No matching records.</strong></div> : <div className="admin-crud-table-wrap data-table-wrap"><table className="admin-crud-table data-table"><thead><tr>{table.headers.map(header => <th key={header}>{header}</th>)}</tr></thead><tbody>{table.rows.map(({ cells: [first, ...rest], time }, index) => <tr key={index}><td>{first}{time && <> <small>{time}</small></>}</td>{rest.map((cell, column) => <td key={column}>{cell}</td>)}</tr>)}</tbody></table></div>}</section>
     </section>;
 }
 
@@ -169,38 +200,56 @@ function useReportFilterOptions() {
 }
 
 /** The report filter card shared by Staff and Admin Reports. */
-function ReportFilterCard({ report, filters, options, onReportChange, onFilterChange, onSubmit }: {
+function ReportFilterCard({ report, filters, options, onReportChange, onFilterChange, onSubmit, onDownload, canDownload }: {
     report: AdminReportType; filters: ReportFilters; options: ReportFilterOptions;
     onReportChange: (report: AdminReportType) => void; onFilterChange: (key: keyof ReportFilters, value: string) => void; onSubmit: () => void;
+    onDownload: () => void; canDownload: boolean;
 }) {
+    const [preset, setPreset] = useState<RangePreset | "custom">("custom");
+    const choosePreset = (value: RangePreset | "custom") => {
+        setPreset(value);
+        if (value === "custom") return;
+        const range = presetRange(value);
+        onFilterChange("date_from", range.date_from); onFilterChange("date_to", range.date_to);
+    };
+    const typeDate = (key: "date_from" | "date_to", value: string) => { setPreset("custom"); onFilterChange(key, value); };
     return <form className="admin-crud-panel admin-crud-toolbar admin-report-filters report-filter-card" aria-label="Report filters" onSubmit={event => { event.preventDefault(); onSubmit(); }}>
         <label className="report-select-field">Report<select value={report} onChange={event => onReportChange(event.target.value as AdminReportType)}><option value="reservations">Reservation summary/status</option><option value="revenue">Revenue</option><option value="occupancy">Room occupancy</option><option value="tables">Table reservations</option></select></label>
-        <label>From<input type="date" value={filters.date_from} onChange={event => onFilterChange("date_from", event.target.value)} /></label><label>To<input type="date" value={filters.date_to} onChange={event => onFilterChange("date_to", event.target.value)} /></label>
+        <label>Dates<select value={preset} onChange={event => choosePreset(event.target.value as RangePreset | "custom")}><option value="custom">Custom</option>{(["today", "last7", "last30", "month"] as const).map(value => <option key={value} value={value}>{rangePresetLabels[value]}</option>)}</select></label>
+        <label>From<input type="date" value={filters.date_from} onChange={event => typeDate("date_from", event.target.value)} /></label><label>To<input type="date" value={filters.date_to} onChange={event => typeDate("date_to", event.target.value)} /></label>
         <label>Status<select value={filters.status} onChange={event => onFilterChange("status", event.target.value)}><option value="">All statuses</option>{["Pending", "Confirmed", "Rejected", "Completed", "Cancelled"].map(status => <option key={status}>{status}</option>)}</select></label>
         <label>Type<select value={filters.type} onChange={event => onFilterChange("type", event.target.value)}><option value="">All types</option><option value="HOTEL">Hotel</option><option value="RESTAURANT">Dining</option></select></label>
         <ReportResourceField label="Hotel" allLabel="All hotels" value={filters.hotel_id} options={options.hotels} onChange={value => onFilterChange("hotel_id", value)} />
         <ReportResourceField label="Restaurant" allLabel="All restaurants" value={filters.restaurant_id} options={options.restaurants} onChange={value => onFilterChange("restaurant_id", value)} />
         <ReportResourceField label="Room" allLabel="All rooms" value={filters.room_id} options={options.rooms} onChange={value => onFilterChange("room_id", value)} />
         <ReportResourceField label="Table" allLabel="All tables" value={filters.table_id} options={options.tables} onChange={value => onFilterChange("table_id", value)} />
-        <div className="admin-report-filter-actions"><button type="submit" className="admin-crud-add">Load report</button></div>
+        <div className="admin-report-filter-actions"><button type="submit" className="admin-crud-add">Load report</button><button type="button" className="report-download-button" disabled={!canDownload} onClick={onDownload}>Download CSV</button></div>
     </form>;
 }
 
-function AdminReports() {
+/** Report choice, filters and the last loaded report (with the report type and filters it was loaded for), shared by Staff and Admin. */
+function useReportPage() {
     const [report, setReport] = useState<AdminReportType>("reservations");
     const [filters, setFilters] = useState(emptyReportFilters);
-    const [data, setData] = useState<Record<string, any> | null>(null);
+    const [loaded, setLoaded] = useState<{ report: AdminReportType; filters: ReportFilters; data: Record<string, any> } | null>(null);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(true);
     const load = async () => {
         setLoading(true);
         setError("");
-        try { setData(await apiGet<Record<string, any>>(reportRequestPath(report, filters))); }
-        catch (caught) { setData(null); setError(caught instanceof Error ? caught.message : "Unable to load report"); }
+        try { setLoaded({ report, filters, data: await apiGet<Record<string, any>>(reportRequestPath(report, filters)) }); }
+        catch (caught) { setLoaded(null); setError(caught instanceof Error ? caught.message : "Unable to load report"); }
         finally { setLoading(false); }
     };
     useEffect(() => { void load(); }, []);
     const options = useReportFilterOptions();
-    const filterCard = <ReportFilterCard report={report} filters={filters} options={options} onReportChange={setReport} onFilterChange={(key, value) => setFilters(current => ({ ...current, [key]: value }))} onSubmit={() => void load()} />;
+    const shown = loaded?.report ?? report; const data = loaded?.data ?? null;
+    const filterCard = <ReportFilterCard report={report} filters={filters} options={options} onReportChange={setReport} onFilterChange={(key, value) => setFilters(current => ({ ...current, [key]: value }))} onSubmit={() => void load()}
+        canDownload={!loading && reportTableRows(shown, data).rows.length > 0} onDownload={() => loaded && downloadReportCsv(loaded.report, loaded.data, loaded.filters)} />;
+    return { report: shown, data, loading, error, filterCard };
+}
+
+function AdminReports() {
+    const { report, data, loading, error, filterCard } = useReportPage();
     return <AdminReportsView report={report} data={data} loading={loading} error={error} filters={filterCard} />;
 }

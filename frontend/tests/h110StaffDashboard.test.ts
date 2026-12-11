@@ -73,9 +73,9 @@ test("H110 Today panel lists today's check-ins and table bookings, with an empty
 
 test("H110 charts are labelled images with a hidden data table", async () => {
     renderDashboard();
-    const perDay = await screen.findByRole("img", { name: /Bookings per day, last 14 days/ });
+    const perDay = await screen.findByRole("img", { name: /^New bookings per day, last 14 days/ });
     assert.equal(perDay.tagName.toLowerCase(), "svg");
-    const perDayTable = screen.getByRole("table", { name: "Bookings per day, last 14 days" });
+    const perDayTable = screen.getByRole("table", { name: "New bookings per day, last 14 days" });
     const rows = within(perDayTable).getAllByRole("row");
     assert.equal(rows.length, 15, "header plus 14 days");
     assert.deepEqual(within(rows[0]).getAllByRole("columnheader").map((cell) => cell.textContent), ["Date", "Hotel", "Dining"]);

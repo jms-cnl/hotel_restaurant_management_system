@@ -4216,3 +4216,50 @@
 .admin-app .admin-quick-link-arrow { color: #94a3b8; }
 .admin-app .admin-inventory-modal, .admin-app .admin-booking-modal { max-width: 680px; }
 .admin-app .admin-crud-detail-group h3 { margin: 16px 0 6px; color: #f5eee4; font-family: var(--font-family-display); font-size: 1.05rem; font-weight: 600; }
+/* H96b: Admin dashboard range control and charts (dark). Same palette as the Staff charts in styles.css. */
+.admin-app .admin-analytics { margin-top: 24px; }
+.admin-app .admin-range-control { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.admin-app .admin-range-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-app .admin-range-presets button { min-height: 38px; padding: 8px 14px; border: 1px solid #344158; border-radius: 999px; background: #1e2e3e; color: #d6dee8; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.admin-app .admin-range-presets button[aria-pressed="true"] { border-color: #d9ad48; background: #3a2f17; color: #f5d98f; }
+.admin-app .admin-range-presets button:focus-visible, .admin-app .admin-range-custom :focus-visible { outline: 2px solid #e4bd70; outline-offset: 2px; }
+.admin-app .admin-range-custom { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.admin-app .admin-range-custom label { display: grid; gap: 4px; color: #b8c3d3; font-size: 0.8rem; }
+.admin-app .admin-range-custom input { min-height: 38px; padding: 6px 10px; border: 1px solid #34435d; border-radius: 7px; background: #0b1428; color: #e2e8f0; font: inherit; }
+.admin-app .admin-range-custom .admin-crud-add { min-height: 38px; padding: 8px 16px; border-radius: 7px; font: inherit; font-weight: 600; cursor: pointer; }
+.admin-app .admin-analytics-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 20px; }
+@media (min-width: 900px) { .admin-app .admin-analytics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.admin-app .chart-panel h2 { margin-bottom: 4px; }
+.admin-app .chart-summary { margin: 0 0 14px; color: #94a3b8; font-size: 0.82rem; }
+.admin-app .dashboard-empty { margin: 0; color: #94a3b8; }
+.admin-app .dashboard-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.admin-app .dashboard-chart + .dashboard-chart { margin-top: 16px; }
+.admin-app .dashboard-chart text { fill: #94a3b8; font-size: 11px; }
+.admin-app .dashboard-chart .chart-label, .admin-app .dashboard-chart .chart-value { fill: #d6dee8; font-size: 12px; }
+.admin-app .dashboard-chart .chart-big-value { fill: #f8f7f4; font-family: var(--font-family-display); font-size: 22px; font-weight: 600; }
+.admin-app .chart-grid line { stroke: #2d3c51; stroke-width: 1; }
+.admin-app .chart-hit { fill: transparent; }
+.admin-app .chart-day:hover .chart-hit { fill: rgb(255 255 255 / 4%); }
+.admin-app .chart-track, .admin-app .chart-ring-track { fill: #26364a; }
+.admin-app .chart-ring-track { fill: none; stroke: #26364a; stroke-width: 12; }
+.admin-app .chart-ring-value { fill: none; stroke: #c08f28; stroke-width: 12; stroke-linecap: round; }
+.admin-app .chart-line { fill: none; stroke: #c08f28; stroke-width: 2; }
+.admin-app .chart-area { fill: rgb(192 143 40 / 18%); }
+.admin-app .chart-bar.is-hotel { fill: #c08f28; }
+.admin-app .chart-bar.is-dining { fill: #3d8fe0; }
+.admin-app .chart-bar.status-pending { fill: #c98a4b; }
+.admin-app .chart-bar.status-confirmed { fill: #3ea27a; }
+.admin-app .chart-bar.status-completed { fill: #7d93ad; }
+.admin-app .chart-bar.status-cancelled, .admin-app .chart-bar.status-rejected { fill: #c4646a; }
+.admin-app .chart-legend { display: flex; gap: 16px; margin: 0 0 8px; color: #d6dee8; font-size: 0.8rem; }
+.admin-app .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.admin-app .chart-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.admin-app .chart-key.is-hotel { background: #c08f28; }
+.admin-app .chart-key.is-dining { background: #3d8fe0; }
+.admin-app .chart-key.status-confirmed { background: #3ea27a; }
+.admin-app .chart-with-ring { display: grid; grid-template-columns: minmax(90px, 120px) minmax(0, 1fr); align-items: center; gap: 16px; }
+@media (max-width: 480px) { .admin-app .chart-with-ring { grid-template-columns: minmax(0, 1fr); } .admin-app .ring-chart { max-width: 120px; } }
+/* H96b: Reports Download CSV, a quiet outline next to Load report. */
+.admin-app .admin-report-filter-actions { gap: 10px; flex-wrap: wrap; }
+.admin-app .report-download-button { min-height: 42px; padding: 10px 16px; border: 1px solid #d9ad48; border-radius: 7px; background: transparent; color: #f5d98f; font: inherit; font-weight: 600; cursor: pointer; }
+.admin-app .report-download-button:disabled { opacity: 0.5; cursor: not-allowed; }

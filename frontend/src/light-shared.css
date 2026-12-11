@@ -375,3 +375,5 @@ html[data-theme="light"] .manager-app .dashboard-payments > div,
 html[data-theme="light"] .manager-app .dashboard-payments strong { color: var(--light-text); }
 html[data-theme="light"] .manager-app .dashboard-booking-icon,
 html[data-theme="light"] .manager-app .dashboard-payment-icon { color: var(--light-accent); }
+/* H96b: Staff Reports Download CSV (light). */
+html[data-theme="light"] .manager-app .report-download-button { color: var(--light-accent); background-color: var(--light-surface); border-color: var(--light-accent); }
