@@ -17,7 +17,7 @@ export type RestaurantReservationPayload = {
 
 export type CombinedBookingPayload = {
     user_id?: string;
-    hotel_reservation: Omit<HotelReservationPayload, "reservation_type">;
+    hotel_reservation: Omit<HotelReservationPayload, "reservation_type"> & { senior_pwd_discount?: boolean };
     restaurant_reservation: Omit<RestaurantReservationPayload, "reservation_type">;
 };
 
@@ -230,12 +230,15 @@ export const buildCombinedBookingPayload = (input: {
     date: string;
     startTime: string;
     endTime: string;
+    /** H113: Senior Citizen / PWD discount on the room; sent only when ticked. */
+    seniorPwd?: boolean;
 }): CombinedBookingPayload => ({
     ...(input.userId ? { user_id: input.userId } : {}),
     hotel_reservation: {
         room_id: input.roomId,
         check_in_date: input.checkIn,
         check_out_date: input.checkOut,
+        ...(input.seniorPwd ? { senior_pwd_discount: true } : {}),
     },
     restaurant_reservation: {
         table_id: input.tableId,

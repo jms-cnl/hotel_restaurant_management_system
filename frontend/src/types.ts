@@ -54,6 +54,13 @@ export type Reservation = {
     payment_reference?: string | null;
     special_request?: string | null;
     combined_booking_id?: number | null;
+    /** H113 stored amounts; NULL (or absent) on legacy rows. */
+    senior_pwd_discount?: boolean | null;
+    subtotal_amount?: number | string | null;
+    discount_amount?: number | string | null;
+    total_amount?: number | string | null;
+    amount_paid?: number | string | null;
+    balance_due?: number | string | null;
     created_at?: string;
     user?: User | null;
     room?: Room;

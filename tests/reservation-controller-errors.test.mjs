@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { withRoomPrice } from "./helpers/room-price.mjs";
 
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_KEY = "sb_publishable_test-business-data";
@@ -16,7 +17,7 @@ const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), 
 
 const invoke = async (controller, body, params = {}, fetchImpl = async () => jsonResponse([])) => {
     const oldFetch = globalThis.fetch;
-    globalThis.fetch = fetchImpl;
+    globalThis.fetch = withRoomPrice(fetchImpl);
     const req = { body, params, headers: {}, auth: { user: { id: "customer-1" }, accessToken: "request-token" } };
     const res = {
         statusCode: 200,

@@ -14,8 +14,10 @@ import { loadRoomAmenities, RoomAmenityChips, type RoomAmenity } from "./RoomAme
 import { HotelRoomList, roomCountLabel } from "./HotelRoomList";
 import { HotelRestaurantCard, restaurantCountLabel } from "./HotelRestaurantCard";
 import { SectionHeading } from "./SectionHeading";
-import { emptyMockPayment, mockPaymentPayload, roomBookingAmount, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
-import type { Hotel, Media, Restaurant, Room } from "../types";
+import { emptyMockPayment, hotelPaymentBreakdown, mockPaymentPayload, SENIOR_PWD_CHECKBOX_LABEL, type MockPaymentResult, type MockPaymentValue } from "../mockPayment";
+import { AvailabilityCalendar, invalidateRoomCalendar } from "./AvailabilityCalendar";
+import { paidConfirmationBody } from "./BookingAmounts";
+import type { Hotel, Media, Reservation, Restaurant, Room } from "../types";
 import { LoadingIndicator } from "./LoadingIndicator";
 import { useConfirmation } from "./ConfirmationDialog";
 import { useLightbox } from "./ImageLightbox";
@@ -47,13 +49,14 @@ export function HotelDetails() {
     const [selectionMessage, setSelectionMessage] = useState("");
     const [dates, setDates] = useState({ checkIn: "", checkOut: "" });
     const [specialRequest, setSpecialRequest] = useState("");
+    const [seniorPwd, setSeniorPwd] = useState(false);
     const [paymentStep, setPaymentStep] = useState(false);
     const [paymentValue, setPaymentValue] = useState<MockPaymentValue>(emptyMockPayment);
     const [paymentError, setPaymentError] = useState("");
     const [requestNote, setRequestNote] = useState("");
     const confirmation = useConfirmation();
-    const roomRequestInitial = { dates: { checkIn: "", checkOut: "" }, specialRequest: "", paymentStarted: false };
-    const bookingDirty = useDirtyForm({ dates, specialRequest, paymentStarted: Object.values(paymentValue).some(Boolean) });
+    const roomRequestInitial = { dates: { checkIn: "", checkOut: "" }, specialRequest: "", seniorPwd: false, paymentStarted: false };
+    const bookingDirty = useDirtyForm({ dates, specialRequest, seniorPwd, paymentStarted: Object.values(paymentValue).some(Boolean) });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -166,6 +169,7 @@ export function HotelDetails() {
         setSelectionMessage("");
         setDates(roomRequestInitial.dates);
         setSpecialRequest("");
+        setSeniorPwd(false);
         bookingDirty.reset(roomRequestInitial);
         setPaymentStep(false);
         setPaymentValue(emptyMockPayment);
@@ -179,6 +183,7 @@ export function HotelDetails() {
         setBookingOpen(false);
         setDates(roomRequestInitial.dates);
         setSpecialRequest("");
+        setSeniorPwd(false);
         setPaymentStep(false);
         setPaymentValue(emptyMockPayment);
         bookingDirty.reset(roomRequestInitial);
@@ -202,14 +207,16 @@ export function HotelDetails() {
         setSaving(true);
         setPaymentError("");
         try {
-            await apiPost("/reservations", { ...buildHotelReservationPayload(selectedRoom.room_id, dates.checkIn, dates.checkOut, specialRequest), ...mockPaymentPayload(result) });
+            const created = await apiPost<Reservation | null>("/reservations", { ...buildHotelReservationPayload(selectedRoom.room_id, dates.checkIn, dates.checkOut, specialRequest), ...(seniorPwd ? { senior_pwd_discount: true } : {}), ...mockPaymentPayload(result) });
+            invalidateRoomCalendar(selectedRoom.room_id);
             setSelectedRoom(null);
             setBookingOpen(false);
             setDates(roomRequestInitial.dates);
             setSpecialRequest("");
+            setSeniorPwd(false);
             setPaymentValue(emptyMockPayment);
             bookingDirty.reset(roomRequestInitial);
-            confirmation.show({ title: "Booking requested", body: "Payment successful. Booking pending approval.", link: { label: "View my reservations", to: "/reservations" } });
+            confirmation.show({ title: "Booking requested", body: paidConfirmationBody([created]), link: { label: "View my reservations", to: "/reservations" } });
         } catch (caught) {
             setPaymentError(caught instanceof Error && (caught.message === "Payment failed" || (caught as { status?: number }).status === 402)
                 ? "Payment failed. Try another card."
@@ -268,7 +275,7 @@ export function HotelDetails() {
         {bookingOpen && <div className="booking-overlay" role="presentation" onClick={closeBooking}>
             <section className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="hotel-booking-title" onClick={(event) => event.stopPropagation()}>
                 <BookingModalHeader titleId="hotel-booking-title" title="Book a room" venue={hotel.name} address={hotel.address} onClose={closeBooking} closeLabel="Close booking form" />
-                {paymentStep && selectedRoom ? <MockPaymentStep amount={roomBookingAmount(dates.checkIn, dates.checkOut, selectedRoom.price_per_night)} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} onBack={() => setPaymentStep(false)} headingLevel={3} /> : <>
+                {paymentStep && selectedRoom ? <MockPaymentStep breakdown={hotelPaymentBreakdown(dates.checkIn, dates.checkOut, selectedRoom.price_per_night, seniorPwd)} value={paymentValue} error={paymentError} onChange={setPaymentValue} onPay={pay} onBack={() => setPaymentStep(false)} headingLevel={3} /> : <>
                     {selectedRoom && <BookingPreview key={selectedRoom.room_id} photo={selectedRoomPrimary?.url} alt={selectedRoomName} photoCount={selectedRoomGallery.length} viewLabel={`View photos of ${selectedRoomName}`}
                         onView={(event) => roomLightbox.triggerProps(0).onClick(event)} onPhotoError={() => void refreshExpiredRoomMedia(selectedRoom.room_id)}
                         fallback={<div className="customer-room-placeholder booking-room-preview-fallback" aria-hidden="true">{selectedRoom.room_type.slice(0, 1)}</div>}
@@ -281,11 +288,13 @@ export function HotelDetails() {
                         <BookingField label="Room" note={selectionMessage && <p className="booking-error" role="status">{selectionMessage}</p>}>
                             {(props) => <BookingResourceOptions {...props} kind="room" items={rooms.filter((room) => room.status.toLowerCase() === "available")} unavailableIds={availability.unavailableRoomIds} value={selectedRoom ? String(selectedRoom.room_id) : ""} onChange={(roomId) => { setSelectedRoom(rooms.find((room) => String(room.room_id) === roomId) ?? null); setSelectionMessage(""); }} />}
                         </BookingField>
+                        <AvailabilityCalendar roomId={selectedRoom?.room_id} checkIn={dates.checkIn} checkOut={dates.checkOut} onChange={(next) => { setDates(next); setSelectionMessage(""); }} />
                         <div className="booking-form-row">
                             <BookingField label="Check-in" error={fieldError("checkIn")}>{(props) => <input {...props} type="date" min={bookingBounds.today} required value={dates.checkIn} onChange={(event) => { setDates({ ...dates, checkIn: event.target.value }); setSelectionMessage(""); }} />}</BookingField>
                             <BookingField label="Check-out" error={fieldError("checkOut")}>{(props) => <input {...props} type="date" min={getCheckOutMin(dates.checkIn, bookingBounds.today)} required value={dates.checkOut} onChange={(event) => { setDates({ ...dates, checkOut: event.target.value }); setSelectionMessage(""); }} />}</BookingField>
                         </div>
                         <BookingField label="Special requests (optional)">{(props) => <textarea {...props} rows={3} value={specialRequest} onChange={(event) => setSpecialRequest(event.target.value)} placeholder="Anything we should know before your stay" />}</BookingField>
+                        <label className="senior-pwd-option"><input type="checkbox" checked={seniorPwd} onChange={(event) => setSeniorPwd(event.target.checked)} /><span>{SENIOR_PWD_CHECKBOX_LABEL}</span></label>
                         <button type="submit" className="booking-submit-button" disabled={saving || availability.loading || !selectedRoom}>Continue to payment</button>
                     </form>
                 </>}

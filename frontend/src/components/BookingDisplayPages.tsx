@@ -13,6 +13,8 @@ import { CombinedStaffReservationActions } from "./StaffReservationActions";
 import { StatusPill } from "./StatusPill";
 import { PageHeading } from "./PageHeading";
 import { presetRange, rangePresetLabels, type RangePreset } from "../dateRanges";
+import { pdfMoney, reportPdf } from "../reportPdf";
+import { bookingAmountItems, SeniorPwdBadge } from "./BookingAmounts";
 
 export const reportRequestPath = (report: string, filters: Record<string, string>) => {
     const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
@@ -47,8 +49,8 @@ export function CombinedBookings() {
                 return <article className="reservation-card booking-row" key={item.combined_booking_id}>
                     <BookingDateBlock date={hotelReservation?.check_in_date ?? diningReservation?.reservation_date} />
                     <div className="reservation-details">
-                        <div className="reservation-card-heading"><div><h2>{guest}</h2><p>{parts || "Room and table"}</p></div><div className="reservation-card-pills"><PaymentPill status={item.payment_status} /></div></div>
-                        <BookingDetails items={[["Check-in", formatBookingDate(hotelReservation?.check_in_date)], ["Check-out", formatBookingDate(hotelReservation?.check_out_date)], ["Dining", dining || "—"]]} />
+                        <div className="reservation-card-heading"><div><h2>{guest}</h2><p>{parts || "Room and table"}</p></div><div className="reservation-card-pills"><PaymentPill status={item.payment_status} /><SeniorPwdBadge rows={item.reservation ?? []} audience="staff" /></div></div>
+                        <BookingDetails items={[["Check-in", formatBookingDate(hotelReservation?.check_in_date)], ["Check-out", formatBookingDate(hotelReservation?.check_out_date)], ["Dining", dining || "—"], ...bookingAmountItems(item.reservation ?? [])]} />
                         <div className="reservation-card-footer"><small>Combined booking #{item.combined_booking_id}</small>{manager ? <CombinedStaffReservationActions item={item} canManage={!staff || Boolean(item.can_manage)} onStatusChange={next => void status(item, next)} /> : <StatusPill status={item.status} />}</div>
                     </div>
                 </article>;
@@ -99,7 +101,7 @@ const reportResource = (reservation: Record<string, any>) => {
 
 const clock = (time: unknown) => String(time).slice(0, 5);
 
-/** The report table's headers and rows as text: the table renders them and Download CSV saves them. */
+/** The report table's headers and rows as text: the on-screen table and the Download PDF table both use them. */
 export const reportTableRows = (report: AdminReportType, data: Record<string, any> | null) => {
     if (report === "occupancy") return { headers: ["Room", "Room type", "Occupancy", "Reservations"], rows: ((data?.roomUtilization ?? []) as Record<string, any>[]).map(entry => {
         const room = Array.isArray(entry.room) ? entry.room[0] : entry.room;
@@ -111,27 +113,34 @@ export const reportTableRows = (report: AdminReportType, data: Record<string, an
     })) };
 };
 
-/** RFC 4180 CSV: cells with quotes, commas or line breaks are quoted, quotes doubled; rows end with CRLF. */
-export const toCsv = (rows: Array<Array<string | number>>) => rows.map(row => row.map(value => {
-    const text = String(value);
-    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}).join(",")).join("\r\n");
-
-export const reportCsv = (report: AdminReportType, data: Record<string, any> | null) => {
-    const { headers, rows } = reportTableRows(report, data);
-    return toCsv([headers, ...rows.map(({ cells: [date, ...rest], time }) => [time ? `${date} ${time}` : date, ...rest])]);
+/** The report's summary figures (the stat cards on screen, the summary lines in the PDF); money is formatted by `money`. */
+export const reportSummaryCards = (report: AdminReportType, data: Record<string, any> | null, money: (value: unknown) => string = reportMoney): Array<{ label: string; value: string }> => {
+    if (!data) return [];
+    const statusBreakdown = data.summary?.statusBreakdown ?? {};
+    return report === "reservations" ? [
+        { label: "Total reservations", value: String(reportNumber(data.summary?.totalReservations)) },
+        { label: "Hotel reservations", value: String(reportNumber(data.summary?.hotelReservations)) },
+        { label: "Table reservations", value: String(reportNumber(data.summary?.restaurantReservations)) },
+        { label: "Combined reservations", value: String(reportNumber(data.summary?.combinedChildReservations)) },
+    ] : report === "tables" ? [
+        { label: "Total table reservations", value: String(reportNumber(data.summary?.totalTableReservations)) },
+        ...["Pending", "Confirmed", "Completed"].map(status => ({ label: status, value: String(reportNumber(statusBreakdown[status])) })),
+    ] : report === "revenue" ? [
+        { label: "Total revenue", value: money(data.totalRevenue) },
+        { label: "Hotel revenue", value: money(data.hotelRevenue) },
+        { label: "Restaurant revenue", value: money(data.restaurantRevenue) },
+    ] : [
+        { label: "Occupancy rate", value: `${Math.round(reportNumber(data.occupancyRate) * 100)}%` },
+        { label: "Occupied rooms", value: String(reportNumber(data.occupiedRooms)) },
+        { label: "Available rooms", value: String(reportNumber(data.availableRooms)) },
+        { label: "Total rooms", value: String(reportNumber(data.totalRooms)) },
+    ];
 };
 
-export const reportCsvFilename = (report: AdminReportType, { date_from, date_to }: { date_from: string; date_to: string }) =>
-    `${report}-report-${date_from && date_to ? `${date_from}-to-${date_to}` : date_from ? `from-${date_from}` : date_to ? `to-${date_to}` : "all-dates"}.csv`;
-
-/** Saves the CSV as UTF-8 with a BOM (so Excel shows ₱) through a temporary link. */
-const downloadReportCsv = (report: AdminReportType, data: Record<string, any> | null, filters: ReportFilters) => {
-    const url = URL.createObjectURL(new Blob(["\uFEFF", reportCsv(report, data)], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url; link.download = reportCsvFilename(report, filters);
-    document.body.append(link); link.click(); link.remove();
-    URL.revokeObjectURL(url);
+/** Download PDF: the loaded report's table and summary, with PHP amounts. */
+export const reportPdfInput = (report: AdminReportType, data: Record<string, any> | null, filters: { date_from: string; date_to: string }, now?: Date) => {
+    const { headers, rows } = reportTableRows(report, data);
+    return { report, title: reportTitle[report], filters: { date_from: filters.date_from, date_to: filters.date_to }, headers, rows, summary: reportSummaryCards(report, data, pdfMoney), ...(now ? { now } : {}) };
 };
 
 export function AdminReportsView({ report, data = null, loading = false, error = "", filters }: AdminReportViewProps) {
@@ -142,25 +151,7 @@ export function AdminReportsView({ report, data = null, loading = false, error =
 
     const table = reportTableRows(report, data);
     const empty = table.rows.length === 0;
-    const statusBreakdown = data.summary?.statusBreakdown ?? {};
-    const cards: Array<{ label: string; value: string }> = report === "reservations" ? [
-        { label: "Total reservations", value: String(reportNumber(data.summary?.totalReservations)) },
-        { label: "Hotel reservations", value: String(reportNumber(data.summary?.hotelReservations)) },
-        { label: "Table reservations", value: String(reportNumber(data.summary?.restaurantReservations)) },
-        { label: "Combined reservations", value: String(reportNumber(data.summary?.combinedChildReservations)) },
-    ] : report === "tables" ? [
-        { label: "Total table reservations", value: String(reportNumber(data.summary?.totalTableReservations)) },
-        ...["Pending", "Confirmed", "Completed"].map(status => ({ label: status, value: String(reportNumber(statusBreakdown[status])) })),
-    ] : report === "revenue" ? [
-        { label: "Total revenue", value: reportMoney(data.totalRevenue) },
-        { label: "Hotel revenue", value: reportMoney(data.hotelRevenue) },
-        { label: "Restaurant revenue", value: reportMoney(data.restaurantRevenue) },
-    ] : [
-        { label: "Occupancy rate", value: `${Math.round(reportNumber(data.occupancyRate) * 100)}%` },
-        { label: "Occupied rooms", value: String(reportNumber(data.occupiedRooms)) },
-        { label: "Available rooms", value: String(reportNumber(data.availableRooms)) },
-        { label: "Total rooms", value: String(reportNumber(data.totalRooms)) },
-    ];
+    const cards = reportSummaryCards(report, data);
 
     return <section className="listing-section admin-page admin-reports">
         {reportHeading}
@@ -200,10 +191,10 @@ function useReportFilterOptions() {
 }
 
 /** The report filter card shared by Staff and Admin Reports. */
-function ReportFilterCard({ report, filters, options, onReportChange, onFilterChange, onSubmit, onDownload, canDownload }: {
+function ReportFilterCard({ report, filters, options, onReportChange, onFilterChange, onSubmit, onDownload, canDownload, downloadError = "" }: {
     report: AdminReportType; filters: ReportFilters; options: ReportFilterOptions;
     onReportChange: (report: AdminReportType) => void; onFilterChange: (key: keyof ReportFilters, value: string) => void; onSubmit: () => void;
-    onDownload: () => void; canDownload: boolean;
+    onDownload: () => void; canDownload: boolean; downloadError?: string;
 }) {
     const [preset, setPreset] = useState<RangePreset | "custom">("custom");
     const choosePreset = (value: RangePreset | "custom") => {
@@ -223,7 +214,8 @@ function ReportFilterCard({ report, filters, options, onReportChange, onFilterCh
         <ReportResourceField label="Restaurant" allLabel="All restaurants" value={filters.restaurant_id} options={options.restaurants} onChange={value => onFilterChange("restaurant_id", value)} />
         <ReportResourceField label="Room" allLabel="All rooms" value={filters.room_id} options={options.rooms} onChange={value => onFilterChange("room_id", value)} />
         <ReportResourceField label="Table" allLabel="All tables" value={filters.table_id} options={options.tables} onChange={value => onFilterChange("table_id", value)} />
-        <div className="admin-report-filter-actions"><button type="submit" className="admin-crud-add">Load report</button><button type="button" className="report-download-button" disabled={!canDownload} onClick={onDownload}>Download CSV</button></div>
+        <div className="admin-report-filter-actions"><button type="submit" className="admin-crud-add">Load report</button><button type="button" className="report-download-button" disabled={!canDownload} onClick={onDownload}>Download PDF</button></div>
+        {downloadError && <p className="alert error report-download-error" role="alert">{downloadError}</p>}
     </form>;
 }
 
@@ -234,9 +226,12 @@ function useReportPage() {
     const [loaded, setLoaded] = useState<{ report: AdminReportType; filters: ReportFilters; data: Record<string, any> } | null>(null);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(true);
+    const [downloading, setDownloading] = useState(false);
+    const [downloadError, setDownloadError] = useState("");
     const load = async () => {
         setLoading(true);
         setError("");
+        setDownloadError("");
         try { setLoaded({ report, filters, data: await apiGet<Record<string, any>>(reportRequestPath(report, filters)) }); }
         catch (caught) { setLoaded(null); setError(caught instanceof Error ? caught.message : "Unable to load report"); }
         finally { setLoading(false); }
@@ -244,8 +239,17 @@ function useReportPage() {
     useEffect(() => { void load(); }, []);
     const options = useReportFilterOptions();
     const shown = loaded?.report ?? report; const data = loaded?.data ?? null;
+    /** Builds the PDF of the report as loaded (its type and filters), fetching jsPDF only now. */
+    const download = async () => {
+        if (!loaded || downloading) return;
+        setDownloading(true);
+        setDownloadError("");
+        try { await reportPdf.download(reportPdfInput(loaded.report, loaded.data, loaded.filters)); }
+        catch { setDownloadError("The PDF could not be created. Try again."); }
+        finally { setDownloading(false); }
+    };
     const filterCard = <ReportFilterCard report={report} filters={filters} options={options} onReportChange={setReport} onFilterChange={(key, value) => setFilters(current => ({ ...current, [key]: value }))} onSubmit={() => void load()}
-        canDownload={!loading && reportTableRows(shown, data).rows.length > 0} onDownload={() => loaded && downloadReportCsv(loaded.report, loaded.data, loaded.filters)} />;
+        canDownload={!loading && !downloading && reportTableRows(shown, data).rows.length > 0} onDownload={() => void download()} downloadError={downloadError} />;
     return { report: shown, data, loading, error, filterCard };
 }
 

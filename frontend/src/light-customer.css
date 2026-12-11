@@ -487,3 +487,39 @@ html[data-theme="light"] .confirm-prompt .confirm-prompt-confirm.is-danger { col
 html[data-theme="light"] .confirm-prompt .confirm-prompt-confirm.is-danger:hover { color: var(--light-surface); background-color: var(--light-danger-text); border-color: var(--light-danger-text); }
 html[data-theme="light"] .confirm-prompt .confirm-prompt-cancel:focus-visible,
 html[data-theme="light"] .confirm-prompt .confirm-prompt-confirm:focus-visible { outline-color: var(--light-accent); }
+
+/* H113: payment breakdown, down payment notice, Senior/PWD option and badge (light). */
+html[data-theme="light"] .mock-payment-breakdown { border-color: var(--light-border); }
+html[data-theme="light"] .mock-payment-breakdown .is-total { border-color: var(--light-border); }
+html[data-theme="light"] .mock-payment-breakdown dt { color: var(--light-text-muted); }
+html[data-theme="light"] .mock-payment-breakdown dd { color: var(--light-text); }
+html[data-theme="light"] .mock-payment-breakdown .is-discount dd { color: var(--light-success-text); }
+html[data-theme="light"] .mock-payment-breakdown .is-due dt { color: var(--light-text); }
+html[data-theme="light"] .mock-payment-breakdown .is-due dd { color: var(--light-accent); }
+html[data-theme="light"] .down-payment-notice { border-color: var(--light-warning-text); background-color: var(--light-warning-bg); }
+html[data-theme="light"] .down-payment-notice p { color: var(--light-warning-text); }
+html[data-theme="light"] label.senior-pwd-option { color: var(--light-text); }
+html[data-theme="light"] .senior-pwd-option input[type="checkbox"] { accent-color: var(--light-accent); }
+html[data-theme="light"] .senior-pwd-review { color: var(--light-success-text); }
+html[data-theme="light"] .senior-pwd-badge { border-color: var(--light-info-text); background-color: var(--light-info-bg); color: var(--light-info-text); }
+
+/* H113: room availability calendar (light). */
+html[data-theme="light"] .availability-calendar { border-color: var(--light-border); background-color: var(--light-surface); }
+html[data-theme="light"] .availability-calendar-header h4 { color: var(--light-text); }
+html[data-theme="light"] .availability-calendar-nav { border-color: var(--light-border); background-color: var(--light-surface); color: var(--light-text); }
+html[data-theme="light"] .availability-calendar-nav:focus-visible,
+html[data-theme="light"] .availability-day:focus-visible { outline-color: var(--light-accent); }
+html[data-theme="light"] .availability-calendar-hint,
+html[data-theme="light"] .availability-calendar-loading,
+html[data-theme="light"] .availability-calendar-grid th,
+html[data-theme="light"] .availability-calendar-legend { color: var(--light-text-muted); }
+html[data-theme="light"] .availability-day.is-available,
+html[data-theme="light"] .availability-swatch.is-available { border-color: var(--light-success-text); background-color: var(--light-success-bg); color: var(--light-success-text); }
+html[data-theme="light"] .availability-day.is-booked,
+html[data-theme="light"] .availability-swatch.is-booked { border-color: var(--light-danger-text); background-color: var(--light-danger-bg); color: var(--light-danger-text); }
+html[data-theme="light"] .availability-day.is-unavailable,
+html[data-theme="light"] .availability-swatch.is-unavailable { border-color: var(--light-border); background-color: var(--light-surface-2); color: var(--light-text-muted); }
+html[data-theme="light"] .availability-day.is-check-in,
+html[data-theme="light"] .availability-day.is-check-out,
+html[data-theme="light"] .availability-swatch.is-selected { border-color: var(--light-accent-bg); background-color: var(--light-accent); color: var(--light-surface); box-shadow: 0 0 0 2px var(--light-accent); }
+html[data-theme="light"] .availability-day.is-in-range { border-color: var(--light-accent); background-color: var(--light-accent-bg); color: var(--light-accent); box-shadow: inset 0 0 0 1px var(--light-accent); }

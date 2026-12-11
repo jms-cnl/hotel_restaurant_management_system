@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { withRoomPrice } from "./helpers/room-price.mjs";
 
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_KEY = "sb_publishable_test-business-data";
@@ -56,6 +57,7 @@ const withDatabase = async (action, { roleName = "Customer", targetUserId = "cus
         if (table === "notification" && method === "POST") return new Response(null, { status: 201 });
         throw new Error(`Unexpected database request: ${method} ${url}`);
     };
+    globalThis.fetch = withRoomPrice(globalThis.fetch);
     try { return { result: await action(), calls }; }
     finally { globalThis.fetch = originalFetch; }
 };

@@ -5,6 +5,7 @@ import { buildCombinedBookingPayload } from "../customerData";
 import { shouldSubmitCombinedBooking } from "../combinedWizardSteps";
 import { getBookingDateTimeBounds, getCheckOutMin, getDiningDateBounds, getEndTimeMin, getStartTimeMin, validateCombinedBookingDates, validateHotelBookingDates } from "../reservationStats";
 import type { RestaurantTable, Room, User } from "../types";
+import { SENIOR_PWD_CHECKBOX_LABEL } from "../mockPayment";
 import { createAvailabilityChecker, emptyAvailability, resolveAvailability, type AvailabilityResult, type AvailabilityState } from "../combinedAvailability";
 import { useDirtyForm } from "../dirtyForm";
 import { LoadingIndicator } from "./LoadingIndicator";
@@ -68,9 +69,9 @@ export const getWizardStepError = (step: number, form: WizardForm, requiresGuest
     return "";
 };
 
-export const buildCombinedWizardBookingPayload = (form: WizardForm, guestId?: string) => buildCombinedBookingPayload({
+export const buildCombinedWizardBookingPayload = (form: WizardForm, guestId?: string, seniorPwd = false) => buildCombinedBookingPayload({
     ...(guestId ? { userId: guestId } : {}), roomId: Number(form.room_id), checkIn: form.check_in_date, checkOut: form.check_out_date,
-    tableId: Number(form.table_id), date: form.reservation_date, startTime: form.start_time, endTime: form.end_time,
+    tableId: Number(form.table_id), date: form.reservation_date, startTime: form.start_time, endTime: form.end_time, seniorPwd,
 });
 
 export function CombinedStayReview({ hotelName, roomType, roomNumber, checkIn, checkOut, pricePerNight, restaurantName, tableNumber, diningDate, startTime, endTime, guestName, guestEmail }: {
@@ -101,11 +102,12 @@ export function CombinedStayWizardModal({ user, onCreated, onClose }: { user: Us
 export function CombinedStayWizard({ user, onCreated, onClose }: { user: User | null; onCreated: () => void; onClose?: () => void }) {
     const isStaff = user?.role?.role_name === "Staff";
     const [rooms, setRooms] = useState<Room[]>([]); const [tables, setTables] = useState<RestaurantTable[]>([]); const [error, setError] = useState(""); const [step, setStep] = useState(1); const [inventoryLoading, setInventoryLoading] = useState(true); const [selectedHotelId, setSelectedHotelId] = useState(""); const [selectedRestaurantId, setSelectedRestaurantId] = useState(""); const [form, setForm] = useState({ room_id: "", check_in_date: "", check_out_date: "", table_id: "", reservation_date: "", start_time: "", end_time: "" });
+    const [seniorPwd, setSeniorPwd] = useState(false);
     const [guestQuery, setGuestQuery] = useState(""); const [guests, setGuests] = useState<Guest[]>([]); const [selectedGuest, setSelectedGuest] = useState<Guest | null>(null);
     // The first hotel and restaurant are picked for the user once rooms and tables load: those defaults are not unsaved work.
     const defaultHotelId = rooms[0] ? String(rooms[0].hotel_id) : "";
     const defaultRestaurantId = tables[0] ? String(tables[0].restaurant_id) : "";
-    const dirtyValues = { form, selectedHotelId: selectedHotelId === defaultHotelId ? "" : selectedHotelId, selectedRestaurantId: selectedRestaurantId === defaultRestaurantId ? "" : selectedRestaurantId, guestQuery, guestId: selectedGuest?.id ?? "" };
+    const dirtyValues = { form, selectedHotelId: selectedHotelId === defaultHotelId ? "" : selectedHotelId, selectedRestaurantId: selectedRestaurantId === defaultRestaurantId ? "" : selectedRestaurantId, guestQuery, guestId: selectedGuest?.id ?? "", seniorPwd };
     const bookingDirty = useDirtyForm(dirtyValues);
     const checker = useRef(createAvailabilityChecker(apiGet<AvailabilityResult>)); const [availability, setAvailability] = useState<AvailabilityState>(emptyAvailability); const [selectionMessage, setSelectionMessage] = useState("");
     useEffect(() => { Promise.all([apiGet<Room[]>("/rooms"), apiGet<RestaurantTable[]>("/tables")]).then(([roomData, tableData]) => { setRooms(roomData); setTables(tableData); if (roomData[0]) setSelectedHotelId(String(roomData[0].hotel_id)); if (tableData[0]) setSelectedRestaurantId(String(tableData[0].restaurant_id)); }).catch(e => setError(e instanceof Error ? e.message : "Unable to load rooms and tables")).finally(() => setInventoryLoading(false)); }, []);
@@ -135,7 +137,7 @@ export function CombinedStayWizard({ user, onCreated, onClose }: { user: User | 
         event.preventDefault(); if (!shouldSubmitCombinedBooking("submit", String(step), String(reviewStep)) || (isStaff && !selectedGuest)) return; setError("");
         const validationError = validateCombinedBookingDates(form.check_in_date, form.check_out_date, form.reservation_date, form.start_time, form.end_time);
         if (validationError) { setError(validationError); return; }
-        try { await apiPost("/combined-bookings/hotel-restaurant", buildCombinedWizardBookingPayload(form, isStaff ? selectedGuest?.id : undefined)); bookingDirty.reset(dirtyValues); onCreated(); setStep(1); } catch (e) { setError(e instanceof Error ? e.message : "Combined booking failed"); }
+        try { await apiPost("/combined-bookings/hotel-restaurant", buildCombinedWizardBookingPayload(form, isStaff ? selectedGuest?.id : undefined, seniorPwd)); bookingDirty.reset(dirtyValues); onCreated(); setStep(1); } catch (e) { setError(e instanceof Error ? e.message : "Combined booking failed"); }
     };
     const hotelIds = Array.from(new Set(rooms.map(room => room.hotel_id)));
     const restaurantIds = Array.from(new Set(tables.map(table => table.restaurant_id)));
@@ -169,7 +171,8 @@ export function CombinedStayWizard({ user, onCreated, onClose }: { user: User | 
                     <div className={`combined-hotel-grid${hotelIds.length === 1 ? " single-choice" : ""}`}>{hotelIds.map(hotelId => { const hotel = rooms.find(room => room.hotel_id === hotelId)?.hotel; return <button type="button" key={hotelId} className={`combined-hotel-card ${selectedHotelId === String(hotelId) ? "selected" : ""}`} onClick={() => { setSelectedHotelId(String(hotelId)); setForm({ ...form, room_id: "" }); }} aria-pressed={selectedHotelId === String(hotelId)}><span className="combined-card-copy"><strong>{hotel?.name ?? `Hotel #${hotelId}`}</strong><small>{hotel?.address ?? ""}</small></span></button>; })}</div>
                     <h3 className="wizard-section-title combined-section-label">Select a room</h3>
                     <div className="combined-room-list">{hotelRooms.map(room => { const unavailable = availability.unavailableRoomIds.includes(room.room_id); return <label key={room.room_id} className={`combined-room-option ${form.room_id === String(room.room_id) ? "selected" : ""}`}><input type="radio" name="room" value={room.room_id} checked={form.room_id === String(room.room_id)} disabled={unavailable} onChange={() => setForm({ ...form, room_id: String(room.room_id) })} /><span className="combined-room-copy"><strong>{room.room_type}, room {room.room_number}</strong><small>{unavailable ? "Booked for these dates" : `${room.status}, sleeps ${room.capacity}`}</small></span><strong className="combined-room-price">₱{Number(room.price_per_night).toLocaleString("en-PH")}<small>/ night</small></strong></label>; })}</div>
-                    <div className="combined-fields"><h3 className="wizard-section-title">Dates</h3><div className="combined-field-grid"><label>Check-in<input type="date" min={bookingBounds.today} value={form.check_in_date} onChange={event => setForm({ ...form, check_in_date: event.target.value })} required /></label><label>Check-out<input type="date" min={getCheckOutMin(form.check_in_date, bookingBounds.today)} value={form.check_out_date} onChange={event => setForm({ ...form, check_out_date: event.target.value })} required /></label></div></div>
+                    <div className="combined-fields"><h3 className="wizard-section-title">Dates</h3><div className="combined-field-grid"><label>Check-in<input type="date" min={bookingBounds.today} value={form.check_in_date} onChange={event => setForm({ ...form, check_in_date: event.target.value })} required /></label><label>Check-out<input type="date" min={getCheckOutMin(form.check_in_date, bookingBounds.today)} value={form.check_out_date} onChange={event => setForm({ ...form, check_out_date: event.target.value })} required /></label></div>
+                        <label className="senior-pwd-option"><input type="checkbox" checked={seniorPwd} onChange={event => setSeniorPwd(event.target.checked)} /><span>{SENIOR_PWD_CHECKBOX_LABEL}</span></label></div>
                 </>}
                 {step === restaurantStep && <CombinedStayDiningStep restaurantIds={restaurantIds} tables={tables} selectedRestaurantId={selectedRestaurantId} form={form} bookingBounds={bookingBounds} diningDateBounds={diningDateBounds} unavailableTableIds={availability.unavailableTableIds} onFormChange={setForm} onRestaurantChange={restaurantId => { setSelectedRestaurantId(restaurantId); setForm({ ...form, table_id: "" }); }} />}
                 {step === reviewStep && <CombinedStayReview hotelName={selectedHotel?.name ?? (selectedRoom ? `Hotel #${selectedRoom.hotel_id}` : "—")} roomType={selectedRoom?.room_type} roomNumber={selectedRoom?.room_number} checkIn={form.check_in_date} checkOut={form.check_out_date} pricePerNight={selectedRoom?.price_per_night} restaurantName={selectedRestaurant?.name ?? (selectedTable ? `Restaurant #${selectedTable.restaurant_id}` : "—")} tableNumber={selectedTable?.table_number} diningDate={form.reservation_date} startTime={form.start_time} endTime={form.end_time} guestName={selectedGuest?.full_name} guestEmail={selectedGuest?.email} />}
